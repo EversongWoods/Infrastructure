@@ -1,6 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
-
-namespace Origine
+﻿namespace Origine
 {
     /// <summary>
     /// 流程基类。

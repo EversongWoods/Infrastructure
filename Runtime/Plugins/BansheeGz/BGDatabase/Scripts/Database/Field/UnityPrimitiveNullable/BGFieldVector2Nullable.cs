@@ -1,0 +1,68 @@
+/*
+<copyright file="BGFieldVector2Nullable.cs" company="Origine">
+    Copyright (c) 2018-2022 All Rights Reserved
+</copyright>
+*/
+
+using System;
+using UnityEngine;
+
+
+namespace Origine.BGDatabase
+{
+    /// <summary>
+    /// nullable vector2 Field 
+    /// </summary>
+    [FieldDescriptor(Name = "vector2?", Folder = "Unity Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerVector2Nullable")]
+    public partial class BGFieldVector2Nullable : BGFieldCachedStructNullableA<Vector2>
+    {
+        public const ushort CodeType = 73;
+        
+        /// <inheritdoc />
+        public override ushort TypeCode => CodeType;
+
+        //for new field
+        public BGFieldVector2Nullable(BGMetaEntity meta, string name) : base(meta, name)
+        {
+        }
+
+        //for existing field
+        internal BGFieldVector2Nullable(BGMetaEntity meta, BGId id, string name) : base(meta, id, name)
+        {
+        }
+
+        /// <inheritdoc />
+        protected override int ValueSize => BGFieldVector2.SizeOfTheValue;
+
+        //================================================================================================
+        //                                              Serialization
+        //================================================================================================
+        /// <inheritdoc />
+        protected override byte[] ValueToBytes(Vector2 value) => BGFieldVector2.ValueToBytes(value);
+
+        /// <inheritdoc />
+        protected override Vector2 ValueFromBytes(ArraySegment<byte> segment) => BGFieldVector2.ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        protected override string ValueToString(Vector2 value) => BGFieldVector2.ValueToString(value);
+
+        /// <inheritdoc />
+        protected override Vector2? ValueFromString(string value)
+        {
+            try
+            {
+                return BGFieldVector2.ValueFromString(value);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        //================================================================================================
+        //                                              Factory
+        //================================================================================================
+        /// <inheritdoc />
+        protected override Func<BGMetaEntity, BGId, string, BGField> CreateFieldFactory() => (meta, id, name) => new BGFieldVector2Nullable(meta, id, name);
+    }
+}

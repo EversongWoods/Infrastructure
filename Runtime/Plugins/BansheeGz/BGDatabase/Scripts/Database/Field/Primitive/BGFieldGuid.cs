@@ -1,0 +1,79 @@
+/*
+<copyright file="BGFieldGuid.cs" company="Origine">
+    Copyright (c) 2018-2022 All Rights Reserved
+</copyright>
+*/
+
+using System;
+
+namespace Origine.BGDatabase
+{
+    /// <summary>
+    /// Guid Field 
+    /// </summary>
+    [FieldDescriptor(Name = "guid", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerGuid")]
+    public partial class BGFieldGuid : BGFieldCachedStructA<Guid>
+    {
+        public const ushort CodeType = 30;
+
+        /// <inheritdoc/>
+        public override ushort TypeCode => CodeType;
+
+        public const int SizeOfTheValue = 16;
+
+        //================================================================================================
+        //                                              Properties
+        //================================================================================================
+        /// <inheritdoc/>
+        protected override int ValueSize => SizeOfTheValue;
+
+        /// <inheritdoc/>
+        public override bool CanBeUsedAsKey => true;
+
+        //================================================================================================
+        //                                              Constructors
+        //================================================================================================
+        //for new field
+        public BGFieldGuid(BGMetaEntity meta, string name) : base(meta, name)
+        {
+        }
+
+        //for existing field
+        internal BGFieldGuid(BGMetaEntity meta, BGId id, string name) : base(meta, id, name)
+        {
+        }
+
+        //================================================================================================
+        //                                              Serialization
+        //================================================================================================
+        /// <inheritdoc />
+        public override byte[] ToBytes(int entityIndex) => ValueToBytes(this[entityIndex]);
+
+        /// <inheritdoc />
+        public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);
+
+        /// <inheritdoc />
+        public override void FromString(int entityIndex, string value) => this[entityIndex] = ValueFromString(value);
+
+        //================================================================================================
+        //                                              Factory
+        //================================================================================================
+        /// <inheritdoc/>
+        protected override Func<BGMetaEntity, BGId, string, BGField> CreateFieldFactory() => (meta, id, name) => new BGFieldGuid(meta, id, name);
+
+        //================================================================================================
+        //                                              Static
+        //================================================================================================
+
+        public static byte[] ValueToBytes(Guid guid) => guid.ToByteArray();
+
+        public static Guid ValueFromBytes(ArraySegment<byte> segment) => segment.Count != SizeOfTheValue ? Guid.Empty : new Guid(BGUtil.ToArray(segment));
+
+        public static string ValueToString(Guid guid) => guid.ToString();
+
+        public static Guid ValueFromString(string value) => string.IsNullOrEmpty(value) ? Guid.Empty : new Guid(value);
+    }
+}

@@ -58,12 +58,8 @@ namespace Origine
 
         public async UniTask InitializeAsync(string rootPath, IList<string> labels = null)
         {
-            Root = GameObject.Find("UIManager");
-            if (Root == null)
-            {
-                var handle = await Addressables.LoadAssetAsync<GameObject>(rootPath).Task;
-                Root = GameObject.Instantiate(handle);
-            }
+            var handle = await Addressables.LoadAssetAsync<GameObject>(rootPath).Task;
+            Root = GameObject.Instantiate(handle);
             overlayCamera = Root.GetComponentInChildren<Camera>();
             GameObject.DontDestroyOnLoad(Root);
             if (labels?.Count > 0)
@@ -257,8 +253,7 @@ namespace Origine
         {
             var parent = GetOrCreate<TParent>();
             var child = parent.GetChildWindow<TChild>();
-            if (child != null && !child.IsStacking)
-                return child;
+            if (child != null) return child;
 
             child = Activator.CreateInstance<TChild>();
             parent.AddChildWindow(child, prefabs[typeof(TChild)], parentGo);

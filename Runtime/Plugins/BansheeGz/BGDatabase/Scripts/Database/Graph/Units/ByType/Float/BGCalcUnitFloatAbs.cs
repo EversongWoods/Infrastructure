@@ -1,0 +1,28 @@
+/*
+<copyright file="BGCalcUnitFloatAbs.cs" company="Origine">
+    Copyright (c) 2018-2022 All Rights Reserved
+</copyright>
+*/
+
+using UnityEngine;
+
+namespace Origine.BGDatabase
+{
+    /// <summary>
+    /// float absolute unit
+    /// </summary>
+    [BGCalcUnitDefinition("By type/float/Float Abs")]
+    public class BGCalcUnitFloatAbs : BGCalcUnitFloatAFloat
+    {
+        public const int Code = 25;
+        
+        /// <inheritdoc />
+        public override ushort TypeCode => Code;
+
+        /// <inheritdoc />
+        protected override string OutputLabel => "Abs(A)";
+
+        /// <inheritdoc />
+        protected override float Operation(float a) => Mathf.Abs(a);
+    }
+}

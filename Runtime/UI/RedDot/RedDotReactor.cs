@@ -19,4 +19,13 @@ namespace Origine
         /// </summary>
         public bool ClickClear { get; set; }
     }
+
+
+    /// <summary>
+    /// 红点事件参数 
+    /// </summary>
+    public class RedDotReactor : Reactor<RedDotReactor, RedDotEvent>
+    {
+
+    }
 }

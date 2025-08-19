@@ -63,7 +63,7 @@ namespace Origine
             })
             .Where(b =>
             {
-                var isSubClass = b.field.FieldType.IsSubclassOf(typeof(Component)) || b.field.FieldType == typeof(GameObject);
+                var isSubClass = b.field.FieldType.IsSubclassOf(typeof(Component));
                 return b.bind != null && isSubClass;
             });
 
@@ -81,7 +81,6 @@ namespace Origine
             foreach (var (field, bind) in binders)
             {
                 Component comp = null;
-                GameObject go = null;
                 var bindName = string.IsNullOrWhiteSpace(bind.Name) ? field.Name : bind.Name;
 
                 if (string.IsNullOrWhiteSpace(bind?.Name)
@@ -89,15 +88,7 @@ namespace Origine
                 {
                     if (caches.ContainsKey(bindName))
                         foreach (var target in caches[bindName])
-                        {
-                            if (field.FieldType == typeof(GameObject))
-                            {
-                                go = target;
-                                break;
-                            }
-                            if (target.TryGetComponent(field.FieldType, out comp))
-                                break;
-                        }
+                            if (target.TryGetComponent(field.FieldType, out comp)) break;
 
                     if (!comp)
                     {
@@ -108,12 +99,6 @@ namespace Origine
                 else
                 {
                     comp = Self.GetComponent(field.FieldType);
-                }
-
-                if (go != null)
-                { 
-                    field.SetValue(this, go);
-                    continue;
                 }
 
                 if (!comp)

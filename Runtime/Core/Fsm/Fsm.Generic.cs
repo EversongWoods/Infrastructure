@@ -1,8 +1,5 @@
-﻿using Cysharp.Threading.Tasks;
-
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace Origine
 {
@@ -59,11 +56,6 @@ namespace Origine
         /// 获取当前有限状态机状态。
         /// </summary>
         public FsmState<T> CurrentState { get; private set; }
-
-        /// <summary>
-        /// 执行的任务
-        /// </summary>
-        public UniTask ExecuteTask { get; private set; }
 
         /// <summary>
         /// 获取当前有限状态机状态名称。
@@ -205,7 +197,6 @@ namespace Origine
             _currentStateTime = 0f;
             CurrentState = state;
             CurrentState.OnEnter();
-            ExecuteTask = CurrentState.OnExecute();
         }
 
         /// <summary>
@@ -238,7 +229,6 @@ namespace Origine
             _currentStateTime = 0f;
             CurrentState = state;
             CurrentState.OnEnter();
-            ExecuteTask = CurrentState.OnExecute();
         }
 
         /// <summary>
@@ -492,7 +482,6 @@ namespace Origine
             _currentStateTime = 0f;
             CurrentState = state;
             CurrentState.OnEnter();
-            ExecuteTask = CurrentState.OnExecute();
         }
     }
 }

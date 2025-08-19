@@ -5,7 +5,7 @@ using System;
 
 namespace Origine
 {
-    public abstract partial class BaseUI
+    public abstract partial class BaseUI 
     {
         private void AfterShowComponent()
         {

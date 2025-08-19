@@ -14,9 +14,6 @@ namespace Origine
         void RegisterBGMSource(AudioSource source);
         void RegisterSESource(AudioSource source);
 
-        void PlayBGM(string audioClip, float volume = 1f, bool loop = true);
-        void PlaySound(string audioClip, float volume = 1f, bool loop = false);
-
         TGroup GetGroup<TGroup>() where TGroup : AudioGroup;
         AudioGroup GetGroup(string groupType);
         AudioGroup GetGroup(Type groupType);

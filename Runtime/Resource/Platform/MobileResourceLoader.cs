@@ -36,7 +36,6 @@ namespace Origine.ResourceSystem.Platform
 
                 var operation = Addressables.LoadAssetAsync<T>(address);
                 _loadingOperations[address] = operation;
-                Debug.Log($"Load {typeof(T).Name} asset from address: {address}");
 
                 try
                 {

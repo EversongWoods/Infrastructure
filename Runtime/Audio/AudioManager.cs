@@ -81,15 +81,5 @@ namespace Origine
         {
             foreach (var g in groups) g.Value.Stop();
         }
-
-        public void PlayBGM(string audioClip, float volume = 1, bool loop = true)
-        {
-            GetGroup<BGMGroup>().Play(audioClip, volume, isLoop: loop);
-        }
-
-        public void PlaySound(string audioClip, float volume = 1, bool loop = false)
-        {
-            GetGroup<SEGroup>().Play(audioClip, volume, isLoop: loop);
-        }
     }
 }

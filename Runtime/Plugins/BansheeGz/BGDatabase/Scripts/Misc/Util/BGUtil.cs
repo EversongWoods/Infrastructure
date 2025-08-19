@@ -8,9 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
-
 using UnityEngine;
-
 using Debug = UnityEngine.Debug;
 
 namespace Origine.BGDatabase
@@ -39,8 +37,8 @@ namespace Origine.BGDatabase
 
             if (type != null) return Create<T>(type, includePrivateConstructors, parameters);
 
-            if (string.IsNullOrEmpty(typeName)) throw new Exception("Type name is not defined");
-            throw new Exception($"Can not find type {typeName}");
+            if (string.IsNullOrEmpty(typeName)) throw new BGException("Type name is not defined");
+            throw new BGException("Can not find type ($)", typeName);
         }
 
         /// <summary>
@@ -84,7 +82,7 @@ namespace Origine.BGDatabase
             if (type != null && filter != null && !filter(type)) type = null;
             if (type == null)
             {
-                if (string.IsNullOrEmpty(typeName)) throw new Exception("Type name is not defined");
+                if (string.IsNullOrEmpty(typeName)) throw new BGException("Type name is not defined");
 
                 var commaIndex = typeName.IndexOf(',', 0, typeName.Length);
                 if (commaIndex >= 0)
@@ -120,27 +118,27 @@ namespace Origine.BGDatabase
                 switch (typeNameCandidate[i])
                 {
                     case '[':
-                        {
-                            bracketLevel++;
-                            break;
-                        }
+                    {
+                        bracketLevel++;
+                        break;
+                    }
 
                     case ']':
-                        {
-                            bracketLevel--;
-                            break;
-                        }
+                    {
+                        bracketLevel--;
+                        break;
+                    }
 
                     case ',':
+                    {
+                        if (bracketLevel == 0)
                         {
-                            if (bracketLevel == 0)
-                            {
-                                index = i;
-                                goto LetMeOut;
-                            }
-
-                            break;
+                            index = i;
+                            goto LetMeOut;
                         }
+
+                        break;
+                    }
                 }
 
             LetMeOut:
@@ -181,7 +179,7 @@ namespace Origine.BGDatabase
             result = new List<TV>();
             key2Value[key] = result;
             return result;
-            //            return Ensure(key2Value, key, () => new List<TV>());
+//            return Ensure(key2Value, key, () => new List<TV>());
         }
 
         /// <summary>
@@ -318,7 +316,7 @@ namespace Origine.BGDatabase
             }
             catch (Exception)
             {
-                if (throwException) throw new Exception($"Can not find type {value}");
+                if (throwException) throw new BGException("Can not convert to int, value=$", value);
                 return @default;
             }
         }
@@ -430,11 +428,11 @@ namespace Origine.BGDatabase
                 || assemblyFullName.StartsWith("Mono", StringComparison.Ordinal)
                 || assemblyFullName.StartsWith("Accessibility", StringComparison.Ordinal)
                 || assemblyFullName.StartsWith("mscorlib", StringComparison.Ordinal)
-            //                || assemblyFullName.StartsWith("Boo")
-            //                || assemblyFullName.StartsWith("ExCSS")
-            //                || assemblyFullName.StartsWith("I18N")
-            //                || assemblyFullName.StartsWith("nunit.framework")
-            //                || assemblyFullName.StartsWith("ICSharpCode.SharpZipLib")
+//                || assemblyFullName.StartsWith("Boo")
+//                || assemblyFullName.StartsWith("ExCSS")
+//                || assemblyFullName.StartsWith("I18N")
+//                || assemblyFullName.StartsWith("nunit.framework")
+//                || assemblyFullName.StartsWith("ICSharpCode.SharpZipLib")
             ) return true;
 
             return false;
@@ -549,6 +547,39 @@ namespace Origine.BGDatabase
             {
                 finallyAction?.Invoke();
             }
+        }
+
+        /// <summary>
+        /// Calls field.FromCustomString if CustomStringFormatSupported is true and field.FromString otherwise
+        /// </summary>
+        public static void FromString(BGField field, int entityIndex, string value)
+        {
+            if (field.CustomStringFormatSupported) field.FromCustomString(entityIndex, value);
+            else field.FromString(entityIndex, value);
+        }
+
+        /// <summary>
+        /// Calls field.ToCustomString if CustomStringFormatSupported is true and field.ToString otherwise
+        /// </summary>
+        public static string ToString(BGField field, int entityIndex)
+        {
+            return field.CustomStringFormatSupported ? field.ToCustomString(entityIndex) : field.ToString(entityIndex);
+        }
+
+        /// <summary>
+        /// Finds safe duplicate meta name (it should be unique within repo)
+        /// </summary>
+        public static string DuplicateMetaName(BGMetaEntity meta, Func<string, bool> isValidName = null)
+        {
+            var counter = 2;
+            var newTableName = GetBaseName(meta.Name, counter);
+            while (meta.Repo.HasMeta(newTableName) || isValidName != null && !isValidName(newTableName))
+            {
+                newTableName = GetBaseName(meta.Name, ++counter);
+                if (counter > 100000) throw new Exception("Can not generate new name");
+            }
+
+            return newTableName;
         }
 
         //get base table name 

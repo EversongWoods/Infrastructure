@@ -1,0 +1,87 @@
+/*
+<copyright file="BGGoogleSheetServiceI.cs" company="Origine">
+    Copyright (c) 2018-2022 All Rights Reserved
+</copyright>
+*/
+
+namespace Origine.BGDatabase
+{
+    /// <summary>
+    /// this is the interface for GoogleSheet delegate implementation
+    /// All GoogleSheet spreadsheet processing is handled by this class   
+    /// </summary>
+    //=============== V1
+    public interface BGGoogleSheetServiceI
+    {
+        void Init(Editor.BGDsGoogleSheets dataSource);
+        BGGoogleSheetRefreshTokenServiceI CreateRefreshTokenService();
+        void Export(BGLogger logger, BGRepo repo, BGMergeSettingsEntity modelSettingsEntity, BGMergeSettingsMeta mergeSettingsMeta, bool transferRowsOrder);
+        void Import(BGLogger logger, BGRepo repo, BGMergeSettingsEntity modelSettingsEntity, BGMergeSettingsMeta mergeSettingsMeta, bool updateNewIds, bool transferRowsOrder);
+    }
+
+    public interface BGGoogleSheetRefreshTokenServiceI
+    {
+        string Url { get; }
+        void Exchange(string code, out string token, out string refreshToken);
+    }
+
+    public interface BGGoogleSheetRefreshTokenServiceIV2 : BGGoogleSheetRefreshTokenServiceI
+    {
+        string GetUrl(int port);
+        void Exchange(int port, string code, out string token, out string refreshToken);
+    }
+
+
+    //=============== V2
+    public interface BGGoogleSheetServiceV2
+    {
+        void Export(BGGoogleSheetServiceV2ExportTask task);
+        void Import(BGGoogleSheetServiceV2ImportTask task);
+    }
+
+    public class BGGoogleSheetServiceV2ImportTask : BGGoogleSheetServiceV2ExportTask
+    {
+        public bool updateNewIds;
+    }
+
+    public class BGGoogleSheetServiceV2ExportTask
+    {
+        public BGLogger logger;
+        public BGRepo repo;
+        public BGMergeSettingsEntity modelSettingsEntity;
+        public bool transferRowsOrder;
+        public BGSyncNameMapConfig nameMapConfig;
+    }
+
+    //=============== V3
+    public interface BGGoogleSheetServiceV3
+    {
+        void Export(BGGoogleSheetServiceV3ExportTask task);
+        void Import(BGGoogleSheetServiceV3ImportTask task);
+    }
+
+    public class BGGoogleSheetServiceV3ImportTask : BGGoogleSheetServiceV2ImportTask
+    {
+        public BGSyncIdConfig idConfig;
+        public BGSyncRelationsConfig relationsConfig;
+        public bool printWarnings;
+    }
+
+    public class BGGoogleSheetServiceV3ExportTask : BGGoogleSheetServiceV2ExportTask
+    {
+        public BGSyncIdConfig idConfig;
+        public BGSyncRelationsConfig relationsConfig;
+        public bool printWarnings;
+    }
+
+    //================================= Data structure
+    public interface BGGoogleSheetDataStructureProvider
+    {
+        BGSyncDataStructure Extract(BGGoogleSheetDataStructureProviderContext context);
+    }
+
+    public class BGGoogleSheetDataStructureProviderContext
+    {
+        public BGLogger logger;
+    }
+}

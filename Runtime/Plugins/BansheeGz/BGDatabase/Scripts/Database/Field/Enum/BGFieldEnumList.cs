@@ -1,0 +1,143 @@
+/*
+<copyright file="BGFieldEnumList.cs" company="Origine">
+    Copyright (c) 2018-2022 All Rights Reserved
+</copyright>
+*/
+
+using System;
+using System.Collections.Generic;
+
+namespace Origine.BGDatabase
+{
+    /// <summary>
+    /// Field with list of enums value (underlying type for enum is int)
+    /// </summary>
+    [FieldDescriptor(Name = "enumList", Folder = "Enum", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerEnumList")]
+    public class BGFieldEnumList : BGFieldEnumListA<int>
+    {
+        public const ushort CodeType = 11;
+        /// <inheritdoc/>
+        public override ushort TypeCode => CodeType;
+
+        //safe-to-use in multi-threaded environment
+        private static readonly List<byte> TempList = new List<byte>();
+        private static readonly List<string> TempStringList = new List<string>();
+
+        //================================================================================================
+        //                                              Constructors
+        //================================================================================================
+        public BGFieldEnumList(BGMetaEntity meta, string name, Type enumType) : base(meta, name, enumType)
+        {
+        }
+
+        internal BGFieldEnumList(BGMetaEntity meta, BGId id, string name) : base(meta, id, name)
+        {
+        }
+
+        //================================================================================================
+        //                                              Factory
+        //================================================================================================
+        /// <inheritdoc/>
+        protected override Func<BGMetaEntity, BGId, string, BGField> CreateFieldFactory() => (meta, id, name) => new BGFieldEnumList(meta, id, name);
+
+        //================================================================================================
+        //                                              Value
+        //================================================================================================
+        /// <inheritdoc/>
+        protected override bool AreEqual(Enum myValue, Enum myValue2) => Equals(myValue, myValue2);
+
+        //================================================================================================
+        //                                              Serialization
+        //================================================================================================
+        /// <inheritdoc/>
+        public override byte[] ToBytes(int entityIndex)
+        {
+            var list = this[entityIndex];
+
+            var count = list?.Count ?? 0;
+            if (count == 0) return null;
+
+            TempList.Clear();
+            TempList.AddRange(BGFieldInt.ValueToBytes(count));
+
+            //do not convert to foreach
+            for (var i = 0; i < list.Count; i++)
+            {
+                var value = list[i];
+                TempList.AddRange(BGFieldInt.ValueToBytes(Convert.ToInt32(value)));
+            }
+
+            var result = TempList.ToArray();
+            TempList.Clear();
+            return result;
+        }
+
+        /// <inheritdoc/>
+        public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
+        {
+            if (segment.Count < 4) ClearValueNoEvent(entityIndex);
+            else
+            {
+                var count = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(segment.Array, segment.Offset, BGFieldInt.SizeOfTheValue));
+                if (count == 0) ClearValueNoEvent(entityIndex);
+                else
+                {
+                    var list = this[entityIndex] ?? new List<Enum>();
+                    list.Clear();
+
+                    var cursor = BGFieldInt.SizeOfTheValue;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var value = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(segment.Array, segment.Offset + cursor, BGFieldInt.SizeOfTheValue));
+                        cursor += BGFieldInt.SizeOfTheValue;
+                        list.Add((Enum)Enum.ToObject(EnumType, value));
+                    }
+
+                    this[entityIndex] = list;
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public override string ToString(int entityIndex)
+        {
+            var list = this[entityIndex];
+            if (BGUtil.IsEmpty(list)) return null;
+
+            var result = "";
+            var separator = StringValueSeparator[0];
+            for (var i = 0; i < list.Count; i++)
+            {
+                var value = list[i];
+                var valueString = Enum.GetName(EnumType, value);
+                if (string.IsNullOrEmpty(valueString)) continue;
+                if (result.Length > 0) result += separator;
+                result += valueString;
+            }
+
+            return result;
+        }
+
+        /// <inheritdoc/>
+        public override void FromString(int entityIndex, string value)
+        {
+            if (string.IsNullOrEmpty(value)) ClearValueNoEvent(entityIndex);
+            else
+            {
+                var separator = StringValueSeparator[0];
+                var list = this[entityIndex] ?? new List<Enum>();
+                list.Clear();
+                TempStringList.Clear();
+                BGFieldListString.Split(TempStringList, value, separator, '\\');
+
+                foreach (var literal in TempStringList)
+                {
+                    if (!Enum.IsDefined(EnumType, literal)) throw new BGException("Invalid enum value $ for enum $, entity index=$", literal, EnumType.FullName, entityIndex);
+                    list.Add((Enum)Enum.Parse(EnumType, literal));
+                }
+
+                this[entityIndex] = list;
+            }
+        }
+    }
+}

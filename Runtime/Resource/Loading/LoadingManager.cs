@@ -11,7 +11,6 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 
 namespace Origine.ResourceSystem.Loading
 {
@@ -33,9 +32,9 @@ namespace Origine.ResourceSystem.Loading
             _priorityQueue = new LoadingPriorityQueue();
             _maxConcurrentLoads =
 #if UNITY_WEBGL
-            config.WebGLMaxConcurrentRequests;
+                    config.WebGLMaxConcurrentRequests;
 #else
-            config.MaxConcurrentDownloads;
+                    config.MaxConcurrentDownloads;
 #endif
         }
 
@@ -45,37 +44,41 @@ namespace Origine.ResourceSystem.Loading
             IProgress<float> progress = null) where T : UnityEngine.Object
         {
             // 检查是否已加载
-            if (_loadedAssets.TryGetValue(address, out var assetRef)
-                && assetRef.Asset is T asset)
+            if (_loadedAssets.TryGetValue(address, out var assetRef))
             {
-                assetRef.IncrementRefCount();
-                return ResourceResult<T>.CreateSuccess(asset);
+                if (assetRef.Asset is T asset)
+                {
+                    assetRef.IncrementRefCount();
+                    return ResourceResult<T>.CreateSuccess(asset);
+                }
             }
 
             // 检查是否正在加载
-            if (_loadingTasks.TryGetValue(address, out LoadingTask existingTask) && existingTask is LoadingTask<T> genericTask)
+            if (_loadingTasks.TryGetValue(address, out var existingTask))
             {
-                var result = await genericTask.Task;
+                var result = await existingTask.Task;
                 if (result.Success && result.Data is T typedAsset)
+                {
                     return ResourceResult<T>.CreateSuccess(typedAsset);
-
-                return ResourceResult<T>.CreateError(result.Error ?? new Exception("Asset type mismatch"));
+                }
+                return ResourceResult<T>.CreateError(
+                    result.Error ?? new Exception("Asset type mismatch"));
             }
 
             // 创建新的加载任务
-            var loadingTask = new LoadingTask<T>(address, priority);
+            var loadingTask = new LoadingTask(address, priority);
             _loadingTasks[address] = loadingTask;
             _priorityQueue.Enqueue(loadingTask);
 
             // 处理加载队列
-            _ = ProcessLoadingQueue<T>();
+            _ = ProcessLoadingQueue();
 
             var loadResult = await loadingTask.Task;
             if (loadResult.Success)
             {
                 if (loadResult.Data is T resultAsset)
                 {
-                    _loadedAssets[address] = new AssetReference(loadResult.Data);
+                    _loadedAssets[address] = new AssetReference(resultAsset);
                     return ResourceResult<T>.CreateSuccess(resultAsset);
                 }
                 return ResourceResult<T>.CreateError("Asset type mismatch");
@@ -90,14 +93,18 @@ namespace Origine.ResourceSystem.Loading
         {
             try
             {
-                var tasks = addresses.Select(address => LoadAssetAsync<T>(address, priority)).ToList();
+                var tasks = addresses.Select(address =>
+                    LoadAssetAsync<T>(address, priority)).ToList();
+
                 var results = await UniTask.WhenAll(tasks);
 
                 var successResults = new List<T>();
                 foreach (var result in results)
                 {
                     if (!result.Success)
+                    {
                         return ResourceResult<List<T>>.CreateError(result.Error);
+                    }
                     successResults.Add(result.Data);
                 }
 
@@ -124,25 +131,27 @@ namespace Origine.ResourceSystem.Loading
 
         public void UnloadAsset<T>(T asset) where T : UnityEngine.Object
         {
-            Addressables.Release(asset);
+            throw new NotImplementedException();
         }
 
-        private async UniTask ProcessLoadingQueue<T>() where T : UnityEngine.Object
+        private async UniTask ProcessLoadingQueue()
         {
-            while (_priorityQueue.Count > 0 && _loadingTasks.Count <= _maxConcurrentLoads)
+            while (_priorityQueue.Count > 0 &&
+                   _loadingTasks.Count <= _maxConcurrentLoads)
             {
-                var task = _priorityQueue.Dequeue() as LoadingTask<T>;
+                var task = _priorityQueue.Dequeue();
                 if (!_loadingTasks.ContainsKey(task.Address))
                     continue;
 
                 try
                 {
-                    var result = await _resourceLoader.LoadAssetAsync<T>(task.Address);
+                    var result = await _resourceLoader.LoadAssetAsync<UnityEngine.Object>(
+                        task.Address);
                     task.Complete(result);
                 }
                 catch (Exception e)
                 {
-                    task.Complete(ResourceResult<T>.CreateError(e));
+                    task.Complete(ResourceResult<UnityEngine.Object>.CreateError(e));
                 }
                 finally
                 {
@@ -153,24 +162,21 @@ namespace Origine.ResourceSystem.Loading
 
         private class LoadingTask
         {
-            public string Address { get; protected set; }
-            public LoadPriority Priority { get; protected set; }
-        }
+            public string Address { get; }
+            public LoadPriority Priority { get; }
+            private readonly TaskCompletionSource<ResourceResult<UnityEngine.Object>> _tcs;
 
-        private class LoadingTask<T> : LoadingTask where T : UnityEngine.Object
-        {
-            private readonly TaskCompletionSource<ResourceResult<T>> _tcs;
-
-            public UniTask<ResourceResult<T>> Task => _tcs.Task.AsUniTask();
+            public UniTask<ResourceResult<UnityEngine.Object>> Task =>
+                _tcs.Task.AsUniTask();
 
             public LoadingTask(string address, LoadPriority priority)
             {
                 Address = address;
                 Priority = priority;
-                _tcs = new TaskCompletionSource<ResourceResult<T>>();
+                _tcs = new TaskCompletionSource<ResourceResult<UnityEngine.Object>>();
             }
 
-            public void Complete(ResourceResult<T> result)
+            public void Complete(ResourceResult<UnityEngine.Object> result)
             {
                 if (result.Success)
                     _tcs.SetResult(result);
@@ -196,11 +202,15 @@ namespace Origine.ResourceSystem.Loading
 
         private class LoadingPriorityQueue
         {
-            private readonly SimplePriorityQueue<LoadingTask, int> _queue = new();
+            private readonly SimplePriorityQueue<LoadingTask, int> _queue =
+                new SimplePriorityQueue<LoadingTask, int>();
 
             public int Count => _queue.Count;
 
-            public void Enqueue(LoadingTask task) => _queue.Enqueue(task, GetPriority(task.Priority));
+            public void Enqueue(LoadingTask task)
+            {
+                _queue.Enqueue(task, GetPriority(task.Priority));
+            }
 
             public LoadingTask Dequeue() => _queue.Dequeue();
 

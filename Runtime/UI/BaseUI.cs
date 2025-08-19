@@ -28,7 +28,6 @@ namespace Origine
         public bool Enabled => Self && Self.activeSelf;
         public bool IsDestroyed { get; protected set; }
 
-        public virtual bool IsStacking { get; protected set; }
         public virtual int Order { get; protected set; }
         public int OriginalOrder { get; protected set; }
 
@@ -243,9 +242,7 @@ namespace Origine
 
         public bool HasChild(BaseUI child) => _childWindows.Contains(child);
 
-        public virtual void AddChildWindow<TChild>(TChild child, 
-            GameObject prefab, 
-            GameObject parentGo = null) where TChild : BaseUI
+        public virtual void AddChildWindow<TChild>(TChild child, GameObject prefab, GameObject parentGo = null) where TChild : BaseUI
         {
             child._parentWindow = this;
             child.Initialize(parentGo ? parentGo : Self, prefab);

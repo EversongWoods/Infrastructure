@@ -1,6 +1,4 @@
-﻿using Cysharp.Threading.Tasks;
-
-using System;
+﻿using System;
 
 namespace Origine
 {
@@ -35,8 +33,6 @@ namespace Origine
         public virtual void OnEnter()
         {
         }
-
-        public virtual UniTask OnExecute() => UniTask.CompletedTask;
 
         /// <summary>
         /// 有限状态机状态离开时调用。

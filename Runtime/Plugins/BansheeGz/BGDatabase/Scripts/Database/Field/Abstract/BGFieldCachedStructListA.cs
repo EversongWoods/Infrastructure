@@ -1,0 +1,136 @@
+/*
+<copyright file="BGFieldCachedStructListA.cs" company="Origine">
+    Copyright (c) 2018-2022 All Rights Reserved
+</copyright>
+*/
+
+using System;
+using System.Collections.Generic;
+
+namespace Origine.BGDatabase
+{
+    /// <summary>
+    /// Basic class for a field with list value type, holding struct values
+    /// T is the type of the struct (list element value)
+    /// </summary>
+    public abstract partial class BGFieldCachedStructListA<T> : BGFieldCachedListA<T> where T : struct
+    {
+        /// <summary>
+        /// how much bytes T value takes 
+        /// </summary>
+        protected abstract int ValueSize { get; }
+
+        protected BGFieldCachedStructListA(BGMetaEntity meta, string name) : base(meta, name)
+        {
+        }
+
+        protected BGFieldCachedStructListA(BGMetaEntity meta, BGId id, string name) : base(meta, id, name)
+        {
+        }
+
+        //================================================================================================
+        //                                              Serialization
+        //================================================================================================
+        /// <inheritdoc />
+        public override byte[] ToBytes(int entityIndex)
+        {
+            var value = this[entityIndex];
+            if (BGUtil.IsEmpty(value)) return null;
+
+            var valueSize = ValueSize;
+
+            var result = new byte[value.Count * valueSize];
+            for (var i = 0; i < value.Count; i++) Buffer.BlockCopy(ValueToBytes(value[i]), 0, result, i * valueSize, valueSize);
+            return result;
+        }
+
+        /// <inheritdoc />
+        public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
+        {
+            var segmentCount = segment.Count;
+            if (segmentCount == 0) ClearValueNoEvent(entityIndex);
+            else
+            {
+                var valueSize = ValueSize;
+                if (segmentCount % valueSize != 0) throw new BGException("Can not convert byte array to value. Wrong byte array size $. Should be dividable by $", segmentCount, valueSize);
+
+                //ensure the list
+                var myValue = EnsureValueCleared(this, entityIndex);
+
+                //set values
+                for (var i = 0; i < segmentCount; i = i + valueSize) myValue.Add(ValueFromBytes(new ArraySegment<byte>(segment.Array, segment.Offset + i, valueSize)));
+            }
+        }
+
+        /// <inheritdoc />
+        public override string ToString(int entityIndex)
+        {
+            var value = this[entityIndex];
+            if (BGUtil.IsEmpty(value)) return null;
+
+            var separator = StringValueSeparator[0];
+            var result = "";
+            for (var i = 0; i < value.Count; i++)
+            {
+                var val = value[i];
+                if (i != 0) result += separator;
+                result += ValueToString(val);
+            }
+
+            return result;
+        }
+
+        /// <inheritdoc />
+        public override void FromString(int entityIndex, string value)
+        {
+            if (string.IsNullOrEmpty(value)) ClearValueNoEvent(entityIndex);
+            else
+            {
+                var parts = value.Split(StringValueSeparator, StringSplitOptions.RemoveEmptyEntries);
+                //ensure the list
+                var myValue = EnsureValueCleared(this, entityIndex);
+
+                foreach (var part in parts) myValue.Add(ValueFromString(part));
+            }
+        }
+
+
+        //================================================================================================
+        //                                              Value
+        //================================================================================================
+        /// <inheritdoc />
+        public override List<T> this[int entityIndex]
+        {
+            set
+            {
+                if (events.On)
+                {
+                    var oldValue = this[entityIndex];
+                    if (BGUtil.ListsValuesEqual(value, oldValue)) return;
+                    var entity = Meta[entityIndex];
+                    FireBeforeValueChanged(entity, oldValue, value);
+                    Store[entityIndex] = value;
+                    FireValueChanged(entity, oldValue, value);
+                }
+                else Store[entityIndex] = value;
+            }
+        }
+
+        /// <summary>
+        /// convert T value to byte array 
+        /// </summary>
+        protected abstract byte[] ValueToBytes(T value);
+        /// <summary>
+        /// restore T value from byte array 
+        /// </summary>
+        protected abstract T ValueFromBytes(ArraySegment<byte> segment);
+        /// <summary>
+        /// convert T value to string
+        /// </summary>
+        protected abstract string ValueToString(T value);
+        /// <summary>
+        /// restore T value from string
+        /// </summary>
+        protected abstract T ValueFromString(string value);
+    }
+}
