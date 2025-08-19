@@ -1,0 +1,20 @@
+{
+    "name": "Infrastructure.Editor",
+    "rootNamespace": "",
+    "references": [
+        "GUID:e0cfecdf62b9248a6b5795f72676d2b6",
+        "GUID:888474aef8aa3dc4f98a04843d97ad9d",
+        "GUID:e0f6290038ecffe469d269de3b8b7e21"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

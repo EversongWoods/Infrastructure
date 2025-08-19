@@ -1,0 +1,16 @@
+{
+    "name": "LiteDB",
+    "rootNamespace": "",
+    "references": [
+        "GUID:888474aef8aa3dc4f98a04843d97ad9d"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
