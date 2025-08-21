@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcVarEditorCell.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,8 +15,8 @@ namespace Origine.BGDatabase.Editor
 
         public override void Edit(BGCalcVar variable, BGFieldViewContext ctx)
         {
-            var entity = (BGEntity)variable.Value;
-            var message = entity == null ? "[None]" : entity.FullName;
+            var cell = (BGCalcCell)variable.Value;
+            var message = cell?.Entity == null ? "[None]" : cell.Entity.FullName;
             if (!GUILayout.Button(message, BGStyle.CellButton, ctx.Options)) return;
 
             SelectCell(e => variable.Value = e);

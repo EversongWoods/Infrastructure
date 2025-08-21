@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoCustomLocation.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -42,7 +42,8 @@ namespace Origine.BGDatabase.Editor
             var database = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(path);
             if (database == null) return;
 
-            BGRepo.DefaultRepoAssetPath = path;
+            var defaultRepoAssetPath = Path.ChangeExtension(Path.GetFileName(path), null);
+            BGRepo.DefaultRepoAssetPath = defaultRepoAssetPath;
             BGRepo.DefaultRepoAssetId = database.GetInstanceID();
 
             var content = File.ReadAllBytes(path);
@@ -52,10 +53,12 @@ namespace Origine.BGDatabase.Editor
             var folderInfo = new DirectoryInfo(folder);
 
             //partitions
-            AddFiles(folderInfo, customLoaderModel, "Origine_database_p_*.bytes");
+            // AddFiles(folderInfo, customLoaderModel, defaultRepoAssetPath + "_p_*.bytes");
+            // AddFiles(folderInfo, customLoaderModel, defaultRepoAssetPath + "_v_*.bytes");
 
             //localization 
-            AddFiles(folderInfo, customLoaderModel, "Origine_database_locale_*.bytes");
+            // AddFiles(folderInfo, customLoaderModel, defaultRepoAssetPath + "_locale_*.bytes");
+            AddFiles(folderInfo, customLoaderModel, defaultRepoAssetPath + "_*.bytes");
 
 
             BGRepo.SetDefaultRepoContentModel(customLoaderModel);

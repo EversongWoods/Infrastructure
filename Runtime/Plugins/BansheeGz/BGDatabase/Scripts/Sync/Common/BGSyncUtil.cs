@@ -1,10 +1,11 @@
 /*
 <copyright file="BGSyncUtil.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -69,6 +70,21 @@ namespace Origine.BGDatabase
             catch (Exception e)
             {
                 Debug.LogException(e);
+            }
+        }
+        public static bool IsNestedOwnerRelation(BGFieldContract field) => field is BGFieldRelationSingleContract rel && BGMetaNested.IsNestedRelation(rel);
+        public static bool IsFormulaField(BGField field) => field is BGFieldCalcI || field is BGFieldCodedI;
+        public static void TrimFields(List<string> list, Predicate<BGField> check)
+        {
+            for (var i = list.Count - 1; i >= 0; i--)
+            {
+                var fieldIdStr = list[i];
+                if (BGId.TryParse(fieldIdStr, out var fieldId))
+                {
+                    var field = BGRepo.I.GetField(fieldId);
+                    if (field != null && check(field)) continue;
+                }
+                list.RemoveAt(i);
             }
         }
     }

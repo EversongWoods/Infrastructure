@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneNestedMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,9 +11,7 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGPaneNestedMeta : BGPaneEntityMeta
     {
-        protected override bool DuplicateSupported => false;
-
-        public BGPaneNestedMeta(BGMetaNested meta) : base(meta)
+        public BGPaneNestedMeta(BGMetaNestedContract meta) : base((BGMetaEntity)meta)
         {
         }
 
@@ -22,7 +20,7 @@ namespace Origine.BGDatabase.Editor
             menu.AddItem(new GUIContent("Sort rows, according to parent row index"), false, () =>
             {
                 var entities = Meta.FindEntities(null);
-                var nestedMeta = (BGMetaNested)Meta;
+                var nestedMeta = (BGMetaNestedContract)Meta;
                 var relation = nestedMeta.OwnerRelation;
                 entities.Sort((e1, e2) =>
                 {

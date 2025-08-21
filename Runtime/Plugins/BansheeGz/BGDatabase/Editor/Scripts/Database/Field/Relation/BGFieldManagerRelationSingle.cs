@@ -1,27 +1,29 @@
 /*
 <copyright file="BGFieldManagerRelationSingle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
-using System;
-using UnityEditor;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
     public partial class BGFieldManagerRelationSingle : BGFieldManagerRelationA
     {
-        private BGFieldRelationSingle lastField;
+        private BGFieldRelationSingleContract lastField;
         private BGFieldUnitySprite spriteField;
         private BGAssetLoaderManagerA spriteLoaderManager;
         private BGField<string> relatedNameField;
 
-        public override string SettingsToString(BGField field) => "Related: " + ((BGFieldRelationSingle)field).To.Name;
+        public override string SettingsToString(BGField field)
+        {
+            var typed = ((BGFieldRelationSingleContract)field);
+            return "Related: " + typed.To.Name + " ReverseListOrderIsIgnored: " + typed.IsReversedListOrderIgnored;
+        }
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
-            var relation = (BGFieldRelationSingle)field;
+            var relation = (BGFieldRelationSingleContract)field;
             var relatedMeta = relation.To;
             if (lastField != relation)
             {
@@ -34,10 +36,17 @@ namespace Origine.BGDatabase.Editor
                 else relatedNameField = relatedMeta.NameField;
             }
 
-
-            var message = "None";
             var related = relation[entity.Index];
-            if (related != null) message = relatedNameField == null ? "[Name field not found]" : relatedNameField[related.Index];
+            if (!BGFieldManagerWithButtonA.GetTextFromTextProvider(ButtonTextProvider, field, entity, out var message))
+            {
+                message = "None";
+                if (related != null)
+                {
+                    message = relatedNameField == null ? "[Name field not found]" : relatedNameField[related.Index];
+                    if (string.IsNullOrEmpty(message)) message = "#" + related.Index;
+                    if (BGMetaNested.IsNestedRelation(relation)) message = FetchParentNames(related, message);
+                }
+            }
 
             var buttonPressed = false;
             var sprite = BGSpriteEditor.GetSprite(spriteField, related, spriteLoaderManager);
@@ -78,7 +87,8 @@ namespace Origine.BGDatabase.Editor
             choser.OnSelect = e =>
             {
                 context.SetLastUpdatedFieldId(field.Id);
-                entity.Set(relation, e);
+                relation[entity.Index] = e;
+                // entity.Set(relation, e);
                 closeRequested = true;
             };
 
@@ -90,6 +100,24 @@ namespace Origine.BGDatabase.Editor
                 if (closeRequested) popup.Close();
             }, null, w => BGEditorUtility.SaveWindowPosition(w, BGEditorPrefs.WindowPositionRelationSingleKey));
             BGEditorUtility.ShowWindowWithPosition(window, BGEditorPrefs.WindowPositionRelationSingleKey, BGSettingsEditor.Model.SRWidthProp, BGSettingsEditor.Model.SRHeightProp);
+        }
+
+        private string FetchParentNames(BGEntity entity, string message)
+        {
+            message = message ?? "";
+            var meta = entity.Meta;
+            while (meta is BGMetaNestedContract nested)
+            {
+                if (entity == null) message = "<-[none]" + message;
+                else
+                {
+                    entity = nested.OwnerRelation[entity.Index];
+                    if (entity == null) message = "<-[none]" + message;
+                    else message = message + "<-" + BGEditorUtility.GetEntityName(entity);
+                }
+                meta = nested.Owner;
+            }
+            return message;
         }
 
         public override BGField NewField(BGMetaEntity meta, string name, BGMetaEntity related) => new BGFieldRelationSingle(meta, name, related);

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDataBinderFieldGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,10 +16,12 @@ namespace Origine.BGDatabase
     public class BGDataBinderFieldGo : BGDataBinderSingleGoA<BGDBField>
     {
         //------------- Serializable
-        [SerializeField] [HideInInspector] private string targetTypeString;
+        [SerializeField] [HideInInspector] private string targetTypeString = typeof(string).FullName;
         [SerializeField] [HideInInspector] private string metaIdString;
         [SerializeField] [HideInInspector] private string entityIdString;
         [SerializeField] [HideInInspector] private string fieldIdString;
+        [SerializeField] [HideInInspector] private short functionCode;
+        [SerializeField] [HideInInspector] private string functionClass;
 
         //live update
         [SerializeField] [HideInInspector] private bool liveUpdate;
@@ -27,7 +29,9 @@ namespace Origine.BGDatabase
 
         //------------- Non Serializable
         [NonSerialized] private Type targetType;
+
         [NonSerialized] private bool listenersWasAdded;
+
         //for liveupdate 
         [NonSerialized] private bool dirty;
 
@@ -173,6 +177,9 @@ namespace Origine.BGDatabase
                     metaIdString = value.MetaId.ToString();
                 }
 
+                functionCode = 0;
+                functionClass = null;
+
                 InjectToDelegate();
                 dirty = true;
             }
@@ -234,6 +241,25 @@ namespace Origine.BGDatabase
         //is live-update enabled
         protected bool IsLiveUpdateOn => liveUpdate && (Application.isPlaying || BGUtil.TestIsRunning) && BindDelegate.Error == null;
 
+        /// <summary>
+        /// function code
+        /// </summary>
+        public short FunctionCode
+        {
+            get => functionCode;
+            set => functionCode = value;
+        }
+
+        /// <summary>
+        /// function class
+        /// </summary>
+        public string FunctionClass
+        {
+            get => functionClass;
+            set => functionClass = value;
+        }
+
+
         //------------- Methods
         //inject data to implementation delegate
         protected override void InjectToDelegate()
@@ -243,6 +269,8 @@ namespace Origine.BGDatabase
             BindDelegate.MetaIdString = metaIdString;
             BindDelegate.FieldIdString = fieldIdString;
             BindDelegate.EntityIdString = entityIdString;
+            BindDelegate.FunctionCode = functionCode;
+            BindDelegate.FunctionClass = functionClass;
         }
 
         /*private void FieldIsChanged(object sender, BGEventArgsField e)
@@ -293,6 +321,28 @@ namespace Origine.BGDatabase
             BGRepo.OnLoad += OnLoad;
             BGRepo.I.Events.OnBatchUpdate += OnBatch;
             BindDelegate.AddFieldsListeners(Bind);
+        }
+
+        public void AssignFunction(BGFBFuntion function)
+        {
+            if (function == null)
+            {
+                FunctionCode = 0;
+                FunctionClass = null;
+            }
+            else
+            {
+                if (function is BGFBFuntionToString)
+                {
+                    FunctionCode = BGFBFuntionToString.Code;
+                    FunctionClass = null;
+                }
+                else
+                {
+                    FunctionCode = BGFBFuntion.CustomCode;
+                    FunctionClass = function.GetType().FullName;
+                }
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSheetInfoA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -29,10 +29,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public int RowCount => Id2Row.Count;
 
-        protected BGSheetInfoA(int sheetNumber)
-        {
-            SheetNumber = sheetNumber;
-        }
+        protected BGSheetInfoA(int sheetNumber) => SheetNumber = sheetNumber;
 
 
         /// <summary>
@@ -75,21 +72,28 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Get row's ID for the row with provided index
         /// </summary>
-        public BGId GetRowId(int index)
-        {
-            if (!Row2Id.TryGetValue(index, out var id)) return BGId.Empty;
-            return id;
-        }
+        public BGId GetRowId(int index) => !Row2Id.TryGetValue(index, out var id) ? BGId.Empty : id;
 
         /// <summary>
         /// Remove mapping info for the row with provided ID
         /// </summary>
-        public void RemoveRow(BGId entityId)
+        public void RemoveRow(BGId rowId)
         {
-            if (!Id2Row.TryGetValue(entityId, out var index)) return;
-            Id2Row.Remove(entityId);
-            Row2Id.Remove(index);
+            if (!Id2Row.TryGetValue(rowId, out var rowIndex)) return;
+            Id2Row.Remove(rowId);
+            Row2Id.Remove(rowIndex);
         }
+        
+        /// <summary>
+        /// Remove mapping info for the row with provided index
+        /// </summary>
+        public void RemoveRow(int rowIndex)
+        {
+            if (!Row2Id.TryGetValue(rowIndex, out var rowId)) return;
+            Id2Row.Remove(rowId);
+            Row2Id.Remove(rowIndex);
+        }
+
 
         /// <summary>
         /// Clone internal information to provided container

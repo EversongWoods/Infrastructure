@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListFloat.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Field with list of floats value
     /// </summary>
     [FieldDescriptor(Name = "listFloat", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListFloat")]
-    public partial class BGFieldListFloat : BGFieldCachedStructListA<float>
+    public partial class BGFieldListFloat : BGFieldCachedStructListA<float>, BGFieldListFloatContract
     {
         public const ushort CodeType = 15;
 
@@ -41,6 +41,8 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override float ValueFromBytes(ArraySegment<byte> segment) => BGFieldFloat.ValueFromBytes(segment);
+
+        protected override float ValueFromBytes(byte[] array, int offset) => BitConverter.ToSingle(array, offset);
 
         /// <inheritdoc/>
         protected override string ValueToString(float value) => BGFieldFloat.ValueToString(value);

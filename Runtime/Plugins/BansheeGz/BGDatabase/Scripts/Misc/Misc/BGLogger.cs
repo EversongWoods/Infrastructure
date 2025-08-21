@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLogger.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -35,10 +35,7 @@ namespace Origine.BGDatabase
             set => tab = value;
         }
 
-        public BGLogger(bool useRichText = true)
-        {
-            this.useRichText = useRichText;
-        }
+        public BGLogger(bool useRichText = true) => this.useRichText = useRichText;
 
         /// <summary>
         /// Clear the log
@@ -70,10 +67,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// append info from another logger
         /// </summary>
-        public void Append(BGLogger logger)
-        {
-            builder.AppendLine(logger.Log);
-        }
+        public void Append(BGLogger logger) => builder.AppendLine(logger.Log);
 
         /// <summary>
         /// append line
@@ -186,14 +180,21 @@ namespace Origine.BGDatabase
             throw new BGException(reason, parameters);
         }
 
+        public void SetCurrentSubSectionMessage(string message, params object[] parameters)
+        {
+                if (subSectionInfo == null) return;
+                subSectionInfo.message = message;
+                subSectionInfo.parameters = parameters;
+        }
+
         //subsection data container
         private class SubSectionInfo
         {
             private readonly BGLogger logger;
             private readonly StringBuilder oldBuilder;
             private readonly Stopwatch stopwatch;
-            private readonly string message;
-            private readonly object[] parameters;
+            internal string message;
+            internal object[] parameters;
             private readonly StringBuilder myBuilder = new StringBuilder();
 
             public SubSectionInfo(BGLogger logger, string message, object[] parameters)

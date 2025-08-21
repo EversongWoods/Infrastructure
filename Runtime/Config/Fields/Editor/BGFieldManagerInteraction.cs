@@ -43,12 +43,12 @@ namespace Origine.BGDatabase.Editor
             }
 
             BGEditorUtility.ResetKeyboardControl();
-            if (context.HistoryManager != null)
-            {
-                BGEditorUtility.ResetHotControl();
-                context.HistoryManager.Push(entity.Meta.Name + "[" + entity.Name + "]", new BGTableNested(context, entity, nested.OwnerRelation));
-            }
-            else
+            //if (context.HistoryManager != null)
+            //{
+            //    BGEditorUtility.ResetHotControl();
+            //    context.HistoryManager.Push(entity.Meta.Name + "[" + entity.Name + "]", new BGTableNested(context, entity, nested.OwnerRelation));
+            //}
+            //else
             {
                 var viewDelegate = new NestedViewDeletgate();
                 var pane = new BGVerticalPane();

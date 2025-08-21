@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddonManagerLocalization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -24,7 +24,7 @@ namespace Origine.BGDatabase.Editor
         {
             //partitions
             var partitionAddon = BGRepo.I.Addons.Get<BGAddonPartition>();
-            var partitionsModel = partitionAddon != null && partitionAddon.Enabled ? new BGPartitionsModel(BGRepo.I) : null;
+            var partitionsModel = partitionAddon != null && partitionAddon.EnabledHorizontal ? new BGPartitionsModel(BGRepo.I) : null;
 
             // save locale data
             var localization = BGRepo.I.Addons.Get<BGAddonLocalization>();
@@ -100,7 +100,7 @@ namespace Origine.BGDatabase.Editor
             }
 
             //purge the cache
-            if(!EditorApplication.isPlaying) context.AddPostProcessAction(BGLocalizationReposCache.Unload);
+            if(!EditorApplication.isPlaying && !context.FileExport) context.AddPostProcessAction(BGLocalizationReposCache.Unload);
 
 //            AssetDatabase.SaveAssets();
             // if (localeAssetsPathes != null) localeAssetsPathes.ForEach(AssetDatabase.ImportAsset);
@@ -131,7 +131,7 @@ namespace Origine.BGDatabase.Editor
         private void Save(BGRepo repo, string baseAssetPath, BGAddonPartition partitionAddon, BGRepoSavingContext context, BGPartitionsModel partitionsModel)
         {
             var provider = new BGMetaPartitionModelLocalizationProvider(partitionsModel.Repo);
-            var saveModel = new BGPartitionSaveProcessor().Save(new BGPartitionSaveContext(baseAssetPath, repo, partitionAddon, partitionsModel, provider));
+            var saveModel = new BGPartitionSaveProcessor().Save(new BGPartitionSaveContext(baseAssetPath, repo, partitionAddon, partitionsModel, provider, true));
             saveModel.ForEach((path, result) =>
             {
                 var pathWithExt = Path.ChangeExtension(path, "bytes");

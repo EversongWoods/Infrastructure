@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddonManagerLazyLoad.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -8,9 +8,6 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGAddonManagerLazyLoad : BGAddonManagerA
     {
-        public override BGView GetView()
-        {
-            return new BGPaneLazyLoad();
-        }
+        public override BGView GetView() => new BGPaneLazyLoad();
     }
 }

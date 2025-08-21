@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitCellGetValue2.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -33,17 +33,17 @@ namespace Origine.BGDatabase
         private object Operation(BGCalcFlowI flow)
         {
             var entity = GetEntity(flow);
-            if (entity == null) throw new Exception("Can not retrieve cell value, cause the entity is not set!");
+            if (entity == null) throw new Exception("Can not retrieve a cell value because the entity is not set!");
             var field = GetField(flow);
             switch (field)
             {
                 case null:
-                    throw new Exception("Can not retrieve cell value, cause the field is not set!");
+                    throw new Exception("Can not retrieve a cell value because the field is not set!");
                 case BGFieldCalcI _:
-                    throw new Exception("Can not get a value cause field is calculated field. To get calculated field value from graph, use 'Call calculated cell' unit!");
+                    throw new Exception("Can not get a value because the field is calculated field. To get a calculated field value from the graph, use 'Call calculated cell' unit!");
             }
 
-            if (field.MetaId != entity.MetaId) throw new Exception("Can not retrieve cell value, cause entity and field belong to different tables!");
+            if (field.MetaId != entity.MetaId) throw new Exception("Can not retrieve a cell value because the entity and the field belong to different tables!");
             BGCalcUnitCellGetValue.AddListeners(flow, field, entity);
             return field.GetValue(entity.Index);
         }

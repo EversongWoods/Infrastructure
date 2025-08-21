@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitDbGet.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -38,15 +38,15 @@ namespace Origine.BGDatabase
                         ValueOutput(new BGCalcTypeCodeEnum(fieldEnumI.EnumType), field.Name, field.Id.ToString(), flow => GetValue(flow, field.MetaId, field.Id));
                         break;
                     case BGListI _:
-                    case BGFieldRelationMultiple _:
+                    case BGFieldRelationMultipleContract _:
                     case BGFieldManyRelationsMultiple _:
                     case BGFieldNested _:
                         ValueOutput(BGCalcTypeCodeRegistry.List, field.Name, field.Id.ToString(), flow => GetValue(flow, field.MetaId, field.Id));
                         break;
-                    case BGFieldRelationSingle relation:
+                    case BGFieldRelationSingleContract relation:
                         ValueOutput(new BGCalcTypeCodeEntityRuntime(relation.RelatedMeta), field.Name, field.Id.ToString(), flow => GetValue(flow, field.MetaId, field.Id));
                         break;
-                    case BGFieldManyRelationsSingle _:
+                    case BGFieldManyRelationsSingleContract _:
                         ValueOutput(BGCalcTypeCodeRegistry.Entity, field.Name, field.Id.ToString(), flow => GetValue(flow, field.MetaId, field.Id));
                         break;
                     default:
@@ -60,7 +60,7 @@ namespace Origine.BGDatabase
             var field = MetaCached.GetField(fieldId, false);
             if (field == null) throw new Exception($"Can not get a field with Id={fieldId}!");
             var entity = GetEntity(flow);
-            if (entity.MetaId != field.MetaId) throw new Exception($"Can not get a value, cause entity is from different table! Expected=" + field.MetaName + " actual=" + entity.MetaName);
+            if (entity.MetaId != field.MetaId) throw new Exception($"Can not get a value because the entity is from a different table! Expected=" + field.MetaName + " actual=" + entity.MetaName);
 
             if (field is BGFieldCalcI) return CallCalculated(flow, field, entity);
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCalcA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -31,7 +31,7 @@ namespace Origine.BGDatabase
             }
         }
 
-        private void SetGraphNoEvent(BGCalcGraph value)
+        protected void SetGraphNoEvent(BGCalcGraph value)
         {
             if (graph != null) graph.OnAnyChange -= FireMetaChanged;
             graph = value;
@@ -207,6 +207,11 @@ namespace Origine.BGDatabase
             
         }
 
+        protected internal override void Unload()
+        {
+            if (graph != null) graph.OnAnyChange -= FireMetaChanged;
+            base.Unload();
+        }
         //================================================================================================
         //                                              Serialization
         //================================================================================================

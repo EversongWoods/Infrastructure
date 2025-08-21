@@ -1,42 +1,28 @@
 /*
 <copyright file="BGRepoWindow.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
-
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
-    public partial class BGRepoWindow : EditorWindow, ISerializationCallbackReceiver
+    public partial class BGRepoWindow : EditorWindow, ISerializationCallbackReceiver, BGWindowWithAttenuation
     {
-        public enum RequestedOperation
+        public static BGRepoWindow Instance
         {
-            None,
-            Load,
-            Save
+            get
+            {
+                var instance = GetWindow<BGRepoWindow>(null, false);
+                instance.wantsMouseEnterLeaveWindow = true;
+                return instance;
+            }
         }
-
-        private enum WindowState
-        {
-            None,
-            EnteringPlayMode,
-            EnteringEditMode,
-        }
-
-        [NonSerialized] private RequestedOperation operation = RequestedOperation.None;
-
-        public RequestedOperation Operation
-        {
-            get => operation;
-            set => operation = value;
-        }
-
-        public static BGRepoWindow Instance => GetWindow<BGRepoWindow>(null, false);
 
         private static bool active;
 
@@ -46,7 +32,15 @@ namespace Origine.BGDatabase.Editor
 
         public bool SettingsChanged => settingsSaver.Changed;
 
-        private static GUIContent TitleContent => new GUIContent("BGDatabase", BGBinaryResourcesDark.BGWindowIconDark.Texture);
+        private static GUIContent TitleContent => new GUIContent("BGDatabase",
+            BGStyle.GuiSkin == BGGuiSkin.Light
+                ? EditorGUIUtility.isProSkin
+                    ? BGBinaryResourcesLight.BGWindowIconDark.Texture
+                    : BGBinaryResourcesLight.BGWindowIconLight.Texture
+                : EditorGUIUtility.isProSkin
+                    ? BGBinaryResourcesDark.BGWindowIconDark.Texture
+                    : BGBinaryResourcesDark.BGWindowIconLight.Texture
+        );
 
 
         private static GUIStyle savedStyle;
@@ -67,52 +61,40 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        private BGTabbedView tabbedView;
+        private BGRepoTabbedView tabbedView;
         [NonSerialized] private bool databaseListenersAttached;
         [NonSerialized] private bool settingsListenersAttached;
         private BGSettingsSaver settingsSaver;
         private BGRepoSaver repoSaver;
         private BGButtonEffect buttonEffect;
+        private bool repaintEveryFrameInPlayMode;
 
         //window state
         [SerializeField] private BGRepoGuiState state = new BGRepoGuiState();
+        private BGWindowOverlay overlay;
 
         private bool restoreStateRequest;
-        //        private bool checkLiveUpdatePlugin;
+//        private bool checkLiveUpdatePlugin;
 
-        public BGTabbedView TabbedView => tabbedView;
+        public BGRepoTabbedView TabbedView => tabbedView;
 
-        private static Texture2D overlayTexture;
+        public BGWindowOverlay Overlay => overlay;
 
-        private static Texture2D OverlayTexture => BGEditorUtility.Texture1X1(ref overlayTexture, () => new Color(0, 0, 0, .5f));
-
-        /*
-        private PropertyInfo hasFocusProperty;
-        public bool HasFocus
-        {
-            get
-            {
-                if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive) return false;
-                if (hasFocusProperty == null) hasFocusProperty = BGPrivate.GetProperty(this, "hasFocus");
-                var hasFocus = false;
-                if (hasFocusProperty != null) hasFocus = (bool) hasFocusProperty.GetValue(this, null);
-                if (!hasFocus) return false;
-                return Active && focusedWindow == Instance;
-            }
-        }
-        */
         public static bool HasFocus => focusedWindow == Instance;
 
         //show semi-transparent overlay
         public bool Attenuate { get; set; }
         private static Texture2D attenuateTexture;
 
-        private static Texture2D AttenuateTexture => BGEditorUtility.Texture1X1(ref attenuateTexture, () => BGEditorPrefs.GuiSkin == (int)BGGuiSkin.Dark ? new Color(1, 1, 1, .3f) : new Color(0, 0, 0, .3f));
+        private static Texture2D AttenuateTexture =>
+            BGEditorUtility.Texture1X1(ref attenuateTexture, () => BGEditorPrefs.GuiSkin == (int)BGGuiSkin.Dark ? new Color(1, 1, 1, .3f) : new Color(0, 0, 0, .3f));
         //================================================================================================
         //                                              Serialization
         //================================================================================================
 
-        public void OnBeforeSerialize()
+        public void OnBeforeSerialize() => SaveState();
+
+        private void SaveState()
         {
             //BGRepo.Ok==false at this point (BGStartUp.ResetRepo)
             if ( /*!BGRepo.Ok || !BGSettingsEditor.Ok || */tabbedView == null) return;
@@ -147,7 +129,7 @@ namespace Origine.BGDatabase.Editor
                 {
                     withState.From(state);
                 }
-                catch (ExitGUIException)
+                catch (Exception)
                 {
                     //ignored
                 }
@@ -158,20 +140,26 @@ namespace Origine.BGDatabase.Editor
         //                                              Unity Callbacks
         //================================================================================================
 
+        [Obfuscation(Exclude = true)]
         private void OnLostFocus() => Repaint();
 
+        [Obfuscation(Exclude = true)]
         private void OnEnable()
         {
             BGPluginsManager.RemoteUpdate();
             Init();
         }
 
+        // private void OnDisable() => SaveState();
+
         private void Init()
         {
             active = true;
+            if (overlay == null) overlay = new BGWindowOverlay(this);
 
             if (!BGEditorPrefs.HasGuiSkin) BGEditorPrefs.GuiSkin = (int)(EditorGUIUtility.isProSkin ? BGGuiSkin.Dark : BGGuiSkin.Light);
-            BGStyle.Init();
+            ReadEveryFrameParameter();
+            // BGStyle.Init();
             InitStyles();
 
             BGUtil.IsAboutToStartInEditor = !EditorApplication.isPlaying && EditorApplication.isPlayingOrWillChangePlaymode;
@@ -184,18 +172,7 @@ namespace Origine.BGDatabase.Editor
             wantsMouseMove = true;
 
             tabbedView?.Dispose();
-            tabbedView = new BGTabbedView(new[] { "Database", "Configuration", "Scene Explorer", "Merge Tool", "Export/Import", "Plugins", "Addons", "Settings" },
-                new BGView[]
-                {
-                    new BGSplitPaneDatabase(),
-                    new BGSplitPaneMeta(),
-                    new BGSplitPaneSceneExplorer(),
-                    new BGMergePane(),
-                    new BGSplitPaneSync(),
-                    new BGSplitPanePlugins(),
-                    new BGSplitPaneAddon(),
-                    new BGSplitPaneSettings()
-                });
+            tabbedView = new BGRepoTabbedView();
 
             minSize = new Vector2(400, 200);
 
@@ -203,44 +180,27 @@ namespace Origine.BGDatabase.Editor
             AttachListeners();
 
             BGUtil.IsAboutToStartInEditor = false;
-
-            // AddAssemblyListeners();
         }
 
-        /*
-        private void AddAssemblyListeners()
-        {
-            RemoveAssemblyListeners();
-            AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
-            AssemblyReloadEvents.afterAssemblyReload += OnAfterAssemblyReload;
-        }
 
-        private void RemoveAssemblyListeners()
-        {
-            AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
-            AssemblyReloadEvents.afterAssemblyReload -= OnAfterAssemblyReload;
-        }
-        private void OnBeforeAssemblyReload() => playmodeState = WindowState.AssemblyReloading;
+        private bool hackIgnoreNextRepaint;
 
-        private void OnAfterAssemblyReload() => playmodeState = WindowState.None;
-        */
-
-
+        [Obfuscation(Exclude = true)]
         private void OnGUI()
         {
-            //to prevent double  database loading
-            switch (playmodeState)
+            if (hackIgnoreNextRepaint)
             {
-                case WindowState.EnteringPlayMode:
-                    ShowOverlay("Entering playmode...");
+                hackIgnoreNextRepaint = false;
+                //Unity 2022 LTS ignores ExitGuiException thrown on restoreStateRequest at Layout event and calls Repaint anyway for some reason
+                if (BGEditorUtility.EventIsRepaint)
+                {
+                    Repaint();
                     return;
-                case WindowState.EnteringEditMode:
-                    ShowOverlay("Exiting playmode...");
-                    return;
-                    // case WindowState.AssemblyReloading:
-                    // ShowOverlay("Domain reloading...");
-                    // return;
+                }
             }
+
+            //to prevent double  database loading
+            if (overlay.BeforeGui()) return;
 
             if (string.Equals(BGRepo.DefaultRepoErrorOnLoad, "Not loaded")) BGRepo.Load();
 
@@ -251,6 +211,9 @@ namespace Origine.BGDatabase.Editor
                 var settings = BGSettingsEditor.Model;
                 BGDeltaManager.OnEnable();
                 RestoreState();
+                //Unity 2022 LTS ignores ExitGuiException thrown below at Layout event and calls Repaint anyway for some reason
+                hackIgnoreNextRepaint = true;
+                GUIUtility.ExitGUI();
             }
 
             if (titleContent == null || titleContent.image == null) titleContent = TitleContent;
@@ -265,6 +228,7 @@ namespace Origine.BGDatabase.Editor
 */
             else Gui(ok);
 
+            if (repaintEveryFrameInPlayMode && Application.isPlaying && BGEditorUtility.EventIsRepaint) Repaint();
             if (Attenuate && BGEditorUtility.EventIsRepaint) GUI.DrawTextureWithTexCoords(new Rect(Vector2.zero, position.size), AttenuateTexture, new Rect(0, 0, 1, 1));
         }
 
@@ -280,21 +244,37 @@ namespace Origine.BGDatabase.Editor
                     BGEditorUtility.Horizontal(() =>
                     {
                         //load
-                        if (BGEditorUtility.Button("Reload", 52)) BGEditorUtility.Confirm("Reloading will erase all the changes. Are you sure?", Reload);
+                        if (BGEditorUtility.Button("Reload", 52)) BGEditorUtility.Confirm("Reloading will erase all unsaved changes. Are you sure?", Reload);
 
                         //validation
                         if (ok) BGValidation.ControlsGui(tabbedView);
 
+                        //search
+                        if (BGEditorUtility.Button(new GUIContent("", "Press to open search anywhere window"), 22)) BGSearchAnywhereWindow.Open();
+                        if (BGEditorUtility.EventIsRepaint)
+                        {
+                            var texture = BGBinaryResources.BGSearch.Texture;
+                            GUI.DrawTexture(BGEditorUtility.Fit(GUILayoutUtility.GetLastRect(), new Vector2(texture.width, texture.height)), texture);
+                        }
+
                         //help
-                        // if (BGEditorUtility.Button("Help", 44)) Application.OpenURL("http://www.Origine.com/BGDatabase/");
-                        var helpPressed = BGEditorUtility.Button(new GUIContent("", "Press to open web documentation in your browser"), 22);
+                        if (BGEditorUtility.Button(new GUIContent("", "Press to open web documentation in your browser"), 22)) Application.OpenURL("https://www.Origine.com/BGDatabase/");
                         if (BGEditorUtility.EventIsRepaint)
                         {
                             var texture = BGBinaryResources.BGHelp.Texture;
                             GUI.DrawTexture(BGEditorUtility.Fit(GUILayoutUtility.GetLastRect(), new Vector2(texture.width, texture.height)), texture);
                         }
 
-                        if (helpPressed) Application.OpenURL("https://www.Origine.com/BGDatabase/");
+                        //user extensions
+                        if (userMenuTypes?.Count > 0)
+                        {
+                            if (BGEditorUtility.Button(new GUIContent("Menu", "Custom user menu"), 48))
+                            {
+                                var menu = new GenericMenu();
+                                BGEditorUtility.AddMenuItems<BGMenuItemRepo, BGRepo>(menu, false, BGRepo.I);
+                                menu.ShowAsContext();
+                            }
+                        }
 
                         //regenerate classes
                         if (ok) new BGRepoWindowCodeGen(this);
@@ -308,11 +288,35 @@ namespace Origine.BGDatabase.Editor
 
                             if (activeJob != null)
                             {
+                                var exportAllowed = false;
+                                var importAllowed = false;
+                                if (BGId.TryParse(activeJob.DataSourceId, out var dsId))
+                                {
+                                    var ds = BGSettingsEditor.Model.FindDataSource(dsId);
+                                    if (ds?.DataSource != null)
+                                    {
+                                        exportAllowed = ds.DataSource.IsExportAllowed && BGDataSource.ExportAllowed(activeJob.ActionsType);
+                                        importAllowed = ds.DataSource.IsImportAllowed && BGDataSource.ImportAllowed(activeJob.ActionsType);
+                                    }
+                                    else
+                                    {
+                                        exportAllowed = BGDataSource.ExportAllowed(activeJob.ActionsType);
+                                        importAllowed = BGDataSource.ImportAllowed(activeJob.ActionsType);
+                                    }
+                                }
+
                                 if (BGEditorUtility.Button(new GUIContent("Open", "Open the file/spreadsheet, [" + activeJob.Name + "] job is using, in external editor"), 44)) BGSync.Open(activeJob);
-                                if (BGEditorUtility.Button(new GUIContent("Export", "Export data using [" + activeJob.Name + "] job"), 54)) RunExportImport(activeJob, true);
-                                buttonEffect?.Process(ref buttonEffect, 0, GUILayoutUtility.GetLastRect());
-                                if (BGEditorUtility.Button(new GUIContent("Import", "Import data using [" + activeJob.Name + "] job"), 54)) RunExportImport(activeJob, false);
-                                buttonEffect?.Process(ref buttonEffect, 1, GUILayoutUtility.GetLastRect());
+                                if (exportAllowed)
+                                {
+                                    if (BGEditorUtility.Button(new GUIContent("Export", "Export data using [" + activeJob.Name + "] job"), 54)) RunExportImport(activeJob, true);
+                                    buttonEffect?.Process(ref buttonEffect, 0, GUILayoutUtility.GetLastRect());
+                                }
+
+                                if (importAllowed)
+                                {
+                                    if (BGEditorUtility.Button(new GUIContent("Import", "Import data using [" + activeJob.Name + "] job"), 54)) RunExportImport(activeJob, false);
+                                    buttonEffect?.Process(ref buttonEffect, 1, GUILayoutUtility.GetLastRect());
+                                }
                             }
                         }
 
@@ -337,8 +341,8 @@ namespace Origine.BGDatabase.Editor
                             SaveRepo();
                         }
 
-                        if (ok && BGEditorUtility.Button("Save settings", 90)) SaveSettings();
-                        if (ok && BGEditorUtility.Button("Save Repo", 74)) SaveRepo();
+                        if (ok && BGEditorUtility.Button("Save settings", 94)) SaveSettings();
+                        if (ok && BGEditorUtility.Button("Save Repo", 76)) SaveRepo();
 
                         //warnings
                         if (ok) ShowWarnings();
@@ -348,10 +352,7 @@ namespace Origine.BGDatabase.Editor
                     BGPluginsManager.DecorateTabView(tabbedView);
 
 
-                    BGEditorUtility.Horizontal(() =>
-                    {
-                        tabbedView.Toolbar();
-                    });
+                    BGEditorUtility.Horizontal(() => { tabbedView.Toolbar(); });
 
 
                     if (!ShowError() || tabbedView.SelectedTab == tabbedView.Count - 1) tabbedView.View();
@@ -359,20 +360,12 @@ namespace Origine.BGDatabase.Editor
             }
             catch (ExitGUIException)
             {
-                //                Debug.LogException(e);
+//                Debug.LogException(e);
                 Repaint();
                 throw;
             }
 
-            switch (operation)
-            {
-                case RequestedOperation.Load:
-                    ShowOverlay("Loading...");
-                    break;
-                case RequestedOperation.Save:
-                    ShowOverlay("Saving...");
-                    break;
-            }
+            overlay.ShowSaveLoadState();
 
             if (!ok && EditorApplication.isPlaying)
                 //this can be needed if database can not be loaded several frames since game start
@@ -394,7 +387,7 @@ namespace Origine.BGDatabase.Editor
 
         public void Reload()
         {
-            operation = RequestedOperation.Load;
+            overlay.State = BGWindowOverlay.WindowState.Loading;
             //delayed invocation is required for "Loading" caption to be shown 
             BGEditorUtility.InvokeDelayed(2, Load, (e, s) => BGEditorUtility.Exit(s));
             GUIUtility.hotControl = 0;
@@ -410,7 +403,7 @@ namespace Origine.BGDatabase.Editor
             //fallback database is used
             if (BGRepo.IsFallbackRepo)
                 warning += "\r\n" + ++warningIndex + ") " + "You use default (fallback) database! There can be some issues because of it. " +
-                           "Please, consider creating your own database by removing default database and following Setup guide https://www.Origine.com/BGDatabase/Setup/";
+                           "Please consider creating your own database by removing default database and following Setup guide https://www.Origine.com/BGDatabase/Setup/";
 
             //liveupdate is called 
             if (LiveUpdatePluginLoadingInEditor)
@@ -419,25 +412,8 @@ namespace Origine.BGDatabase.Editor
 
             //show warnings
             if (warningIndex > 0)
-                if (GUILayout.Button(new GUIContent("Attention!!", warning), BGStyle.ButtonError, GUILayout.Width(70), GUILayout.Height(19)))
-                    BGPopup.Popup("Warning!", 500, 200, popup =>
-                    {
-                        BGEditorUtility.HelpBox(warning, MessageType.Error);
-                    });
-        }
-
-        private void ShowOverlay(string message)
-        {
-            var pos = position;
-            GUI.DrawTexture(new Rect(0, 0, pos.width, pos.height), OverlayTexture);
-            var style = new GUIStyle { fontSize = 60, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
-            var size = style.CalcSize(new GUIContent(message));
-            Vector2 origin;
-            if (pos.width <= size.x) origin.x = 0;
-            else origin.x = (pos.width - size.x) * .5f;
-            if (pos.height <= size.y) origin.y = 0;
-            else origin.y = (pos.height - size.y) * .5f;
-            GUI.Label(new Rect(origin, size), message, style);
+                if (GUILayout.Button(new GUIContent("Attention!!", warning), BGStyle.ButtonError, GUILayout.Width(74), GUILayout.Height(19)))
+                    BGPopup.Popup("Warning!", 500, 200, popup => { BGEditorUtility.HelpBox(warning, MessageType.Error); });
         }
 
         private static bool ShowError()
@@ -457,17 +433,18 @@ namespace Origine.BGDatabase.Editor
             return false;
         }
 
+        [Obfuscation(Exclude = true)]
         private void OnDestroy()
         {
             active = false;
-            tabbedView.Dispose();
+            tabbedView?.Dispose();
             DetachListeners();
             // RemoveAssemblyListeners();
 
             if (settingsSaver != null && repoSaver != null && (settingsSaver.Changed && !settingsSaver.Autosave || repoSaver.Changed && !repoSaver.Autosave))
                 try
                 {
-                    BGEditorUtility.Confirm("BGDatabase: Save all changes?", () =>
+                    BGEditorUtility.Confirm("BGDatabase: Save all changes to the file?", () =>
                     {
                         SaveRepo();
                         SaveSettings();
@@ -477,6 +454,8 @@ namespace Origine.BGDatabase.Editor
                 {
                     //ignore
                 }
+
+            overlay = null;
         }
 
         [MenuItem("Window/BGDatabase")]
@@ -505,7 +484,7 @@ namespace Origine.BGDatabase.Editor
                 repoSaver.Attach();
                 BGRepo.DefaultEvents.OnAnyChange += Repaint;
                 BGRepo.OnLoad += OnLoad;
-                //                BGRepo.OnBeforeLoad += OnBeforeLoad;
+//                BGRepo.OnBeforeLoad += OnBeforeLoad;
             }
 
             if ( /*BGSettingsEditor.Ok &&*/ !settingsListenersAttached)
@@ -521,7 +500,7 @@ namespace Origine.BGDatabase.Editor
             {
                 BGRepo.DefaultEvents.OnAnyChange -= Repaint;
                 BGRepo.OnLoad -= OnLoad;
-                //                BGRepo.OnBeforeLoad -= OnBeforeLoad;
+//                BGRepo.OnBeforeLoad -= OnBeforeLoad;
                 repoSaver?.Detach();
                 databaseListenersAttached = false;
             }
@@ -560,7 +539,7 @@ namespace Origine.BGDatabase.Editor
         {
             try
             {
-                operation = RequestedOperation.None;
+                overlay.State = BGWindowOverlay.WindowState.None;
                 GUIUtility.keyboardControl = 0;
                 BGRepoCustomLocation.LoadDatabaseFromCustomLocation();
                 BGRepo.Load(new BGRepoLoadingContext
@@ -571,6 +550,7 @@ namespace Origine.BGDatabase.Editor
                 settingsSaver.Reset();
                 repoSaver.Reset();
                 AttachListeners();
+                tabbedView.OnReload();
             }
             finally
             {
@@ -590,8 +570,15 @@ namespace Origine.BGDatabase.Editor
             {
                 //partition addon
                 var partitionAddon = BGRepo.I.Addons.Get<BGAddonPartition>();
-                BGEditorUtility.ExitIf(partitionAddon != null && partitionAddon.Enabled,
-                    "Saving runtime changes with partitions addon enabled is not supported, cause it may lead to unexpected results");
+                BGEditorUtility.ExitIf(partitionAddon?.Enabled == true,
+                    "Saving runtime changes with partitions addon enabled is not supported because it may lead to unexpected results" +
+                    "You can disable partition addon temporarily in addon's settings after exiting play mode");
+
+                //minify addon
+                var minifyAddon = BGRepo.I.Addons.Get<BGAddonMinify>();
+                BGEditorUtility.ExitIf(minifyAddon != null && !minifyAddon.DisableTemporarily && minifyAddon.EmulateBuild,
+                    "Saving runtime changes with minify addon enabled and 'Emulate build runtime in play mode' parameter on is not supported because it may lead to unexpected results" +
+                    "You can disable minify addon temporarily or turn off 'Emulate build runtime in play mode' parameter in addon's settings after exiting play mode");
 
                 if (BGEditorPrefs.DisableRuntimeWarningsOnSave || BGEditorUtility.Confirm("Do you want to save runtime changes to repo?")) SaveRepoInternal();
             }
@@ -608,7 +595,7 @@ namespace Origine.BGDatabase.Editor
                     if (BGEditorPrefs.DisableRuntimeWarningsOnSave
                         || BGEditorUtility.Confirm("Database origin is unknown! Do you want to save runtime changes to custom database location (" + customDatabasePath + ")?")) repoSaver.Save();
                 }
-                else BGEditorUtility.Exit("Cannot save database, cause database location is not known!");
+                else BGEditorUtility.Exit("Cannot save the database because the database location is not known!");
             }
             else repoSaver.Save();
         }
@@ -641,30 +628,20 @@ namespace Origine.BGDatabase.Editor
         //================================================================================================
         //                                              Playmode
         //================================================================================================
-        private WindowState playmodeState;
+
+        private static readonly List<Type> userMenuTypes;
 
         public static void EnteredEditMode()
         {
             if (Active)
             {
                 var instance = Instance;
-                instance.playmodeState = WindowState.None;
+                instance.overlay.State = BGWindowOverlay.WindowState.None;
                 if (!BGRepo.Ok) instance.Load();
                 instance.Repaint();
             }
 
-            /*
-            else
-            {
-                //no need to load if window is closed!!
-                if (!BGRepo.DefaultRepoLoaded || !BGRepo.Ok)
-                {
-                    BGRepoCustomLocation.LoadDatabaseFromCustomLocation();
-                    BGRepo.Load();
-                    BGSettingsEditor.Load();
-                }
-            }
-        */
+            BGNewFieldManager.EnteredEditMode();
         }
 
         public static void EnteredPlayMode()
@@ -672,9 +649,11 @@ namespace Origine.BGDatabase.Editor
             if (Active)
             {
                 var instance = Instance;
-                instance.playmodeState = WindowState.None;
+                instance.overlay.State = BGWindowOverlay.WindowState.None;
                 instance.Repaint();
             }
+
+            BGNewFieldManager.EnteredPlayMode();
         }
 
         public static void ExitingEditMode()
@@ -682,7 +661,7 @@ namespace Origine.BGDatabase.Editor
             if (Active)
             {
                 var instance = Instance;
-                instance.playmodeState = WindowState.EnteringPlayMode;
+                instance.overlay.State = BGWindowOverlay.WindowState.EnteringPlayMode;
 
                 if (instance.repoSaver.SaveInProgress) BGRepoSaver.SaveRepo();
                 if (instance.settingsSaver.SaveInProgress) instance.settingsSaver.Save();
@@ -694,6 +673,8 @@ namespace Origine.BGDatabase.Editor
                 instance.databaseListenersAttached = false;
                 instance.AttachListeners();
             }
+
+            BGNewFieldManager.ExitingEditMode();
         }
 
         public static void ExitingPlayMode()
@@ -706,15 +687,31 @@ namespace Origine.BGDatabase.Editor
 
                 instance.settingsSaver.Reset();
                 instance.repoSaver.Reset();
-                instance.playmodeState = WindowState.EnteringEditMode;
+                instance.overlay.State = BGWindowOverlay.WindowState.EnteringEditMode;
             }
 
+            BGNewFieldManager.ExitingPlayMode();
             BGAssetBundlesUtil.BundlesLoaded = false;
         }
 
         //================================================================================================
         //                                              Misc
         //================================================================================================
+
+        static BGRepoWindow()
+        {
+            try
+            {
+                //add user extensions
+                userMenuTypes = BGUtil.GetAllImplementations(typeof(BGMenuItemRepo));
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
+
+        internal void ReadEveryFrameParameter() => repaintEveryFrameInPlayMode = BGEditorPrefs.RepaintWindowInPlayMode;
 
         public void MarkRepoSaved()
         {
@@ -745,5 +742,25 @@ namespace Origine.BGDatabase.Editor
         public static void ResetStyles() => savedStyle = null;
 
         public static void InitStyles() => BGRichText.DefaultColor = BGStyle.GuiSkin == BGGuiSkin.Dark ? "#BBBBFF" : "blue";
+
+        public void Offset(BGScrollView scrollView, int index, int offSet = 0)
+        {
+            var viewPortHeight = position.size.y - 74 - offSet;
+            var requiredSpace = (index + 1) * BGEditorUtility.MinRowHeight;
+            var offset = requiredSpace - viewPortHeight;
+            if (offset > 0) scrollView.Position = new Vector2(0, offset);
+            else scrollView.Position = new Vector2(0, 0);
+        }
+
+        public bool DoNotSyncActiveTable
+        {
+            set
+            {
+                if (tabbedView == null) return;
+                tabbedView.DoNotSyncActiveTable = value;
+            }
+        }
+
+        public int SplitPaneHeight => (int)position.size.y - 41;
     }
 }

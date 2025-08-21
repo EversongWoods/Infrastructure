@@ -1,8 +1,10 @@
 /*
 <copyright file="BGGoogleSheetServiceI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
+using Origine.BGDatabase.Editor;
 
 namespace Origine.BGDatabase
 {
@@ -73,6 +75,34 @@ namespace Origine.BGDatabase
         public BGSyncRelationsConfig relationsConfig;
         public bool printWarnings;
     }
+    
+    //=============== V4
+    public interface BGGoogleSheetServiceV4
+    {
+        void Export(BGGoogleSheetServiceV4ExportTask task);
+        void Import(BGGoogleSheetServiceV4ImportTask task);
+    }
+    
+    public class BGGoogleSheetServiceV4ImportTask : BGGoogleSheetServiceV3ImportTask
+    {
+        public bool skipLocking;
+        public BGDsGoogleSheets.ReadFormatEnum ReadFormat;
+        public string FloatingFormatCountry;
+        public BGSyncCustomFieldValuesManager CustomValuesManager;
+        public BGSyncHeaderRowConfig HeaderRowConfig;
+    }
+
+    public class BGGoogleSheetServiceV4ExportTask : BGGoogleSheetServiceV3ExportTask
+    {
+        public bool skipLocking;
+        public BGDsGoogleSheets.ReadFormatEnum ReadFormat;
+        public string ReadFormatCountry;
+        public BGDsGoogleSheets.WriteFormatEnum WriteFormat;
+        public string WriteFormatCountry;
+        public BGSyncCustomFieldValuesManager CustomValuesManager;
+        public BGSyncHeaderRowConfig HeaderRowConfig;
+    }
+
 
     //================================= Data structure
     public interface BGGoogleSheetDataStructureProvider
@@ -83,5 +113,18 @@ namespace Origine.BGDatabase
     public class BGGoogleSheetDataStructureProviderContext
     {
         public BGLogger logger;
+        public BGSyncHeaderRowConfig headerRowConfig;
+    }
+    
+    //================================= Data structure
+    public interface BGGoogleSheetSpreadsheetInfoProvider
+    {
+        BGSpreadsheetInfo GetInfo();
+    }
+
+    public class BGSpreadsheetInfo
+    {
+        public string name;
+        public string locale;
     }
 }

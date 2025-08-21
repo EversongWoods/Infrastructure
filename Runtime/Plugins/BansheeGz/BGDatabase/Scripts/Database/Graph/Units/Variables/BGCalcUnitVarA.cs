@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitVarA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,15 +14,7 @@ namespace Origine.BGDatabase
         public static readonly byte VarId = 1;
         public static readonly byte VarType = 2;
 
-        public BGCalcVar GraphVar
-        {
-            get
-            {
-                var container = Graph.GetVars(true);
-                var v = container.GetVar(VariableId);
-                return v;
-            }
-        }
+        public BGCalcVar GraphVar => Graph.GetVars(true).GetVar(VariableId);
 
         /// <summary>
         /// variable ID

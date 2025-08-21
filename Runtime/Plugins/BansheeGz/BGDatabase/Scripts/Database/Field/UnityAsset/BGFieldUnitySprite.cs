@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldUnitySprite.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -190,9 +190,10 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
-        public override string GetAddressablesAddress(int entityIndex)
+        public override string GetAddressablesAddress(int entityIndex) => StoredValueToAddressablesAddress(GetStoredValue(entityIndex));
+
+        public static string StoredValueToAddressablesAddress(string address)
         {
-            var address = GetStoredValue(entityIndex);
             if (string.IsNullOrEmpty(address)) return null;
 
             var location = new SpriteLocation(address);
@@ -222,57 +223,64 @@ namespace Origine.BGDatabase
 
                 if (BGAssetsCache.Enabled && BGAssetsCache.TryToGet(path, out var cAsset) && cAsset is Sprite s) return s;
 
-                Sprite result = null;
-                //Addressables supports address[subAddress] notation
-                if (assetLoader is BGAssetLoaderAddressables)
-                {
-                    var addressablesAddress = GetAddressablesAddress(entityIndex);
-                    if (string.IsNullOrEmpty(addressablesAddress)) return null;
-                    var sprite = assetLoader.Load<Sprite>(addressablesAddress);
-                    if (sprite != null && sprite.name.EndsWith("(Clone)")) sprite.name = sprite.name.Replace("(Clone)", "");
-                    result = sprite;
-                }
-                else
-                {
-                    var location = new SpriteLocation(path);
-                    switch (location.Location)
-                    {
-                        case LocationEnum.Single:
-                            result = assetLoader.Load<Sprite>(location.AssetPath);
-                            break;
-                        case LocationEnum.Multiple:
-                            //Is there any alternative???
-                            var sprites = assetLoader.LoadAll<Sprite>(location.AssetPath);
-                            if (sprites == null) return null;
-                            for (var i = 0; i < sprites.Length; i++)
-                            {
-                                var sprite = sprites[i];
-                                if (!string.Equals(sprite.name, location.SubAssetPath)) continue;
-                                result = sprite;
-                                break;
-                            }
-
-                            break;
-                        case LocationEnum.SpriteAtlas:
-                            //this code produces sprite clones!! is there any alternatives?
-                            var atlas = assetLoader.Load<SpriteAtlas>(location.AssetPath);
-                            if (atlas == null) return null;
-                            result = atlas.GetSprite(location.SubAssetPath);
-                            if (result != null && result.name.EndsWith("(Clone)")) result.name = result.name.Replace("(Clone)", "");
-                            break;
-                        default:
-                            throw new ArgumentOutOfRangeException("location.Location");
-                    }
-                }
+                var result = Load(assetLoader, path, () => GetAddressablesAddress(entityIndex));
 
                 if (result != null)
                 {
-                    if(BGAddressablesMonitor.Enabled) BGAddressablesMonitor.AssetWasLoaded(this, Meta.FindEntityId(entityIndex));
+                    if (BGAddressablesMonitor.Enabled) BGAddressablesMonitor.AssetWasLoaded(this, Meta.FindEntityId(entityIndex));
                     if (BGAssetsCache.Enabled) BGAssetsCache.Add(path, result);
                 }
 
                 return result;
             }
+        }
+
+        public static Sprite Load(BGAssetLoaderA assetLoader, string storedValue, Func<string> getAddressablesAddress)
+        {
+            Sprite result = null;
+            //Addressables supports address[subAddress] notation
+            if (assetLoader is BGAssetLoaderAddressables)
+            {
+                var addressablesAddress = getAddressablesAddress();
+                if (string.IsNullOrEmpty(addressablesAddress)) return null;
+                var sprite = assetLoader.Load<Sprite>(addressablesAddress);
+                if (sprite != null && sprite.name.EndsWith("(Clone)")) sprite.name = sprite.name.Replace("(Clone)", "");
+                result = sprite;
+            }
+            else
+            {
+                var location = new SpriteLocation(storedValue);
+                switch (location.Location)
+                {
+                    case LocationEnum.Single:
+                        result = assetLoader.Load<Sprite>(location.AssetPath);
+                        break;
+                    case LocationEnum.Multiple:
+                        //Is there any alternative???
+                        var sprites = assetLoader.LoadAll<Sprite>(location.AssetPath);
+                        if (sprites == null) return null;
+                        for (var i = 0; i < sprites.Length; i++)
+                        {
+                            var sprite = sprites[i];
+                            if (!string.Equals(sprite.name, location.SubAssetPath)) continue;
+                            result = sprite;
+                            break;
+                        }
+
+                        break;
+                    case LocationEnum.SpriteAtlas:
+                        //this code produces sprite clones!! is there any alternatives?
+                        var atlas = assetLoader.Load<SpriteAtlas>(location.AssetPath);
+                        if (atlas == null) return null;
+                        result = atlas.GetSprite(location.SubAssetPath);
+                        if (result != null && result.name.EndsWith("(Clone)")) result.name = result.name.Replace("(Clone)", "");
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException("location.Location");
+                }
+            }
+
+            return result;
         }
 
         /// <summary>

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnit.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -394,6 +394,7 @@ namespace Origine.BGDatabase
         //=======================================================================
         //                          Equals
         //=======================================================================
+        /*
         protected bool Equals(BGCalcUnit other)
         {
             if (!BGCalcVarContainerBaseA<BGCalcVarLite>.IsEqual(GetVars(), other.GetVars())) return false;
@@ -404,7 +405,18 @@ namespace Origine.BGDatabase
             if (!ListAreEqual(outValues, other.outValues)) return false;
             return true;
         }
+        */
 
+        public bool IsEqual(BGCalcUnitI other)
+        {
+            if (!BGCalcVarContainerBaseA<BGCalcVarLite>.IsEqual(GetVars(), other.GetVars())) return false;
+            if (!Position.Equals(other.Position)) return false;
+            if (!ListAreEqual(inControls, other.InControls)) return false;
+            if (!ListAreEqual(outControls, other.OutControls)) return false;
+            if (!ListAreEqual(inValues, other.InValues)) return false;
+            if (!ListAreEqual(outValues, other.OutValues)) return false;
+            return true;
+        }
         private bool ListAreEqual<T>(List<T> list, List<T> list2) where T : BGCalcPortI
         {
             if (list.Count != list2.Count) return false;
@@ -412,12 +424,13 @@ namespace Origine.BGDatabase
             {
                 var port = list[i];
                 var port2 = list2[i];
-                if (!Equals(port, port2)) return false;
+                // if (!Equals(port, port2)) return false;
+                if (!port.IsEqual(port2)) return false;
             }
-
             return true;
         }
 
+        /*
         public override bool Equals(object obj)
         {
             if (ReferenceEquals(null, obj)) return false;
@@ -440,5 +453,6 @@ namespace Origine.BGDatabase
                 return hashCode;
             }
         }
+    */
     }
 }

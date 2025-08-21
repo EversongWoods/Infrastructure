@@ -1,12 +1,11 @@
 /*
 <copyright file="BGFieldVector2Nullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
-
 
 namespace Origine.BGDatabase
 {
@@ -14,10 +13,10 @@ namespace Origine.BGDatabase
     /// nullable vector2 Field 
     /// </summary>
     [FieldDescriptor(Name = "vector2?", Folder = "Unity Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerVector2Nullable")]
-    public partial class BGFieldVector2Nullable : BGFieldCachedStructNullableA<Vector2>
+    public partial class BGFieldVector2Nullable : BGFieldCachedStructNullableA<Vector2>, BGFieldVector2NullableContract
     {
         public const ushort CodeType = 73;
-        
+
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
@@ -42,6 +41,12 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         protected override Vector2 ValueFromBytes(ArraySegment<byte> segment) => BGFieldVector2.ValueFromBytes(segment);
+
+        protected override Vector2 ValueFromBytes(byte[] array, int offset) => new Vector2
+        (
+            BitConverter.ToSingle(array, offset),
+            BitConverter.ToSingle(array, offset + 4)
+        );
 
         /// <inheritdoc />
         protected override string ValueToString(Vector2 value) => BGFieldVector2.ValueToString(value);

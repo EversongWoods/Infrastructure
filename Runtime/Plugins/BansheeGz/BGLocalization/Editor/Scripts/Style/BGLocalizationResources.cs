@@ -13,7 +13,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGLocalizationResourcesLight.BGTranslationIn;
@@ -26,7 +25,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGLocalizationResourcesLight.BGTranslationOut;

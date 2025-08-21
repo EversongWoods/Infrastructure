@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFlowCanvasV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -145,20 +145,20 @@ namespace Origine.BGDatabase.Editor
 
             protected string GetterMethodName() => "__get" + FieldName;
 
-            public void AddField() => FlowCanvas.Add(new BGExtensionClassesFieldMeta(Field, FieldName));
+            public void AddField(BGAddonCodeGen addonCodeGen) => FlowCanvas.Add(new BGExtensionClassesFieldProperty(Field, FieldName, addonCodeGen, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
             public virtual void AddGetterMethod(BGFlowCanvasLocatorV1 locator)
             {
                 locator.AddMethodWithKeyParameter(FlowCanvas, GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("return $[$];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    b.AppendLine("return $[$];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
                 });
             }
 
             public virtual void AddSetterMethod(BGCodeGenBuilder.BuilderI b, bool checkConnection)
             {
-                if (checkConnection) b.AppendLine("if($.isConnected) $[index]=$.value;", FieldName, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), FieldName);
-                else b.AppendLine("$[index]=$.value;", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), FieldName);
+                if (checkConnection) b.AppendLine("if($.isConnected) $[index]=$.value;", FieldName, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), FieldName);
+                else b.AppendLine("$[index]=$.value;", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), FieldName);
             }
         }
 
@@ -170,7 +170,7 @@ namespace Origine.BGDatabase.Editor
             {
                 locator.AddMethodWithKeyParameter(FlowCanvas, GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("var e = $[$];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    b.AppendLine("var e = $[$];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
                     b.AppendLine("if(e==null) return -1;");
                     b.AppendLine("return e.Index;");
                 });
@@ -181,7 +181,7 @@ namespace Origine.BGDatabase.Editor
                 if (checkConnection) b.AppendLine("if($.isConnected)", FieldName);
                 using (b.Braces)
                 {
-                    var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName);
+                    var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName);
 
                     b.AppendLine("var _333_relatedIndex = $.value;", FieldName);
                     b.AppendLine("if(_333_relatedIndex < 0) $[index]=null;", fieldPropertyName);
@@ -191,7 +191,7 @@ namespace Origine.BGDatabase.Editor
                         b.AppendLine("var rel = (BGRelationI) $;", fieldPropertyName);
                         b.AppendLine("var relMeta = rel.RelatedMeta;");
                         b.AppendLine(
-                            "if(_333_relatedIndex>=relMeta.CountEntities) throw new Exception(\"Can not set relation value, cause index to set (\"+_333_relatedIndex+\") is greater or equal to the number of entities (\"+relMeta.CountEntities+\")!\");");
+                            "if(_333_relatedIndex>=relMeta.CountEntities) throw new Exception(\"Can not set relation value because the index to set (\"+_333_relatedIndex+\") is greater or equal to the number of entities (\"+relMeta.CountEntities+\")!\");");
                         b.AppendLine("$[index]=relMeta.GetEntity(_333_relatedIndex);", fieldPropertyName);
                     }
                 }
@@ -206,7 +206,7 @@ namespace Origine.BGDatabase.Editor
             {
                 locator.AddMethodWithKeyParameter(FlowCanvas, GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("var list = $[$];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    b.AppendLine("var list = $[$];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
                     b.AppendLine("if(list==null || list.Count==0) return null;");
                     b.AppendLine("else");
                     using (b.Braces)
@@ -223,7 +223,7 @@ namespace Origine.BGDatabase.Editor
                 if (checkConnection) b.AppendLine("if($.isConnected)", FieldName);
                 using (b.Braces)
                 {
-                    var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName);
+                    var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName);
 
                     b.AppendLine("var list = $.value;", FieldName);
                     b.AppendLine("if(list==null || list.Count==0) $[index]=null;", fieldPropertyName);
@@ -238,7 +238,7 @@ namespace Origine.BGDatabase.Editor
                         using (b.Braces)
                         {
                             b.AppendLine(
-                                "if(eIndex>=count) throw new Exception(\"Can not set relation value, cause index to set (\"+eIndex+\") is greater or equal to the number of entities (\"+count+\")!\");");
+                                "if(eIndex>=count) throw new Exception(\"Can not set relation value because the index to set (\"+eIndex+\") is greater or equal to the number of entities (\"+count+\")!\");");
                             b.AppendLine("result.Add(relMeta.GetEntity(eIndex));");
                         }
 
@@ -261,14 +261,14 @@ namespace Origine.BGDatabase.Editor
             {
                 locator.AddMethodWithKeyParameter(FlowCanvas, GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("return ($) $[$];", FieldType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    b.AppendLine("return ($) $[$];", FieldType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
                 });
             }
 
             public override void AddSetterMethod(BGCodeGenBuilder.BuilderI b, bool checkConnection)
             {
-                if (checkConnection) b.AppendLine("if($.isConnected) $[index] = $.value;", FieldName, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), FieldName);
-                else b.AppendLine("$[index] = $.value;", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), FieldName);
+                if (checkConnection) b.AppendLine("if($.isConnected) $[index] = $.value;", FieldName, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), FieldName);
+                else b.AppendLine("$[index] = $.value;", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), FieldName);
             }
         }
 
@@ -282,7 +282,7 @@ namespace Origine.BGDatabase.Editor
             {
                 locator.AddMethodWithKeyParameter(FlowCanvas, GetterMethodName(), FieldType, b =>
                 {
-                    BGExtensionClassesFieldEnumList.BuildGetter(b, EnumType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    BGExtensionClassesFieldEnumList.BuildGetter(b, EnumType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
                 });
             }
 
@@ -293,7 +293,7 @@ namespace Origine.BGDatabase.Editor
                 {
                     var enumTypeName = BGExtensionClassesFieldEnum.GetEnumTypeName(((BGFieldEnumList)Field).EnumType);
                     b.AppendLine("var value = (List<$>) $.value;", enumTypeName, FieldName);
-                    BGExtensionClassesFieldEnumList.BuildSetter(b, EnumType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), "index");
+                    BGExtensionClassesFieldEnumList.BuildSetter(b, EnumType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), "index");
                 }
             }
         }
@@ -317,8 +317,8 @@ namespace Origine.BGDatabase.Editor
             {
                 locator.AddMethodWithKeyParameter(FlowCanvas, GetterMethodName(), FieldType, b =>
                 {
-                    if (HasCustomType) b.AppendLine("return ($) $[$];", FieldType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
-                    else b.AppendLine("return $[$];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    if (HasCustomType) b.AppendLine("return ($) $[$];", FieldType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
+                    else b.AppendLine("return $[$];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), locator.KeyParameterToIndex());
                 });
             }
         }

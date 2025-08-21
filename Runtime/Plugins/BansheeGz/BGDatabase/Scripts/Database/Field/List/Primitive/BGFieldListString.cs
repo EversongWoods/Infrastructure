@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListString.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase
     /// Field with list of strings value
     /// </summary>
     [FieldDescriptor(Name = "listString", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListString")]
-    public partial class BGFieldListString : BGFieldCachedClassListA<string>
+    public partial class BGFieldListString : BGFieldCachedClassListA<string>, BGFieldListStringContract
     {
         public const ushort CodeType = 19;
 
@@ -22,6 +22,7 @@ namespace Origine.BGDatabase
         public override ushort TypeCode => CodeType;
 
         //safe-to-use in multi-threaded environment
+        //these lists are used during WRITE phase (which can not be multi-threaded) of serialization only!
         private static readonly List<byte> TempList = new List<byte>();
 
         //for new field
@@ -79,11 +80,11 @@ namespace Origine.BGDatabase
                     var list = this[entityIndex] ?? new List<string>();
                     list.Clear();
 
-                    var cursor = 4;
+                    var cursor = BGFieldInt.SizeOfTheValue;
                     for (var i = 0; i < count; i++)
                     {
                         var length = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(segment.Array, segment.Offset + cursor, BGFieldInt.SizeOfTheValue));
-                        cursor += 4;
+                        cursor += BGFieldInt.SizeOfTheValue;
                         if (length == 0) list.Add("");
                         else
                         {
@@ -93,6 +94,54 @@ namespace Origine.BGDatabase
                     }
 
                     this[entityIndex] = list;
+                }
+            }
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            var encoding = Encoding.UTF8;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                var entityIndex = cellRequest.EntityIndex;
+                var offset = cellRequest.Offset;
+                try
+                {
+                    var count = (array[offset + 3] << 24) | (array[offset + 2] << 16) | (array[offset + 1] << 8) | array[offset];
+                    if (count == 0) StoreItems[entityIndex] = null;
+                    else
+                    {
+                        var list = StoreItems[entityIndex];
+                        if (list == null) list = new List<string>(count);
+                        else
+                        {
+                            list.Clear();
+                            if (list.Capacity < count) list.Capacity = count;
+                        }
+                        StoreItems[entityIndex] = list;
+
+                        var cursor = offset + BGFieldInt.SizeOfTheValue;
+                        for (var j = 0; j < count; j++)
+                        {
+                            var valueLength =  (array[cursor + 3] << 24) | (array[cursor + 2] << 16) | (array[cursor + 1] << 8) | array[cursor];
+                            cursor += BGFieldInt.SizeOfTheValue;
+                            if (valueLength == 0) list.Add("");
+                            else
+                            {
+                                list.Add(encoding.GetString(array, cursor, valueLength));
+                                cursor += valueLength;
+                            }
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
                 }
             }
         }

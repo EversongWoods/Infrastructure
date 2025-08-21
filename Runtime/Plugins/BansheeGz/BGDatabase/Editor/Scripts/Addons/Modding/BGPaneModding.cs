@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneModding.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,6 +16,11 @@ namespace Origine.BGDatabase.Editor
         protected override string Description => "Addon adds support for modding.";
 
         protected override string HelpUrl => "http://www.Origine.com/BGDatabase/Addons/Modding/";
+
+        public BGPaneModding()
+        {
+            UseScrollView = false;
+        }
 
         protected override void GuiEnabled(BGAddonModding addon)
         {
@@ -33,7 +38,10 @@ namespace Origine.BGDatabase.Editor
                     tree = new TreeViewDataProtection(addon.RepoProtection, new BGTreeViewMeta.TreeConfig
                     {
                         IncludeFields = true
-                    });
+                    })
+                    {
+                        HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 5
+                    };
 
                 tree.Gui();
             }
@@ -62,7 +70,7 @@ namespace Origine.BGDatabase.Editor
                             GUIUtility.ExitGUI();
                         }
 
-                        if (GUI.Button(new Rect(lastRect) { x = lastRect.x + 90, width = 80, height = 16, y = lastRect.y + 2 }, "Collapse All", BGStyle.Button))
+                        if (GUI.Button(new Rect(lastRect) { x = lastRect.x + 90, width = 82, height = 16, y = lastRect.y + 2 }, "Collapse All", BGStyle.Button))
                         {
                             foreach (var root in Roots) root.Collapsed = true;
                             GUIUtility.ExitGUI();

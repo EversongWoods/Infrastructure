@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneDelta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -89,8 +89,8 @@ namespace Origine.BGDatabase.Editor
 
         private void ExitIfNotSaved()
         {
-            BGEditorUtility.ExitIf(BGRepoWindow.Instance.RepoChanged, "Please, save database before changing delta mode");
-            BGEditorUtility.ExitIf(BGRepoWindow.Instance.SettingsChanged, "Please, save settings before changing delta mode");
+            BGEditorUtility.ExitIf(BGRepoWindow.Instance.RepoChanged, "Please save database before changing delta mode");
+            BGEditorUtility.ExitIf(BGRepoWindow.Instance.SettingsChanged, "Please save settings before changing delta mode");
         }
     }
 }

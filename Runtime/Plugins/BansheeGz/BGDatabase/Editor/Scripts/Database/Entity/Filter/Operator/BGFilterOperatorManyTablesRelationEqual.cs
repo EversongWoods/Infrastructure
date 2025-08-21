@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFilterOperatorManyTablesRelationEqual.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,19 +14,19 @@ namespace Origine.BGDatabase.Editor
 
         public override string Name => "mRelatedEqual";
 
-        public override bool Support(BGField field) => field is BGFieldManyRelationsSingle;
+        public override bool Support(BGField field) => field is BGFieldManyRelationsSingleContract;
 
         public override string GetError(BGFilterFunction function)
         {
-            if (!(function.Field is BGFieldManyRelationsSingle)) return "field is not single relation";
-            if (relatedId == null) return "Related entity not chosen";
+            if (!(function.Field is BGFieldManyRelationsSingleContract)) return "field is not single relation";
+            if (relatedId.IsEmpty) return "Related entity not chosen";
             return null;
         }
 
         public override List<BGEntity> Filter(List<BGEntity> entities, BGFilterFunction function)
         {
-            if (!(function.Field is BGFieldManyRelationsSingle relation)) return entities;
-            if (relatedId == null) return entities;
+            if (!(function.Field is BGFieldManyRelationsSingleContract relation)) return entities;
+            if (relatedId.IsEmpty) return entities;
 
             return entities.FindAll(entity =>
             {
@@ -36,11 +36,11 @@ namespace Origine.BGDatabase.Editor
             });
         }
 
-        public override string ConfigToString() => relatedId == null ? "" : relatedId.ToJson();
+        public override string ConfigToString() => relatedId.IsEmpty ? "" : relatedId.ToJson();
 
         public override void ConfigFromString(string config)
         {
-            relatedId = null;
+            relatedId = BGRowRef.Empty;
             if (string.IsNullOrEmpty(config)) return;
             relatedId = new BGRowRef(config);
         }
@@ -51,7 +51,7 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.Horizontal(() =>
             {
                 BGEditorUtility.Label("Related entity", 120);
-                if (!(filterFunction.Field is BGFieldManyRelationsSingle relation))
+                if (!(filterFunction.Field is BGFieldManyRelationsSingleContract relation))
                 {
                     BGEditorUtility.Label("field is not single relation");
                     return;
@@ -68,15 +68,15 @@ namespace Origine.BGDatabase.Editor
 
                 BGMetaManagerA.SelectEntity(e =>
                 {
-                    relatedId = e == null ? null : new BGRowRef(e.MetaId, e.Id);
+                    relatedId = e == null ? BGRowRef.Empty : new BGRowRef(e.MetaId, e.Id);
                 }, m => relation.RelatedMetas.Contains(m));
             });
         }
 
         public override string ToString(BGFilterFunction function)
         {
-            var idMessage = relatedId == null ? "[value not set]" : relatedId.ToString(function.Field?.Repo);
-            if (relatedId == null || !(function.Field is BGFieldManyRelationsSingle relation)) return Name + " " + idMessage;
+            var idMessage = relatedId.IsEmpty ? "[value not set]" : relatedId.ToString(function.Field?.Repo);
+            if (relatedId.IsEmpty || !(function.Field is BGFieldManyRelationsSingleContract relation)) return Name + " " + idMessage;
             var e = relatedId.GetEntity(relation.Repo);
             if (e != null) idMessage = BGEditorUtility.GetEntityName(e);
             return Name + " " + idMessage;

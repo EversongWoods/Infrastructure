@@ -1,11 +1,12 @@
 /*
 <copyright file="BGLiveUpdateDataSourceExcelExport.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -21,6 +22,7 @@ namespace Origine.BGDatabase
         private readonly List<BGMetaEntity> metas = new List<BGMetaEntity>();
         private BGMergeSettingsEntity actualSettings;
         private string url;
+        private string localFileName;
 
         public BGLiveUpdateDataSourceExcelExport(BGLiveUpdateContext context) : base(context)
         {
@@ -46,17 +48,21 @@ namespace Origine.BGDatabase
         }
         
         /// <inheritdoc />
-        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null)
+        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null, bool applyLastDataOnFailure = false)
         {
             this.actualSettings = actualSettings;
+            
             if (url?.URL != null) this.url = url.URL;
+            
+            if (applyLastDataOnFailure) localFileName = Path.ChangeExtension("BGD_LU_" + (string.IsNullOrEmpty(LocalFileID) ? "EXCEL" : LocalFileID), "xlsx");
+
             metas.Add(meta);
         }
 
         /// <inheritdoc />
         public override void Complete()
         {
-            if (metas.Count != 0) loader.Load(new BGLiveUpdateLoaderA.LoadContext(url ?? GetUrl(addon.SpreadsheetId)), Loaded);
+            if (metas.Count != 0) loader.Load(new BGLiveUpdateLoaderA.LoadContext(url ?? GetUrl(addon.SpreadsheetId), addon.Log){LocalFileName = localFileName}, Loaded);
 
             base.Complete();
         }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldVector3.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,10 +13,10 @@ namespace Origine.BGDatabase
     /// Vector3 Field 
     /// </summary>
     [FieldDescriptor(Name = "vector3", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerVector3")]
-    public partial class BGFieldVector3 : BGFieldCachedStructA<Vector3>
+    public partial class BGFieldVector3 : BGFieldCachedStructA<Vector3>, BGFieldVector3Contract
     {
         public const ushort CodeType = 69;
-        
+
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
@@ -51,6 +51,31 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (SizeOfTheValue * i);
+                    StoreItems[i] = new Vector3
+                    (
+                        BitConverter.ToSingle(array, startIndex),
+                        BitConverter.ToSingle(array, startIndex + 4),
+                        BitConverter.ToSingle(array, startIndex + 8)
+                    );
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (SizeOfTheValue * i), SizeOfTheValue));
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

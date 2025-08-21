@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitPortModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -47,7 +47,7 @@ namespace Origine.BGDatabase
                 }
                 case BGCalcPortTypeEnum.ControlOut:
                 {
-                    //port is 100% connected, cause it can not have variables
+                    //port is 100% connected because it can not have variables
                     AddReference(((BGCalcControlOutputI)port).ConnectedPort, context);
                     break;
                 }

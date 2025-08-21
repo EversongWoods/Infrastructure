@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSplitPaneSettings.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -48,7 +48,7 @@ namespace Origine.BGDatabase.Editor
                             && !string.Equals(item.Name, BGPaneSettingsEnums.PaneName)
                             && (!BGRepo.Ok || !BGSettingsEditor.Ok))
                         {
-                            EditorGUILayout.LabelField("Please, fix problems with Main settings first.");
+                            EditorGUILayout.LabelField("Please fix problems with Main settings first.");
                             return;
                         }
 

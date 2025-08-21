@@ -1,6 +1,6 @@
 /*
 <copyright file="BGExtensionClassesFieldEnum.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,23 +13,28 @@ namespace Origine.BGDatabase.Editor
     {
         private BGFieldEnumI enumField;
 
-        public override void Init(BGField field, string name, BGExtensionClassesGenerator generator)
+        public override void Init(BGField field, BGExtensionClassesGenerator generator)
         {
-            base.Init(field, name, generator);
+            base.Init(field, generator);
             enumField = (BGFieldEnumI)field;
 
             Type = GetFieldType();
 
-            var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(name);
-
+            var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldName(generator.GetFieldName(field), generator.Addon.InitializationStrategy);
+            var handler = BGExtensionClassesOptimizationFactory.GetFieldOptimization(generator.Addon, field);
+            
             Getter = b =>
             {
-                b.AppendLine("return ($) $[Index];", Type, fieldPropertyName);
+                generator.CheckForDelete(b);
+                if (handler != null) handler.GetterMethod(b);
+                else b.AppendLine("return ($) $.GetStoredValue(Index);", Type, fieldPropertyName);
             };
             if (!generator.IsReadonly(field))
                 Setter = b =>
                 {
-                    b.AppendLine("$[Index] = value;", fieldPropertyName);
+                    generator.CheckForDelete(b);
+                    if (handler != null) handler.SetterMethod(b);
+                    else b.AppendLine("$.SetStoredValue(Index, ($) value);", fieldPropertyName, enumField.UnderlyingType);
                 };
         }
 

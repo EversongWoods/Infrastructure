@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneDs.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -35,11 +35,11 @@ namespace Origine.BGDatabase.Editor
 
             return new DefaultView(() =>
             {
-                BGEditorUtility.HelpBox("View data source configuration in JSON format. It also let you update parameters from JSON string", MessageType.Info);
+                // BGEditorUtility.HelpBox("View data source configuration in JSON format. It also let you update parameters from JSON string", MessageType.Info);
                 BGEditorUtility.Horizontal(() =>
                 {
                     BGEditorUtility.Label("Parameters in JSON format (readonly). To update- press ->");
-                    var pressed = BGEditorUtility.Button("Open update window", 140);
+                    var pressed = BGEditorUtility.Button("Open update window", 142);
                     GUILayout.FlexibleSpace();
                     if (!pressed) return;
                     json = ds.ConfigToString();

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldLocaleA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,8 +15,9 @@ namespace Origine.BGDatabase
     {
         public override bool EmptyContent => true;
 
-        public override BGLazyLoaderFieldI Loader { get; set; }
-
+        //Should we add this?
+        //public override bool SupportMultiThreadedLoading => false;
+        
         public override string Name
         {
             get => base.Name;

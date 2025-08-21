@@ -1,11 +1,12 @@
 /*
 <copyright file="BGFieldManagerHashtable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections;
+using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -14,8 +15,20 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGFieldManagerHashtable : BGFieldManagerWithButtonA
     {
+        private static bool regularTable = BGEditorPrefs.RegularWindowForHashtable;
+
+        internal static bool RegularWindowForHashtable
+        {
+            get => regularTable;
+            set
+            {
+                regularTable = value;
+                BGEditorPrefs.RegularWindowForHashtable = value;
+            }
+        }
+
         private BGFieldHashtableValuesTable table;
-        private BGField field;
+
         protected override string WindowKey => BGEditorPrefs.WindowPositionListKey;
         protected override Vector2 PopupSize => new Vector2(350, 300);
 
@@ -61,14 +74,26 @@ namespace Origine.BGDatabase.Editor
 
         public override void Open(BGField field, BGEntity entity)
         {
-            this.field = field;
+            // this.field = field;
             base.Open(field, entity);
 
-            DisposeTable();
-            table = new BGFieldHashtableValuesTable(entity, (BGFieldHashtable)field);
+            if (!regularTable) DisposeTable();
         }
 
-        protected override void PopupGui(BGEntity entity, BGField field) => table.Gui();
+        protected override void Popup(BGField field, BGEntity entity)
+        {
+            if (!regularTable) base.Popup(field, entity);
+            else
+            {
+                popup = HashtableWindow.Open(this, field, entity);
+            }
+        }
+
+        protected override void PopupGui(BGEntity entity, BGField field)
+        {
+            if (table == null) table = new BGFieldHashtableValuesTable(this, entity, (BGFieldHashtable)field);
+            table.Gui();
+        }
 
         protected override void OnClose(EditorWindow window)
         {
@@ -77,7 +102,7 @@ namespace Origine.BGDatabase.Editor
             {
                 var field = table.Field;
                 var entity = table.Entity;
-                if (field != null && entity != null)
+                if (field != null && entity != null && !field.IsDeleted && !entity.IsDeleted)
                 {
                     entityContext.SetLastUpdatedFieldId(field.Id);
 
@@ -106,6 +131,32 @@ namespace Origine.BGDatabase.Editor
             if (table == null) return;
             table.Dispose();
             table = null;
+        }
+
+        public void CloseWindowSave()
+        {
+            if (popup != null)
+            {
+                popup.Close();
+                DisposeTable();
+            }
+        }
+
+        public void CloseWindowRevert()
+        {
+            if (popup != null)
+            {
+                if (popup is HashtableWindow hw) hw.manager = null;
+                popup.Close();
+                DisposeTable();
+            }
+        }
+
+        internal void Reopen(BGFieldHashtable field, BGEntity entity)
+        {
+            if (popup != null) popup.Close();
+            DisposeTable();
+            Popup(field, entity);
         }
 
         private class AddHandlerHashtable : AddHandler
@@ -145,12 +196,53 @@ namespace Origine.BGDatabase.Editor
             private static BGField GetField(BGMetaRow meta, string name, BGFieldChooser fieldChooser)
             {
                 var keyType = fieldChooser.FieldType;
-                if (keyType == null) throw new BGException("Please, choose field type for a $!", name);
+                if (keyType == null) throw new BGException("Please choose field type for a $!", name);
 
                 if (fieldChooser.OnAddHandler != null) fieldChooser.OnAddHandler.AddField(meta, name, keyType);
                 else BGUtil.Create<BGField>(keyType, false, meta, name);
 
                 return meta.GetField(name);
+            }
+        }
+
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
+
+        private class HashtableWindow : EditorWindow
+        {
+            private static HashtableWindow lastWindow;
+            internal BGFieldManagerHashtable manager;
+            private BGField field;
+            private BGEntity entity;
+
+            public static HashtableWindow Open(BGFieldManagerHashtable manager, BGField field, BGEntity entity)
+            {
+                if (lastWindow != null && HasOpenInstances<HashtableWindow>()) lastWindow.ReleaseMe();
+                lastWindow = GetWindow<HashtableWindow>("BGDatabase: Hashtable");
+                lastWindow.manager = manager;
+                lastWindow.field = field;
+                lastWindow.entity = entity;
+                lastWindow.Show();
+                return lastWindow;
+            }
+
+            private void OnGUI()
+            {
+                BGEditorUtility.WindowLayout(null, () =>
+                {
+                    if (manager == null) BGEditorUtility.HelpBox("Please re-open this window because the context was lost", MessageType.Error);
+                    else manager.PopupGui(entity, field);
+                });
+            }
+
+            private void OnDestroy() => ReleaseMe();
+
+            private void ReleaseMe()
+            {
+                manager?.OnClose(lastWindow);
+                manager = null;
+                field = null;
+                entity = null;
+                lastWindow = null;
             }
         }
     }

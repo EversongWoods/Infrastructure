@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationStructure.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -56,7 +56,7 @@ namespace Origine.BGDatabase
                     var settingsMeta = LocalizationSettingsMeta;
                     var nested = settingsMeta?.GetFieldAs<BGFieldNested>(BGLocalizationDna.FieldLocales);
                     if (nested == null) return null;
-                    localesMeta = nested.NestedMeta;
+                    localesMeta = (BGMetaNested)nested.NestedMeta;
                 }
 
                 return localesMeta;

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaManagerRow.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,12 +14,12 @@ namespace Origine.BGDatabase.Editor
         public override string MetaTypeName => "Row";
 
 
-        public override BGPaneMeta GetMetaView(BGMetaEntity meta) => new BGPaneEntityMeta((BGMetaRow)meta);
+        public override BGPaneMeta GetMetaView(BGMetaEntity meta) => new BGPaneEntityMeta(meta);
 
         //================================================================================================
         //                                              Entity
         //================================================================================================
 
-        public override BGView GetEntityView(BGMetaEntity meta, BGEntityViewContext entityViewContext) => new BGTableRow((BGMetaRow)meta, entityViewContext);
+        public override BGView GetEntityView(BGMetaEntity meta, BGEntityViewContext entityViewContext) => new BGTableRow(meta, entityViewContext);
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGExtensionClassesFieldEnumList.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,31 +10,31 @@ namespace Origine.BGDatabase.Editor
     [BGExtensionClassesGenerator.FieldBuilder(FieldTypes = new[] { typeof(BGFieldEnumList) })]
     public class BGExtensionClassesFieldEnumList : BGExtensionClassesField
     {
-        public override void Init(BGField field, string name, BGExtensionClassesGenerator generator)
+        public override void Init(BGField field, BGExtensionClassesGenerator generator)
         {
-            base.Init(field, name, generator);
+            base.Init(field, generator);
             var enumField = (BGFieldEnumList)field;
 
             var enumTypeName = BGExtensionClassesFieldEnum.GetEnumTypeName(enumField.EnumType);
             Type = BGCodeGeneratorA.GetListClass(enumTypeName);
 
-            var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(name);
+            var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldName(generator.GetFieldName(field), generator.Addon.InitializationStrategy);
 
             Getter = b =>
             {
+                generator.CheckForDelete(b);
+                b.Append("return ");
                 BuildGetter(b, enumTypeName, fieldPropertyName, "Index");
             };
             if (!generator.IsReadonly(field))
                 Setter = b =>
                 {
+                    generator.CheckForDelete(b);
                     BuildSetter(b, enumTypeName, fieldPropertyName, "Index");
                 };
         }
 
-        public override object Clone()
-        {
-            return new BGExtensionClassesFieldEnumList();
-        }
+        public override object Clone() => new BGExtensionClassesFieldEnumList();
 
         public static void BuildGetter(BGCodeGenBuilder.BuilderI b, string enumTypeName, string fieldPropertyName, string index)
         {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGNotPartitionedMetaTable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,14 +21,15 @@ namespace Origine.BGDatabase.Editor
         private float metaTypeWidth = 80;
         private float enableWidth = 60;
 
-        public BGNotPartitionedMetaTable() : base("Not partitioned metas", null)
+        public BGNotPartitionedMetaTable() : base(null, null)
         {
+            HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 5;
             Add(new ColumnString("Meta", meta => meta.Name)
             {
                 GetWidth = () => metaNameWidth,
                 SetWidth = w => metaNameWidth = w
             });
-            Add(new ColumnString("Meta Type", meta => BGMetaManagerA.GetManager(meta.GetType()).MetaTypeName.ToUpper())
+            Add(new ColumnString("Meta Type", meta => BGMetaManagerA.GetManager(BGReplacementUtils.GetMetaType(meta)).MetaTypeName.ToUpper())
             {
                 GetWidth = () => metaTypeWidth,
                 SetWidth = w => metaTypeWidth = w
@@ -38,6 +39,11 @@ namespace Origine.BGDatabase.Editor
                 var menu = new GenericMenu();
                 menu.AddDisabledItem(new GUIContent("Select field type:"));
                 menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.Relation.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.Relation));
+                menu.AddSeparator("");
+                menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.NullableInt.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.NullableInt));
+                menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.NullableShort.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.NullableShort));
+                menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.NullableByte.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.NullableByte));
+                menu.AddSeparator("");
                 menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.Int.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.Int));
                 menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.Short.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.Short));
                 menu.AddItem(new GUIContent(BGPartitionFieldTypeEnum.Byte.ToString()), false, () => AddPartition(meta, BGPartitionFieldTypeEnum.Byte));
@@ -70,8 +76,17 @@ namespace Origine.BGDatabase.Editor
                 case BGPartitionFieldTypeEnum.Int:
                     new BGFieldInt(meta, BGAddonPartition.PartitionFieldName);
                     break;
+                case BGPartitionFieldTypeEnum.NullableByte:
+                    new BGFieldByteNullable(meta, BGAddonPartition.PartitionFieldName);
+                    break;
+                case BGPartitionFieldTypeEnum.NullableShort:
+                    new BGFieldShortNullable(meta, BGAddonPartition.PartitionFieldName);
+                    break;
+                case BGPartitionFieldTypeEnum.NullableInt:
+                    new BGFieldIntNullable(meta, BGAddonPartition.PartitionFieldName);
+                    break;
                 default:
-                    throw new ArgumentOutOfRangeException("fieldType");
+                    throw new ArgumentOutOfRangeException(nameof(fieldType));
             }
 
             Rebuild();

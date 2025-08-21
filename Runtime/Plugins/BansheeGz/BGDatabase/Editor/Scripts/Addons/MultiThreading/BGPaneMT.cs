@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneMT.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,13 +15,17 @@ namespace Origine.BGDatabase.Editor
         private const string DefaultRepoDnaGenerator = "Origine.BGDatabase.Editor.BGMTGenerator";
 
         protected override string Description => "Multithreading addon creates data environment, which can be safely accessed from multiple threads simultaneously. " +
-                                                 "Some alternatives are available, please, read addon's documentation before using it.";
+                                                 "Some alternatives are available, please read addon's documentation before using it.";
 
         protected override string HelpUrl => "http://www.Origine.com/BGDatabase/Addons/Multithreading/";
 
         private BGTabbedView tabbed;
         private BGMergeSettingsEntityEditor mergeSettingsEditor;
 
+        public BGPaneMT()
+        {
+            UseScrollView = false;
+        }
 
         protected override bool Disable()
         {
@@ -44,7 +48,7 @@ namespace Origine.BGDatabase.Editor
             if (tabbed == null)
             {
                 var metaTable = new MetaTable(addon);
-                var scrollView = new BGScrollView.DefaultScrollView(() => metaTable.Gui());
+                // var scrollView = new BGScrollView.DefaultScrollView(() => metaTable.Gui());
 
                 tabbed = new BGTabbedViewCompact(new[] { "General", "Meta List", "Code Generation", "Merge" }, new[]
                 {
@@ -58,11 +62,17 @@ namespace Origine.BGDatabase.Editor
                     new DefaultView(() =>
                     {
                         BGEditorUtility.HelpBox("Mark metas you want to include to multi-threaded environment", MessageType.Info);
-                        scrollView.Gui();
+                        BGEditorUtility.Vertical(() =>
+                        {
+                            metaTable.Gui();    
+                        }, GUILayout.ExpandHeight(true));
                     }),
                     new DefaultView(CodeGen),
                     new DefaultView(() => Merge(addon))
-                });
+                })
+                {
+                    ExpandHeight = true
+                };
             }
 
             tabbed.Gui();
@@ -78,7 +88,14 @@ namespace Origine.BGDatabase.Editor
             if (mergeSettingsEditor == null)
             {
                 var mergeSettings = Repo.Addons.Get<BGAddonMT>().MergeSettings;
-                mergeSettingsEditor = new BGMergeSettingsEntityEditor(mergeSettings, meta => addon.HasMeta(meta.Id), field => BGMTFieldFactory.IsSupported(field.GetType()));
+                mergeSettingsEditor = new BGMergeSettingsEntityEditor(mergeSettings, meta => addon.HasMeta(meta.Id), field => BGMTFieldFactory.IsSupported(BGReplacementUtils.GetFieldType(field)))
+                {
+                    TypesTree =
+                    {
+                        UseScrollView = true,
+                        HeightProvider = ()=> BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 10
+                    }
+                };
                 mergeSettings.ForEachSetting(settings => settings.OnChange += SettingsChanged);
                 mergeSettings.ForEachSetting(settings => settings.OnChange += SettingsChanged);
             }
@@ -97,6 +114,10 @@ namespace Origine.BGDatabase.Editor
                 if (string.Equals(model.GeneratorClass, DefaultRepoDnaGenerator)) return;
                 model.GeneratorClass = DefaultRepoDnaGenerator;
                 BGSettingsEditor.FireChange();
+            }, () =>
+            {
+                if(BGEditorUtility.Button(new GUIContent("Help", "Open add-on docs in your browser "))) 
+                    Application.OpenURL("https://www.Origine.com/BGDatabase/Addons/Multithreading");
             });
         }
 
@@ -109,6 +130,7 @@ namespace Origine.BGDatabase.Editor
         {
             public MetaTable(BGAddonMT addon) : base("Meta List", null)
             {
+                HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 5;
                 var list = new List<BGMetaEntity>();
                 BGRepo.I.ForEachMeta(metaEntity => list.Add(metaEntity));
                 Provider = () => list;

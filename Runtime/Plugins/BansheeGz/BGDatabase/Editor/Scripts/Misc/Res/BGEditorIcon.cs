@@ -1,23 +1,21 @@
 /*
 <copyright file="BGEditorIcon.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.CodeDom;
 using System.IO;
 using System.IO.Compression;
-
 using UnityEditor;
-using UnityEditor.Experimental;
-
-using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
     public class BGEditorIcon : BGBinaryResourceTexture
     {
+        public const string LightThemeGuid = "ec0bc4e6002f4414ba35a9760c844c8f";
+        public const string DarkThemeGuid = "0798f317076bff34dbbfc849eb881b6a";
+
         private static byte[] data;
         private static bool loadTried;
 
@@ -29,11 +27,13 @@ namespace Origine.BGDatabase.Editor
         {
             get
             {
-                if (data != null || loadTried)
-                    return data;
+                if (data != null || loadTried) return data;
 
                 loadTried = true;
-                var path = Path.Combine(Directory.GetParent(Application.dataPath).FullName, PackagePath, DarkResPath);
+//                var guid = BGStyle.IsDark ? DarkThemeGuid : LightThemeGuid;
+                var guid = BGEditorPrefs.GuiSkin == 0 ? LightThemeGuid : DarkThemeGuid;
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (path == null) throw new Exception("Can not resolve BGDatabase resource asset with GUID: " + guid);
                 data = Unzip(File.ReadAllBytes(path));
 
                 return data;

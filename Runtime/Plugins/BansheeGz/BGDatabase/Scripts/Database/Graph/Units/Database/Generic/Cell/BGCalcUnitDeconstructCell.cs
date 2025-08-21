@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitDeconstructCell.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -31,7 +31,7 @@ namespace Origine.BGDatabase
         private BGCalcCell GetCell(BGCalcFlowI flow)
         {
             var calcCell = flow.GetValue<BGCalcCell>(a);
-            if (calcCell == null) throw new Exception("Can not deconstruct a cell, cause the cell is not set!");
+            if (calcCell == null) throw new Exception("Can not deconstruct a cell because the cell is not set!");
             return calcCell;
         }
 

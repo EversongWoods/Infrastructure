@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneDsExcel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,23 +11,14 @@ namespace Origine.BGDatabase.Editor
     [DS(DataSourceType = typeof(BGDsExcel))]
     public partial class BGPaneDsExcel : BGPaneDsFileBased
     {
-        private readonly BGSyncNameMapConfigEditor nameMapConfigEditor = new BGSyncNameMapConfigEditor(true);
-        private readonly BGSyncIdConfigEditor idConfigEditor = new BGSyncIdConfigEditor(true);
-        private readonly BGSyncRelationsConfigEditor relationsEditor = new BGSyncRelationsConfigEditor(true);
+        private readonly BGSyncAssetsConfigEditor assetsConfigEditor = new BGSyncAssetsConfigEditor();
         private BGSyncDisabledConfigEditor disabledConfigEditor;
 
         private BGTabbedViewCompact tabbedView;
 
         public override string FileDialogTitle => "Choose Excel file";
 
-        public override string FileExtension
-        {
-            get
-            {
-                if (Application.platform == RuntimePlatform.WindowsEditor) return "xls,xlsx";
-                return "";
-            }
-        }
+        public override string FileExtension => Application.platform == RuntimePlatform.WindowsEditor ? "xls,xlsx" : "";
 
         public override string DefaultExtension => "xls";
 
@@ -40,49 +31,27 @@ namespace Origine.BGDatabase.Editor
             {
                 var dataSource = ((BGDsExcel)DataSource);
                 disabledConfigEditor = new BGSyncDisabledConfigEditor(dataSource.DisabledConfig ?? (dataSource.DisabledConfig = new BGSyncDisabledConfig()), BGSettingsEditor.FireChange);
-                tabbedView = new BGTabbedViewCompact(new[] { "Main parameters", "JSON view", "Names mappings", "Rows mappings", "References", "Disabled" },
+                
+                tabbedView = new BGTabbedViewCompact(new[] { "Main", "JSON view", "Mappings", "Disabled", "Images", "Misc" },
                     new BGView[]
                     {
-                        new DefaultView(() =>
-                        {
-                            base.Gui();
-                        }),
+                        new DefaultView(() => base.Gui()),
                         GetJsonView(ds),
-                        new DefaultView(() =>
+                        new BGPaneDsExcelMappings(ds),
+                        new DefaultView(() => disabledConfigEditor.Gui()),
+                        new DefaultView(() => assetsConfigEditor.Gui(ds.AssetsConfig, ds.AssetsConfigEnabled, ds.Path, b =>
                         {
-                            if (ds.NameMapConfigEnabled && ds.NameMapConfig == null) ds.NameMapConfig = new BGSyncNameMapConfig();
-                            nameMapConfigEditor.Gui(ds.NameMapConfig, ds.NameMapConfigEnabled, b =>
-                            {
-                                ds.NameMapConfigEnabled = b;
-                                BGSettingsEditor.FireChange();
-                            });
-                        }),
-                        new DefaultView(() =>
-                        {
-                            idConfigEditor.Gui(ds.IdConfig, ds.IdConfigEnabled, b =>
-                            {
-                                ds.IdConfigEnabled = b;
-                                if (ds.IdConfigEnabled && ds.IdConfig == null) ds.IdConfig = new BGSyncIdConfig();
-                                BGSettingsEditor.FireChange();
-                                BGEditorUtility.ExitGui();
-                            });
-                        }),
-                        new DefaultView(() =>
-                        {
-                            relationsEditor.Gui(ds.RelationsConfig, ds.IdConfig, ds.RelationsConfigEnabled, b =>
-                            {
-                                ds.RelationsConfigEnabled = b;
-                                if (ds.RelationsConfigEnabled && ds.RelationsConfig == null) ds.RelationsConfig = new BGSyncRelationsConfig();
-                                BGSettingsEditor.FireChange();
-                                BGEditorUtility.ExitGui();
-                            });
-                        }),
-                        new DefaultView(() =>
-                        {
-                            disabledConfigEditor.Gui();
-                        })
+                            ds.AssetsConfigEnabled = b;
+                            if (ds.AssetsConfigEnabled && ds.AssetsConfig == null) ds.AssetsConfig = new BGSyncAssetsConfig();
+                            BGSettingsEditor.FireChange();
+                            BGEditorUtility.ExitGui();
+                        })),
+                        new BGPaneDsExcelMisc(ds)
                     }
-                );
+                )
+                {
+                    ExpandHeight = true
+                };
             }
 
             GUILayout.Space(6);

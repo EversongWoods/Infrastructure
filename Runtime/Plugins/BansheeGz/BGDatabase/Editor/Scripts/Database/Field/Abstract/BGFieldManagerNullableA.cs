@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerNullableA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,6 +17,8 @@ namespace Origine.BGDatabase.Editor
         protected BGEntityViewContext entityContext;
 
         protected virtual bool CustomGui => false;
+
+        public override bool CanReceiveKeyboardFocus => false;
 
         public override void Edit(BGEntityViewContext entityContext, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
@@ -36,8 +38,11 @@ namespace Origine.BGDatabase.Editor
             if (!value.HasValue)
             {
                 //------- No value
-                if (GUILayout.Button("Create", fieldContext.Last ? BGStyle.CellButtonNoValue : BGStyle.CellButtonNoValueLB, fieldContext.Options)) this.field[entity.Index] = default(T);
-//                    GUIUtility.ExitGUI();
+                if (GUILayout.Button("Create", fieldContext.Last ? BGStyle.CellButtonNoValue : BGStyle.CellButtonNoValueLB, fieldContext.Options))
+                {
+                    this.field[entity.Index] = default(T);
+                    BGEditorUtility.ResetHotControl();
+                }
             }
             else
             {
@@ -46,8 +51,11 @@ namespace Origine.BGDatabase.Editor
                 try
                 {
                     fieldContext.Set(BGEditorUtility.MinRowHeight, fieldContext.Height);
-                    if (BGEditorUtility.RemoveButton(fieldContext)) this.field[entity.Index] = null;
-//                        GUIUtility.ExitGUI();
+                    if (BGEditorUtility.RemoveButton(fieldContext))
+                    {
+                        this.field[entity.Index] = null;
+                        BGEditorUtility.ResetHotControl();
+                    }
                     else
                     {
                         fieldContext.Set(oldWidth - BGEditorUtility.MinRowHeight, fieldContext.Height);

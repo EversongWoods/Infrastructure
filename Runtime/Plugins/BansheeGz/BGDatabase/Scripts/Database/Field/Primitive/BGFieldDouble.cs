@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldDouble.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,16 +13,13 @@ namespace Origine.BGDatabase
     /// double Field 
     /// </summary>
     [FieldDescriptor(Name = "double", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerDouble")]
-    public partial class BGFieldDouble : BGFieldCachedStructA<double>
+    public partial class BGFieldDouble : BGFieldCachedStructA<double>, BGFieldDoubleContract
     {
         public const ushort CodeType = 28;
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
 
         public const int SizeOfTheValue = 8;
-
-        //safe-to-use in multi-threaded environment
-        private static byte[] tempArray;
 
         /// <inheritdoc/>
         protected override int ValueSize => SizeOfTheValue;
@@ -55,6 +52,27 @@ namespace Origine.BGDatabase
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
 
         /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (SizeOfTheValue * i);
+                    StoreItems[i] = BitConverter.ToDouble(array, startIndex);
+                }                
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (SizeOfTheValue * i), SizeOfTheValue));
+            }
+
+        }
+
+        /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);
 
         /// <inheritdoc />
@@ -83,7 +101,7 @@ namespace Origine.BGDatabase
             if (BitConverter.IsLittleEndian) return BitConverter.ToDouble(segment.Array, segment.Offset);
 
             //big endian architecture
-            tempArray = tempArray ?? new byte[SizeOfTheValue];
+            var tempArray = new byte[SizeOfTheValue];
             var array = segment.Array;
             var offset = segment.Offset;
             for (var i = 0; i < SizeOfTheValue; i++) tempArray[i] = array[offset + i];

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoDeltaUtils.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -39,7 +39,7 @@ namespace Origine.BGDatabase
             {
                 var targetField = meta2.GetField(field.Id, false);
                 if (targetField == null) return;
-                if (targetField.GetType() != field.GetType()) return;
+                if (!BGReplacementUtils.AreFieldTypesEqual(targetField, field)) return;
                 action(field, targetField);
             });
         }
@@ -95,7 +95,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public static BGField CreateField(BGMetaEntity myMeta, BGField field)
         {
-            var myField = BGField.Create(myMeta, field.GetType().AssemblyQualifiedName, field.Id, field.Name, field.ConfigToString(), false, null, null, false);
+            var myField = BGField.Create(myMeta, BGReplacementUtils.GetFieldType(field).AssemblyQualifiedName, field.Id, field.Name, field.ConfigToString(), false, null, null, false);
             return myField;
         }
 

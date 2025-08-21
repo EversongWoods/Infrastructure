@@ -1,9 +1,11 @@
 /*
 <copyright file="BGFieldManagerString.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,24 +13,26 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGFieldManagerString : BGFieldManagerInlinedA<string>
     {
-        private readonly bool richText;
-
+        protected readonly bool richText;
+        protected bool DoNotSupportMultiline;
         public bool RichText => richText;
 
         public BGFieldManagerString() => richText = BGEditorPrefs.RichText;
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
+            if (!DoNotSupportMultiline) MultilineBefore();
+            var typedField = (BGField<string>)field;
             if (!richText) base.Edit(context, field, entity, fieldContext);
-            else EditWithRichText(context, field, entity, fieldContext);
+            else EditWithRichText(context, typedField, entity, fieldContext);
+            if (!DoNotSupportMultiline) MultilineAfter(context, typedField, entity);
         }
 
-        private void EditWithRichText(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
+        protected void EditWithRichText(BGEntityViewContext context, BGField<string> field, BGEntity entity, BGFieldViewContext fieldContext)
         {
-            var myField = (BGField<string>)field;
-            var value = myField[entity.Index];
-            var newValue = EditWithRichText(fieldContext, myField.Id.ToString() + entity.Index, value);
-            if (!Equals(value, newValue)) myField[entity.Index] = newValue;
+            var value = field[entity.Index];
+            var newValue = EditWithRichText(fieldContext, field.Id.ToString() + entity.Index, value);
+            if (!Equals(value, newValue)) field[entity.Index] = newValue;
         }
 
         public string EditWithRichText(BGFieldViewContext fieldContext, string controlName, string value)
@@ -49,7 +53,7 @@ namespace Origine.BGDatabase.Editor
             return string.IsNullOrEmpty(val) ? null : val;
         }
 
-        private GUIStyle GetStyle(BGFieldViewContext fieldContext, string value)
+        internal static GUIStyle GetStyle(BGFieldViewContext fieldContext, string value)
         {
             var style = string.IsNullOrEmpty(value)
                 ? fieldContext.Last
@@ -59,6 +63,22 @@ namespace Origine.BGDatabase.Editor
                     ? BGStyle.Cell
                     : BGStyle.CellLB;
             return style;
+        }
+
+        public static void MultilineBefore() => BGMultilineStringEditor.Before();
+
+        public static void MultilineAfter(BGEntityViewContext context, BGField<string> typedField, BGEntity entity)
+        {
+            if (BGMultilineStringEditor.Active) BGMultilineStringEditor.After(context, typedField, entity);
+            if (BGEditorUtility.EventIsRepaint)
+            {
+                var value = typedField[entity.Index];
+                if (value != null && value.IndexOf('\n') != -1)
+                {
+                    var lastRect = GUILayoutUtility.GetLastRect();
+                    GUI.Label(new Rect(lastRect.xMax - 10, lastRect.y - 4, 10, 12), new GUIContent("*", value), BGStyle.Editor_label);
+                }
+            }
         }
     }
 }

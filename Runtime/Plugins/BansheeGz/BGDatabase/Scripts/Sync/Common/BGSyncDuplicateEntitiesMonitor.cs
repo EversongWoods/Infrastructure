@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncDuplicateEntitiesMonitor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -20,7 +20,7 @@ namespace Origine.BGDatabase
         private BGSyncDuplicateEntitiesMonitor(BGField field)
         {
             this.field = field;
-            isString = field is BGFieldString;
+            isString = field is BGFieldStringAContract;
         }
 
         public static BGSyncDuplicateEntitiesMonitor Get(BGSyncIdConfig idConfig, BGMetaEntity meta)
@@ -52,13 +52,13 @@ namespace Origine.BGDatabase
             var value = field.GetValue(entity.Index);
             if (value == null || (isString && (string)value == string.Empty))
             {
-                BGSyncUtil.AppendWarning(logger, printWarnings, "Row # $, of meta=$ is skipped while exporting, cause ID value is not set!", entity.Index, field.Meta.Name);
+                BGSyncUtil.AppendWarning(logger, printWarnings, "Row # $ of meta=$ is skipped while exporting because ID value is not set!", entity.Index, field.Meta.Name);
                 return false;
             }
 
             if (processedValues.Add(value)) return true;
 
-            BGSyncUtil.AppendWarning(logger, printWarnings, "Row # $, of meta=$ is skipped while exporting, cause ID value=$ is a duplicate!", entity.Index, field.Meta.Name, value);
+            BGSyncUtil.AppendWarning(logger, printWarnings, "Row # $ of meta=$ is skipped while exporting because ID value=$ is a duplicate!", entity.Index, field.Meta.Name, value);
             return false;
         }
     }

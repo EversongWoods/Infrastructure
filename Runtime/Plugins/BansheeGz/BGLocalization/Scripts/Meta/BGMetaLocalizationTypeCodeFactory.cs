@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaLocalizationTypeCodeFactory.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,7 +10,7 @@ namespace Origine.BGDatabase
 {
     public class BGMetaLocalizationTypeCodeFactory : BGMetaTypeCodeFactory.BGMetaTypeCodeFactoryI
     {
-        public BGMetaEntity Create(BGRepo repo, ushort typeCode, BGId id, string name)
+        public BGMetaEntity Create(BGRepo repo, ushort typeCode, BGId id, string name, BGRepoFactoryContext context)
         {
             BGMetaEntity meta = null;
             switch (typeCode)

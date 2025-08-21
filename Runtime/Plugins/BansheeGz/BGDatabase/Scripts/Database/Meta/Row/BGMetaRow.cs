@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaRow.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,10 +12,8 @@ namespace Origine.BGDatabase
     /// meta for row. 
     /// </summary>
     [MetaDescriptor(Name = "row", ManagerType = "Origine.BGDatabase.Editor.BGMetaManagerRow")]
-    public partial class BGMetaRow : BGMetaEntity
+    public partial class BGMetaRow : BGMetaRow<BGEntity>
     {
-        public const ushort CodeType = 1;
-
         //for new models
         public BGMetaRow(BGRepo repo, string name) : base(repo, name)
         {
@@ -25,7 +23,19 @@ namespace Origine.BGDatabase
         internal BGMetaRow(BGRepo repo, BGId id, string name) : base(repo, id, name)
         {
         }
+    }
 
+    public abstract class BGMetaRow<T> : BGMetaEntityWithEntities<T>, BGMetaRowContract where T : BGEntity
+    {
+        public const ushort CodeType = 1;
+        public override ushort TypeCode => CodeType;
+        protected BGMetaRow(BGRepo repo, string name) : base(repo, name)
+        {
+        }
+
+        protected BGMetaRow(BGRepo repo, BGId id, string name) : base(repo, id, name)
+        {
+        }
         //================================================================================================
         //                                              Duplication
         //================================================================================================
@@ -39,6 +49,5 @@ namespace Origine.BGDatabase
         //================================================================================================
         protected override Func<BGRepo, BGId, string, BGMetaEntity> CreateMetaFactory() => (repo, id, name) => new BGMetaRow(repo, id, name);
 
-        public override ushort TypeCode => CodeType;
     }
 }

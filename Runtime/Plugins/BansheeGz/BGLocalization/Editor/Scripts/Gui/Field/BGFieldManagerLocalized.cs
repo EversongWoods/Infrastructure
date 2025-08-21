@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerLocalized.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -61,16 +61,17 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        public override string SettingsToString(BGField field)
-        {
-            return "Related: " + ((BGRelationI)field).RelatedMeta.Name;
-        }
+        public override string SettingsToString(BGField field) => "Related: " + ((BGRelationI)field).RelatedMeta.Name;
 
-        public override AddHandler GetAddHandler()
-        {
-            return new AddHandlerLocalizedField();
-        }
+        public override AddHandler GetAddHandler() => new AddHandlerLocalizedField();
 
+        // public Object LoadAsset(BGField field, BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, string path)
+        // {
+        //     var toMeta = ((BGRelationI)field).RelatedMeta;
+        //     var localeField = toMeta.GetField(BGAddonLocalization.DefaultRepoCurrentLocale);
+        //     return ((BGFieldManagerUnityAssetI)GetManager(localeField.GetType())).LoadAsset(field, loaderManager, loader, path);
+        // }
+        
         private class AddHandlerLocalizedField : AddHandler
         {
             private int relatedIndex;

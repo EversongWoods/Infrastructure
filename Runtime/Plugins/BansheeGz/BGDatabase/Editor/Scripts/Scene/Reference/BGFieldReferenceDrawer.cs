@@ -1,3 +1,9 @@
+/*
+<copyright file="BGFieldReferenceDrawer.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
+</copyright>
+*/
+
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -26,13 +32,13 @@ namespace Origine.BGDatabase.Editor
 
                 using (BGUsingEditor.DisableGUI(meta == null))
                 {
-                    Rect entityRect;
+                    Rect fieldRect;
                     if (isBase)
                     {
-                        entityRect = new Rect(position) { y = position.y + EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing, height = EditorGUIUtility.singleLineHeight };
-                        entityRect = EditorGUI.PrefixLabel(entityRect, new GUIContent(" "));
+                        fieldRect = new Rect(position) { y = position.y + EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing, height = EditorGUIUtility.singleLineHeight };
+                        fieldRect = EditorGUI.PrefixLabel(fieldRect, new GUIContent(" "));
                     }
-                    else entityRect = EditorGUI.PrefixLabel(position, label);
+                    else fieldRect = EditorGUI.PrefixLabel(position, label);
 
                     BGField field = null;
                     if (meta != null)
@@ -41,25 +47,31 @@ namespace Origine.BGDatabase.Editor
                         if (!entityId.IsEmpty) field = meta.GetField(entityId, false);
                     }
 
-                    if (GUI.Button(entityRect, field == null ? "[None]" : field.Name, field == null ? BGStyle.ButtonError : BGStyle.Button))
+                    if (GUI.Button(fieldRect, field == null ? "[None]" : field.Name, field == null ? BGStyle.ButtonError : BGStyle.Button))
                     {
-                        var view = new FieldsList(meta, field);
-                        BGPopup.Popup("Choose a field", 400, 600, popup => view.Gui(), popup =>
+                        var view = new BGFBFieldsList(meta, new BGDBField.FieldPath(field, null));
+                        BGPopup.Popup("Choose a field", 400, BGEditorDataBinderFieldGo.DefaultListHeight, popup => view.Gui(), popup =>
                         {
                             view.OnSelect = f =>
                             {
                                 popup.Close();
-                                ChangeField(fieldProp, f);
+                                ChangeField(fieldProp, f == null ? null : f.TargetField);
                                 GUIUtility.ExitGUI();
                             };
                         });
                     }
+
+                    AdditionalProperties(isBase, position, label, meta, property, fieldProp);
                 }
             }
             finally
             {
                 EditorGUI.EndProperty();
             }
+        }
+
+        protected virtual void AdditionalProperties(bool isBase, Rect position, GUIContent label, BGMetaEntity metaEntity, SerializedProperty property, SerializedProperty fieldProp)
+        {
         }
 
         private static void ChangeField(SerializedProperty fieldProp, BGField f)
@@ -81,11 +93,9 @@ namespace Origine.BGDatabase.Editor
             return EditorGUIUtility.singleLineHeight;
         }
 
-        private static bool IsBase(SerializedProperty property)
-        {
-            return string.Equals(property.type, "BGFieldReference");
-        }
+        protected virtual bool IsBase(SerializedProperty property) => string.Equals(property.type, "BGFieldReference");
 
+        /*
         private class FieldsList : BGListView<BGField>
         {
             private readonly List<BGField> fields = new List<BGField>();
@@ -95,5 +105,6 @@ namespace Origine.BGDatabase.Editor
                 Provider = () => meta.FindFields(fields);
             }
         }
+    */
     }
 }

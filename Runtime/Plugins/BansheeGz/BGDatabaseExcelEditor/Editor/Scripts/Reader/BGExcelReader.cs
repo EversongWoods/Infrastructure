@@ -20,6 +20,9 @@ namespace Origine.BGDatabase.Editor
         private readonly BGExcelIdResolverFactory idResolver;
         private readonly BGSyncRelationsResolver relationsResolver;
         private readonly bool printWarnings;
+        private readonly BGSyncCustomFieldValuesManager customValuesManager;
+        private readonly BGSyncHeaderRowConfig headerRowConfig;
+        private readonly object controller;
 
         public BGSyncRelationsResolver RelationsResolver => relationsResolver;
 
@@ -27,8 +30,22 @@ namespace Origine.BGDatabase.Editor
 
         public BGBookInfo Info => info;
 
-        public BGExcelReader(BGLogger logger, byte[] content, bool useXml)
+        public BGExcelReader(BGLogger logger, byte[] content, bool useXml, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory idResolver, 
+            BGSyncRelationsResolver relationsResolver, bool printWarnings, BGSyncCustomFieldValuesManager customValuesManager, 
+            BGSyncHeaderRowConfig headerRowConfig = null, object controller = null) 
         {
+            this.nameMapConfig = nameMapConfig;
+
+            this.idResolver = idResolver;
+            
+            this.relationsResolver = relationsResolver;
+            this.printWarnings = printWarnings;
+
+            this.customValuesManager = customValuesManager;
+            this.headerRowConfig = headerRowConfig;
+            this.controller = controller;
+            
+            
             this.logger = logger;
             logger.AppendLine("Trying to read xls file..");
 
@@ -38,40 +55,10 @@ namespace Origine.BGDatabase.Editor
             }
 
             logger.AppendLine("Content is ok. $ sheets found", book.NumberOfSheets);
+
         }
 
-        public BGExcelReader(BGLogger logger, byte[] content, bool useXml, BGSyncNameMapConfig nameMapConfig) : this(logger, content, useXml)
-        {
-            this.nameMapConfig = nameMapConfig;
-        }
-
-        public BGExcelReader(BGLogger logger, byte[] content, bool useXml, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory idResolver) : this(logger, content, useXml, nameMapConfig)
-        {
-            this.idResolver = idResolver;
-        }
-        public BGExcelReader(BGLogger logger, byte[] content, bool useXml, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory idResolver, BGSyncRelationsResolver relationsResolver, bool printWarnings) 
-            : this(logger, content, useXml, nameMapConfig, idResolver)
-        {
-            this.relationsResolver = relationsResolver;
-            this.printWarnings = printWarnings;
-        }
-
-
-        public BGRepo ReadMeta()
-        {
-            //we assume repo info in the excel
-            var repo = new BGRepo();
-
-            var invalid = !BGExcelSheetReaderMeta.ReadMetas(book, info, repo, logger)
-                          | !BGExcelSheetReaderField.ReadFields(book, info, repo, logger)
-                          | !BGExcelSheetReaderAddon.ReadAddons(book, info, repo, logger);
-
-            return invalid ? null : repo;
-        }
-
-        public void ReadEntities(BGRepo repo, bool ignoreNew)
-        {
-            BGExcelSheetReaderEntity.ReadEntities(book, info, repo, logger, ignoreNew, nameMapConfig, idResolver, relationsResolver, printWarnings);
-        }
+        public void ReadEntities(BGRepo repo, bool ignoreNew) 
+            => BGExcelSheetReaderEntity.ReadEntities(book, info, repo, logger, ignoreNew, nameMapConfig, idResolver, relationsResolver, printWarnings,customValuesManager,headerRowConfig, controller);
     }
 }

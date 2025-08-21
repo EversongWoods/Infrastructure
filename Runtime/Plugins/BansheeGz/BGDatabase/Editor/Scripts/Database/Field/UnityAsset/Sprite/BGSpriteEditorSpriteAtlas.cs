@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSpriteEditorSpriteAtlas.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -46,9 +46,10 @@ namespace Origine.BGDatabase.Editor
         {
             BGEditorUtility.HelpBox(
                 "It looks like your SpriteAtlas is empty." + Environment.NewLine +
-                " If you are sure it's not, please, do the following: " + Environment.NewLine +
+                " If you are sure it's not, please do the following: " + Environment.NewLine +
                 "1) Set 'Sprite packing->mode' to 'Always enabled' in Edit->Project Settings->Editor" + Environment.NewLine +
-                "2) Select you sprite atlas asset and press on 'Pack preview' in Inspector",
+                "2) Select you sprite atlas asset and press on 'Pack preview' in Inspector"+ Environment.NewLine +
+                "3) You may need to install Sprites package (via Package Manager)",
                 MessageType.Warning
             );
         }
@@ -207,7 +208,7 @@ namespace Origine.BGDatabase.Editor
         }
 
         //=============================================== CACHED
-        private static readonly SpritesCache cache = new SpritesCache();
+        private static readonly SpritesCache cache = new SpritesCache(double.MaxValue);
 
         public override BGSpriteWithAttributes Load(BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, BGFieldUnitySprite.SpriteLocation location)
         {
@@ -232,6 +233,13 @@ namespace Origine.BGDatabase.Editor
 
             var result = new BGSpriteWithAttributes(sprite, this, atlas, location);
             return result;
+        }
+
+        public static void ClearCache() => cache.Clear();
+
+        private class PostProcessor : AssetPostprocessor
+        {
+            private static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths) => ClearCache();
         }
     }
 }

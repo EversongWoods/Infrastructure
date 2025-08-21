@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSpriteEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,10 +15,14 @@ namespace Origine.BGDatabase.Editor
     {
         public virtual bool ManageButtonClick => false;
 
-        public abstract void OnDrag(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> field, BGEntity entity, BGAssetLoaderManagerA loaderManager, Object obj, string assetPath);
-        public abstract void OnFileChosen(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> field, BGEntity entity, BGAssetLoaderManagerA loaderManager, Object obj, string assetPath);
+        public abstract void OnDrag(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> field, BGEntity entity, BGAssetLoaderManagerA loaderManager,
+            Object obj, string assetPath);
 
-        public virtual void ChoseSpriteByParent(Object parent, Sprite current, BGEntityViewContext context, BGFieldUnityAssetA<Sprite> assetField, BGEntity entity, BGAssetLoaderManagerA loaderManager,
+        public abstract void OnFileChosen(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> field, BGEntity entity, BGAssetLoaderManagerA loaderManager,
+            Object obj, string assetPath);
+
+        public virtual void ChoseSpriteByParent(Object parent, Sprite current, BGEntityViewContext context, BGFieldUnityAssetA<Sprite> assetField,
+            BGEntity entity, BGAssetLoaderManagerA loaderManager,
             string locationAssetPath,
             Action<BGPopup> additionalGui)
         {
@@ -68,7 +72,8 @@ namespace Origine.BGDatabase.Editor
 
 
                 float previewRectSize;
-                if (fieldContext.Height > fieldContext.Width - BGEditorUtility.MinColumnWidth) previewRectSize = fieldContext.Width - BGEditorUtility.MinColumnWidth;
+                if (fieldContext.Height > fieldContext.Width - BGEditorUtility.MinColumnWidth)
+                    previewRectSize = fieldContext.Width - BGEditorUtility.MinColumnWidth;
                 else previewRectSize = fieldContext.Height;
 
                 //Button
@@ -80,16 +85,15 @@ namespace Origine.BGDatabase.Editor
                 var rect = GUILayoutUtility.GetRect(previewRectSize, previewRectSize, BGEditorUtility.GetOptions(previewRectSize, previewRectSize));
                 ShowValueWithAspectRatio(rect, value.sprite, true, (int)fieldContext.Height, true, false, GetFilterMode(value.sprite));
                 DragStart(rect, value);
-                BGAssetMouseClickDetector.Process(rect, entity, assetField, () =>
-                {
-                    SelectObjectInEditor(value, value.location.FullPath, loaderManager, assetField.AssetLoader);
-                });
+                BGAssetMouseClickDetector.Process(rect, entity, assetField,
+                    () => { SelectObjectInEditor(value, value.location.FullPath, loaderManager, assetField.AssetLoader); });
             }
 
             return buttonPressed;
         }
 
-        protected virtual void SelectObjectInEditor(BGSpriteWithAttributes value, string path, BGAssetLoaderManagerA loaderManager, BGAssetLoaderA assetFieldAssetLoader)
+        protected virtual void SelectObjectInEditor(BGSpriteWithAttributes value, string path, BGAssetLoaderManagerA loaderManager,
+            BGAssetLoaderA assetFieldAssetLoader)
         {
             if (value == null || value.sprite == null || string.IsNullOrEmpty(path)) return;
             EditorGUIUtility.PingObject(value.sprite);
@@ -100,7 +104,8 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.DragStart(rect, value.sprite);
         }
 
-        public static void ShowValueWithAspectRatio(Rect rect, Sprite value, bool addPadding, int fullHeight, bool whiteBackground, bool border = false, FilterMode filterMode = FilterMode.Bilinear)
+        public static void ShowValueWithAspectRatio(Rect rect, Sprite value, bool addPadding, int fullHeight, bool whiteBackground, bool border = false,
+            FilterMode filterMode = FilterMode.Bilinear)
         {
             if (!BGEditorUtility.EventIsRepaint) return;
 
@@ -182,15 +187,10 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        private static Rect Normalize(Rect valueRect, int textureWidth, int textureHeight)
-        {
-            return new Rect(valueRect.x / textureWidth, valueRect.y / textureHeight, valueRect.width / textureWidth, valueRect.height / textureHeight);
-        }
+        private static Rect Normalize(Rect valueRect, int textureWidth, int textureHeight) => new Rect(valueRect.x / textureWidth, valueRect.y / textureHeight,
+            valueRect.width / textureWidth, valueRect.height / textureHeight);
 
-        protected virtual string GetSpriteName(Sprite sprite)
-        {
-            return sprite.name;
-        }
+        protected virtual string GetSpriteName(Sprite sprite) => sprite.name;
 
         public abstract BGSpriteWithAttributes Load(BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, BGFieldUnitySprite.SpriteLocation location);
 

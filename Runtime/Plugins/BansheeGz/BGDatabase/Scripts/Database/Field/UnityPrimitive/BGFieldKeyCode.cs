@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldKeyCode.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// KeyCode Field 
     /// </summary>
     [FieldDescriptor(Name = "keyCode", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerKeyCode")]
-    public partial class BGFieldKeyCode : BGFieldCachedEnumA<KeyCode>
+    public partial class BGFieldKeyCode : BGFieldCachedEnumA<KeyCode>, BGFieldKeyCodeContract
     {
         public const ushort CodeType = 63;
         

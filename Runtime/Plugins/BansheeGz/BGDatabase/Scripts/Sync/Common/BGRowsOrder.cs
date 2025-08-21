@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRowsOrder.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -76,7 +76,7 @@ namespace Origine.BGDatabase
         }
 
         /// <summary>
-        /// if provided rows information required reordering? 
+        /// if provided rows information requires reordering? 
         /// </summary>
         private static bool RequireReordering(List<EntityOrderInfo> sortedRows)
         {

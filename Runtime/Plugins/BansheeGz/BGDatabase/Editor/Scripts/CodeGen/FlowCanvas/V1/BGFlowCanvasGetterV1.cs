@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFlowCanvasGetterV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,7 +16,7 @@ namespace Origine.BGDatabase.Editor
 
         protected BGFlowCanvasGetterV1(BuildContext context, string postfix) : base(context, postfix)
         {
-            ForEachField(processor => processor.AddField());
+            ForEachField(processor => processor.AddField(context.AddonCodeGen));
 
             // ForEachField(processor => processor.AddOutput(builder));
 

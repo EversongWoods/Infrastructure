@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaPartitionModelNested.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -9,10 +9,10 @@ namespace Origine.BGDatabase
 {
     public class BGMetaPartitionModelNested : BGMetaPartitionModelA
     {
-        private readonly BGFieldRelationSingle[] chainToDelegate;
+        private readonly BGFieldRelationSingleContract[] chainToDelegate;
         private readonly BGMetaPartitionModelDefault modelDelegate;
 
-        public BGMetaPartitionModelNested(BGFieldRelationSingle[] chainToDelegate, BGMetaPartitionModelDefault modelDelegate)
+        public BGMetaPartitionModelNested(BGFieldRelationSingleContract[] chainToDelegate, BGMetaPartitionModelDefault modelDelegate)
             : base(chainToDelegate[0].Meta)
         {
             this.chainToDelegate = chainToDelegate;

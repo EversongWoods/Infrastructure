@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaRowDuplication.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -25,7 +25,7 @@ namespace Origine.BGDatabase
         protected readonly List<Tuple<BGEntity, BGEntity>> rows = new List<Tuple<BGEntity, BGEntity>>();
         protected readonly List<BGMetaRowDuplicationNested> nested = new List<BGMetaRowDuplicationNested>();
 
-        public BGMetaRowDuplication(BGMetaRow meta, string metaName, bool copyRows)
+        public BGMetaRowDuplication(BGMetaEntity meta, string metaName, bool copyRows)
         {
             if (meta.Repo.HasMeta(metaName)) throw new Exception("Meta with name " + metaName + " already exists");
             if (BGLocalizationUglyHacks.HasLocaleField(meta)) throw new Exception("This meta has localization field(s), which does not support meta duplication");
@@ -34,9 +34,9 @@ namespace Origine.BGDatabase
             this.copyRows = copyRows;
         }
 
-        internal BGMetaRowDuplication(BGMetaNested meta, bool copyRows)
+        internal BGMetaRowDuplication(BGMetaNestedContract meta, bool copyRows)
         {
-            this.meta = meta;
+            this.meta = (BGMetaEntity)meta;
             this.copyRows = copyRows;
         }
 
@@ -63,7 +63,7 @@ namespace Origine.BGDatabase
                     if (cloneField == null)
                     {
                         cloneField = cloneMeta.GetField(field.Name, false);
-                        if (cloneField == null) cloneField = field.Clone(cloneMeta, cloneMeta.Repo.NewFieldId(cloneMeta));
+                        if (cloneField == null) cloneField = field.Clone(cloneMeta, cloneMeta.NewFieldId);
                     }
 
                     fields.Add(Tuple.Create(field, cloneField));
@@ -79,21 +79,33 @@ namespace Origine.BGDatabase
                     var cloneKeyField = cloneMeta.GetField(GetToFieldId(field.Id));
                     keyFields.Add(cloneKeyField);
                 });
-                var clonedKey = new BGKey(key.Name, keyFields.ToArray()) { IsUnique = key.IsUnique };
+                var clonedKey = new BGKey(key.Name, keyFields.ToArray()) { IsUnique = key.IsUnique, Comment = key.Comment, ControllerType = key.ControllerType };
             });
-            
+
             //index
             meta.ForEachIndex(index =>
             {
                 var cloneKeyField = cloneMeta.GetField(GetToFieldId(index.Field.Id));
                 var clonedIndex = new BGIndex(index.Name, cloneKeyField);
             });
-            
+
             //nested
             foreach (var duplicationNested in nested)
             {
                 duplicationNested.CreateCloneMeta();
                 duplicationNested.CreateCloneFields();
+            }
+
+
+            //need to sort cloned fields (because of name field)
+            var cloneIndex = 0;
+            for (var i = 0; i < meta.CountFields; i++)
+            {
+                var field = meta.GetField(i);
+                var clonedField = cloneMeta.GetField(field.Name, false);
+                if (clonedField == null) continue;
+                if (clonedField.Index != cloneIndex) cloneMeta.SwapFields(clonedField.Index, cloneIndex);
+                cloneIndex++;
             }
         }
 
@@ -120,7 +132,8 @@ namespace Origine.BGDatabase
             foreach (var duplicationNested in nested) duplicationNested.CopyValues();
         }
 
-        protected virtual void CopyValue(Tuple<BGField, BGField> fieldTuple, Tuple<BGEntity, BGEntity> rowTuple) => fieldTuple.Item2.CopyValue(fieldTuple.Item1, rowTuple.Item1.Id, rowTuple.Item1.Index, rowTuple.Item2.Id);
+        protected virtual void CopyValue(Tuple<BGField, BGField> fieldTuple, Tuple<BGEntity, BGEntity> rowTuple) =>
+            fieldTuple.Item2.CopyValue(fieldTuple.Item1, rowTuple.Item1.Id, rowTuple.Item1.Index, rowTuple.Item2.Id);
 
         /// <summary>
         /// Clone the source table
@@ -182,7 +195,7 @@ namespace Origine.BGDatabase
 
         private BGFieldNested cloneField;
 
-        public BGMetaRowDuplicationNested(BGMetaRowDuplication parent, BGFieldNested fieldNested, bool copyRows) : base((BGMetaNested)fieldNested.RelatedMeta, copyRows)
+        public BGMetaRowDuplicationNested(BGMetaRowDuplication parent, BGFieldNested fieldNested, bool copyRows) : base((BGMetaNestedContract)fieldNested.RelatedMeta, copyRows)
         {
             this.parent = parent;
             this.fieldNested = fieldNested;
@@ -201,29 +214,30 @@ namespace Origine.BGDatabase
 
             //change fields names back to original
             cloneField.Name = fieldNested.Name;
-            cloneField.NestedMeta.OwnerRelation.Name = fieldNested.NestedMeta.OwnerRelation.Name;
+            cloneField.NestedMetaAsNested.OwnerRelation.Name = fieldNested.NestedMetaAsNested.OwnerRelation.Name;
 
             cloneMeta.System = fieldNested.Meta.System;
             cloneMeta.UniqueName = fieldNested.Meta.UniqueName;
             cloneMeta.Singleton = fieldNested.Meta.Singleton;
             cloneMeta.EmptyName = fieldNested.Meta.EmptyName;
             cloneMeta.Comment = fieldNested.Meta.Comment;
+            cloneMeta.ControllerType = fieldNested.Meta.ControllerType;
             cloneMeta.UserDefinedReadonly = fieldNested.Meta.UserDefinedReadonly;
         }
 
         protected override BGField GetCloneField(BGField field)
         {
-            if (fieldNested.NestedMeta.OwnerRelationId == field.Id) return cloneField.NestedMeta.OwnerRelation;
+            if (fieldNested.NestedMetaAsNested.OwnerRelationId == field.Id) return (BGField)cloneField.NestedMetaAsNested.OwnerRelation;
             return null;
         }
 
         protected override void CopyValue(Tuple<BGField, BGField> fieldTuple, Tuple<BGEntity, BGEntity> rowTuple)
         {
-            if (fieldTuple.Item1.Id == fieldNested.NestedMeta.OwnerRelationId)
+            if (fieldTuple.Item1.Id == fieldNested.NestedMetaAsNested.OwnerRelationId)
             {
                 //nested relation field
-                var fromRelation = (BGFieldRelationSingle)fieldTuple.Item1;
-                var toRelation = (BGFieldRelationSingle)fieldTuple.Item2;
+                var fromRelation = (BGFieldRelationSingleContract)fieldTuple.Item1;
+                var toRelation = (BGFieldRelationSingleContract)fieldTuple.Item2;
                 var fromRelatedEntityId = fromRelation.GetStoredValue(rowTuple.Item1.Index);
                 if (!fromRelatedEntityId.IsEmpty) toRelation.SetStoredValue(rowTuple.Item2.Index, parent.GetToRowId(fromRelatedEntityId));
             }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcSaver.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -32,7 +32,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public byte[] Save()
         {
-            if (graph.UnitsCount > byte.MaxValue) throw new Exception($"Can not serialize graph, cause the number of units={graph.UnitsCount} exceeds maximum {byte.MaxValue}");
+            if (graph.UnitsCount > byte.MaxValue) throw new Exception($"Can not serialize the graph because the number of units={graph.UnitsCount} exceeds maximum {byte.MaxValue}");
 
             writer.Clear();
 
@@ -57,7 +57,7 @@ namespace Origine.BGDatabase
         private void UnitToBytes(BGCalcSaveContext context, BGCalcSaveContext.CalcUnityWrapper unitWrapper)
         {
             if (unitWrapper.unit.PortsCount > byte.MaxValue)
-                throw new Exception($"Can not serialize graph, cause the number of ports={unitWrapper.unit.PortsCount} " +
+                throw new Exception($"Can not serialize the graph because the number of ports={unitWrapper.unit.PortsCount} " +
                                     $"for unit {unitWrapper.unit.Title} exceeds maximum {byte.MaxValue}");
 
             var unit = unitWrapper.unit;
@@ -92,7 +92,7 @@ namespace Origine.BGDatabase
         private void ToBytes(BGCalcPortI port, BGCalcSaveContext context)
         {
             AddStringByteLength(port.Id);
-            //we ABSOLUTELY need port type- cause port type can be changed in the code
+            //we ABSOLUTELY need port type because port type can be changed in the code
             writer.AddByte((byte)port.PortType);
 
             switch (port.PortType)
@@ -103,7 +103,7 @@ namespace Origine.BGDatabase
                 }
                 case BGCalcPortTypeEnum.ControlOut:
                 {
-                    //port is 100% connected, cause it can not have variables
+                    //port is 100% connected because it can not have variables
                     AddReference(((BGCalcControlOutputI)port).ConnectedPort, context);
                     break;
                 }

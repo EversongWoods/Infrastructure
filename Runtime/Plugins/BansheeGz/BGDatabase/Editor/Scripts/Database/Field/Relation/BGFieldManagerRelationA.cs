@@ -1,31 +1,21 @@
 /*
 <copyright file="BGFieldManagerRelationA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
-    public abstract partial class BGFieldManagerRelationA : BGFieldManagerA, BGFieldManagerA.PopupEditorI
+    public abstract partial class BGFieldManagerRelationA : BGFieldManagerA, BGFieldManagerA.PopupEditorI, BGFieldManagerWithButtonI
     {
-        private static List<BGMetaEntity> SortedMetas
-        {
-            get
-            {
-                var result = new List<BGMetaEntity>();
-//                BGRepo.I.ForEachMeta(m => result.Add(m), m => m.Id != meta.Id);
-                BGRepo.I.ForEachMeta(m => result.Add(m));
+        public BGButtonTextProviderI ButtonTextProvider { protected get; set; }
+        public override bool CanReceiveKeyboardFocus => false;
 
-                result = result.OrderBy(meta => meta.Name).ToList();
-
-                return result;
-            }
-        }
 
         public event Action<object, BGField, BGEntity> OnOpen;
 
@@ -44,36 +34,53 @@ namespace Origine.BGDatabase.Editor
                 var settingsField = meta.GetField(fieldNameId, false);
                 if (settingsField is BGField<string> f) nameField = f;
             }
+
             return nameField ?? meta.NameField;
+        }
+
+        public override Action<BGField> GetEditSettings()
+        {
+            return field =>
+            {
+                var typed = (BGAbstractRelationI)field;
+                BGPopup.Popup("Edit settings", 400, 80, popup =>
+                {
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        typed.IsReversedListOrderIgnored = GUILayout.Toggle(typed.IsReversedListOrderIgnored, 
+                            new GUIContent("The order of entities in reverse list is not defined", 
+                                "Enable this toggle if the order of entities is not important when traversing relationships in reverse. " +
+                                "This option is faster and uses less memory, but note that the order of entities will be undefined, they may appear in any arrangement."),
+                            BGStyle.Editor_toggle);
+                    });
+                });
+            };
         }
         
         protected class AddHandlerRelation : AddHandler
         {
-            private int relatedIndex;
             protected readonly BGFieldManagerRelationA manager;
+            protected BGMetaEntity related;
+            protected bool reverseListOrderIgnored;
 
-            public AddHandlerRelation(BGFieldManagerRelationA manager)
-            {
-                this.manager = manager;
-            }
+            public AddHandlerRelation(BGFieldManagerRelationA manager) => this.manager = manager;
 
             public override void OnGui(BGMetaEntity meta, Type fieldType)
             {
-                relatedIndex = EditorGUILayout.Popup("Related", relatedIndex, SortedMetas.ConvertAll(m => m.Name).ToArray(), BGStyle.Editor_MiniPopup);
+                BGObjectWithNameList<BGMetaEntity>.ShowSelectButton("Related meta *", "Metas", 
+                    () => BGRepo.I.FindMetas().OrderBy(m => m.Name).ToList(), related, m => related = m);
+                reverseListOrderIgnored = GUILayout.Toggle(reverseListOrderIgnored,
+                    new GUIContent("The order of entities in reverse list is not defined", 
+                        "Enable this toggle if the order of entities is not important when traversing relationships in reverse. " +
+                        "This option is faster and uses less memory, but note that the order of entities will be undefined, they may appear in any arrangement."),
+                     BGStyle.Editor_toggle);
             }
 
             public override void AddField(BGMetaEntity meta, string name, Type fieldType)
             {
-                var related = GetRelated();
-                manager.NewField(meta, name, related);
-            }
-
-            protected BGMetaEntity GetRelated()
-            {
-                var allTypes = SortedMetas;
-                if (allTypes.Count == 0) throw new BGException("Related meta is a required field!");
-                var related = allTypes[relatedIndex];
-                return related;
+                if (related == null || related.IsDeleted) throw new BGException("Related meta is a required parameter!");
+                var field = (BGAbstractRelationI)manager.NewField(meta, name, related);
+                field.IsReversedListOrderIgnored = reverseListOrderIgnored;
             }
         }
     }

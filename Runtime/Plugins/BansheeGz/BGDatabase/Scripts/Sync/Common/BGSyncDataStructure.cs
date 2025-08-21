@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncDataStructure.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -43,6 +43,136 @@ namespace Origine.BGDatabase
         public readonly List<BGSyncMetaData> metas = new List<BGSyncMetaData>();
 
         /// <summary>
+        /// number of errors
+        /// </summary>
+        public int ErrorsCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var meta in metas)
+                {
+                    if (meta.disabled) continue;
+                    if (meta.Error != null) count++;
+                    foreach (var field in meta.fields)
+                        if (field.Error != null)
+                            count++;
+                }
+
+                return count;
+            }
+        }
+
+        private BGSyncNameMapConfig namesConfig;
+
+        /// <summary>
+        /// Names mapping configuration
+        /// </summary>
+        public BGSyncNameMapConfig NameConfig
+        {
+            get
+            {
+                var result = namesConfig;
+                foreach (var metaData in metas)
+                {
+                    if (metaData.disabled) continue;
+                    if (!string.Equals(metaData.metaName, metaData.sheetName))
+                    {
+                        var metaMap = EnsureMetaMap(ref result, metaData.metaName);
+                        if (metaMap == null) continue;
+                        metaMap.Name = metaData.sheetName;
+                    }
+
+                    foreach (var fieldData in metaData.fields)
+                    {
+                        if (fieldData.disabled) continue;
+                        if (!string.Equals(fieldData.fieldName, fieldData.headerName))
+                        {
+                            var metaMap = EnsureMetaMap(ref result, metaData.metaName);
+                            if (metaMap == null) continue;
+                            var field = BGRepo.I.GetMeta(metaData.metaName).GetField(fieldData.fieldName, false);
+                            if (field == null) continue;
+                            metaMap.EnsureFieldMap(field.Id.ToString()).Name = fieldData.headerName;
+                        }
+                    }
+                }
+
+                return result;
+            }
+        }
+
+        public void SetNamesConfig(BGSyncNameMapConfig namesConfig, BGRepo repo)
+        {
+            this.namesConfig = namesConfig;
+            if (this.namesConfig == null) return;
+
+            foreach (var metaData in metas)
+            {
+                var metaInfo = this.namesConfig.GetMetaMapByName(metaData.sheetName);
+                if (metaInfo == null)
+                {
+                    if (metaData.metaName != null)
+                    {
+                        var m = repo.GetMeta(metaData.metaName);
+                        if (m != null) metaInfo = this.namesConfig.GetMetaMap(m.Id.ToString());
+                    }
+                }
+                if (metaInfo == null) continue;
+                if (!BGId.TryParse(metaInfo.Id, out var metaId)) continue;
+                var meta = repo.GetMeta(metaId);
+                if (meta == null) continue;
+                metaData.metaName = meta.Name;
+                var fieldsNamesConfig = metaInfo.Fields;
+                if (BGUtil.IsEmpty(fieldsNamesConfig)) continue;
+                foreach (var fieldMap in fieldsNamesConfig)
+                {
+                    if (!fieldMap.HasMapping) continue;
+                    if (!BGId.TryParse(fieldMap.Id, out var fieldId)) continue;
+                    var field = meta.GetField(fieldId, false);
+                    if (field == null) continue;
+                    var fieldData = metaData.GetFieldByHeaderName(fieldMap.Name);
+                    if (fieldData != null) fieldData.fieldName = field.Name;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Get merge settings for provided repo
+        /// </summary>
+        public BGMergeSettingsEntity GetSetting(BGRepo repo)
+        {
+            var settings = new BGMergeSettingsEntity();
+            foreach (var metaData in metas)
+            {
+                if (metaData.disabled) continue;
+                var meta = repo.GetMeta(metaData.metaName);
+                if (meta == null) continue;
+                var metaSetting = settings.Ensure(meta.Id);
+                metaSetting.AddMissing = true;
+                metaSetting.UpdateMatching = true;
+                metaSetting.UseIncludedFields = true;
+                foreach (var fieldData in metaData.fields)
+                {
+                    if (fieldData.disabled) continue;
+                    var field = meta.GetField(fieldData.fieldName, false);
+                    if (field == null) continue;
+                    metaSetting.AddField(field.Id);
+                }
+            }
+
+            return settings;
+        }
+
+        //ensures the table config is added
+        private static BGSyncNameMapConfig.MetaMap EnsureMetaMap(ref BGSyncNameMapConfig result, string metaName)
+        {
+            var meta = BGRepo.I.GetMeta(metaName);
+            if (meta == null) return null;
+            if (result == null) result = new BGSyncNameMapConfig();
+            return result.EnsureMetaMap(meta.Id.ToString());
+        }
+
+        /// <summary>
         /// Data container for individual table
         /// </summary>
         public class BGSyncMetaData
@@ -72,6 +202,28 @@ namespace Origine.BGDatabase
                     {
                         if (meta == this) continue;
                         if (string.Equals(meta.metaName, metaName)) return "Duplicate name: " + metaName + ". Name must be unique";
+                    }
+
+                    return null;
+                }
+            }
+
+            /// <summary>
+            /// Error message if any
+            /// </summary>
+            public string ErrorIncludingFields
+            {
+                get
+                {
+                    var error = Error;
+                    if (error != null) return error;
+                    foreach (var field in fields)
+                    {
+                        if (!string.IsNullOrEmpty(field.Error))
+                        {
+                            var fieldName = string.Equals(field.headerName, field.fieldName) ? field.headerName : field.headerName + " (" + field.fieldName + ")";
+                            return $"[{fieldName}]: {field.Error}";
+                        }
                     }
 
                     return null;
@@ -112,6 +264,18 @@ namespace Origine.BGDatabase
                 this.disabled = disabled;
                 disabledConfig?.SetDisabled(sheetName, disabled);
             }
+
+            public BGSyncFieldData GetFieldByHeaderName(string headerName)
+            {
+                foreach (var field in fields)
+                {
+                    if (field.headerName == headerName) return field;
+                }
+
+                return null;
+            }
+
+            public override string ToString() => metaName==sheetName ? sheetName : $"{sheetName} ({metaName})";
         }
 
         /// <summary>
@@ -130,7 +294,7 @@ namespace Origine.BGDatabase
 
             public BGSyncMetaData Meta => meta;
             private BGSyncDisabledConfig disabledConfig;
-            
+
             public Action addHandlerTest;
             public object addHandler;
 
@@ -164,7 +328,7 @@ namespace Origine.BGDatabase
                             return "Error: " + e.Message;
                         }
                     }
-                    
+
                     return null;
                 }
             }
@@ -197,99 +361,9 @@ namespace Origine.BGDatabase
                 this.disabled = disabled;
                 disabledConfig?.SetDisabled(meta.sheetName, fieldName, disabled);
             }
-        }
+            
+            public override string ToString() => headerName==fieldName ? headerName : $"{headerName} ({fieldName})";
 
-        /// <summary>
-        /// number of errors
-        /// </summary>
-        public int ErrorsCount
-        {
-            get
-            {
-                var count = 0;
-                foreach (var meta in metas)
-                {
-                    if (meta.disabled) continue;
-                    if (meta.Error != null) count++;
-                    foreach (var field in meta.fields)
-                        if (field.Error != null)
-                            count++;
-                }
-
-                return count;
-            }
-        }
-
-        /// <summary>
-        /// Names mapping configuration
-        /// </summary>
-        public BGSyncNameMapConfig NameConfig
-        {
-            get
-            {
-                BGSyncNameMapConfig result = null;
-                foreach (var metaData in metas)
-                {
-                    if (metaData.disabled) continue;
-                    if (!string.Equals(metaData.metaName, metaData.sheetName))
-                    {
-                        var metaMap = EnsureMetaMap(ref result, metaData.metaName);
-                        if (metaMap == null) continue;
-                        metaMap.Name = metaData.sheetName;
-                    }
-
-                    foreach (var fieldData in metaData.fields)
-                    {
-                        if (fieldData.disabled) continue;
-                        if (!string.Equals(fieldData.fieldName, fieldData.headerName))
-                        {
-                            var metaMap = EnsureMetaMap(ref result, metaData.metaName);
-                            if (metaMap == null) continue;
-                            var field = BGRepo.I.GetMeta(metaData.metaName).GetField(fieldData.fieldName, false);
-                            if (field == null) continue;
-                            metaMap.EnsureFieldMap(field.Id.ToString()).Name = fieldData.headerName;
-                        }
-                    }
-                }
-
-                return result;
-            }
-        }
-
-        /// <summary>
-        /// Get merge settings for provided repo
-        /// </summary>
-        public BGMergeSettingsEntity GetSetting(BGRepo repo)
-        {
-            var settings = new BGMergeSettingsEntity();
-            foreach (var metaData in metas)
-            {
-                if (metaData.disabled) continue;
-                var meta = repo.GetMeta(metaData.metaName);
-                if (meta == null) continue;
-                var metaSetting = settings.Ensure(meta.Id);
-                metaSetting.AddMissing = true;
-                metaSetting.UpdateMatching = true;
-                metaSetting.UseIncludedFields = true;
-                foreach (var fieldData in metaData.fields)
-                {
-                    if (fieldData.disabled) continue;
-                    var field = meta.GetField(fieldData.fieldName, false);
-                    if (field == null) continue;
-                    metaSetting.AddField(field.Id);
-                }
-            }
-
-            return settings;
-        }
-
-        //ensures the table config is added
-        private static BGSyncNameMapConfig.MetaMap EnsureMetaMap(ref BGSyncNameMapConfig result, string metaName)
-        {
-            var meta = BGRepo.I.GetMeta(metaName);
-            if (meta == null) return null;
-            if (result == null) result = new BGSyncNameMapConfig();
-            return result.EnsureMetaMap(meta.Id.ToString());
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRowRef.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,14 +12,18 @@ namespace Origine.BGDatabase
     /// <summary>
     /// Row reference (used by multi-threaded addon)
     /// </summary>
-    public class BGRowRef
+    public struct BGRowRef : IEquatable<BGRowRef>
     {
+        public static BGRowRef Empty = new BGRowRef(BGId.Empty, BGId.Empty);
+
         private readonly BGId metaId;
         private readonly BGId entityId;
 
         public BGId MetaId => metaId;
 
         public BGId EntityId => entityId;
+
+        public bool IsEmpty => metaId.IsEmpty && entityId.IsEmpty;
 
         public BGRowRef(BGId metaId, BGId entityId)
         {
@@ -46,11 +50,13 @@ namespace Origine.BGDatabase
             entityId = new BGId(segment.Array, segment.Offset + 16);
         }
 
-        public BGEntity GetEntity(BGRepo repo)
+        public BGRowRef(byte[] array, int offset)
         {
-            var meta = repo.GetMeta(metaId);
-            return meta?.GetEntity(entityId);
+            metaId = new BGId(array, offset);
+            entityId = new BGId(array, offset + 16);
         }
+
+        public BGEntity GetEntity(BGRepo repo) => repo.GetMeta(metaId)?.GetEntity(entityId);
 
         //================================= serialization
         [Serializable]
@@ -86,33 +92,22 @@ namespace Origine.BGDatabase
         }
 
         //================================= Equality members
-        protected bool Equals(BGRowRef other)
-        {
-            return metaId.Equals(other.metaId) && entityId.Equals(other.entityId);
-        }
+        public bool Equals(BGRowRef other) => metaId.Equals(other.metaId) && entityId.Equals(other.entityId);
 
-        public override bool Equals(object obj)
-        {
-            if (ReferenceEquals(null, obj)) return false;
-            if (ReferenceEquals(this, obj)) return true;
-            if (obj.GetType() != GetType()) return false;
-            return Equals((BGRowRef)obj);
-        }
+        public override bool Equals(object obj) => obj is BGRowRef other && Equals(other);
 
         public override int GetHashCode()
         {
-            unchecked { return (metaId.GetHashCode() * 397) ^ entityId.GetHashCode(); }
+            unchecked
+            {
+                return (metaId.GetHashCode() * 397) ^ entityId.GetHashCode();
+            }
         }
 
-        public static bool operator ==(BGRowRef left, BGRowRef right)
-        {
-            return Equals(left, right);
-        }
+        public static bool operator ==(BGRowRef left, BGRowRef right) => left.Equals(right);
 
-        public static bool operator !=(BGRowRef left, BGRowRef right)
-        {
-            return !Equals(left, right);
-        }
+        public static bool operator !=(BGRowRef left, BGRowRef right) => !left.Equals(right);
+
 
         //================================= Misc
         public bool IsMatch(BGEntity entity)
@@ -121,9 +116,6 @@ namespace Origine.BGDatabase
             return entity.MetaId == metaId && entity.Id == entityId;
         }
 
-        public override string ToString()
-        {
-            return metaId.ToString() + '.' + entityId;
-        }
+        public override string ToString() => metaId.ToString() + '.' + entityId;
     }
 }

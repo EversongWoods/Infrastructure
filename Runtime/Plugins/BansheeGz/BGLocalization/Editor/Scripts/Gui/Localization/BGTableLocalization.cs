@@ -1,6 +1,6 @@
 /*
 <copyright file="BGTableLocalization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,51 +16,53 @@ namespace Origine.BGDatabase.Editor
 
         // private readonly BGScrollView scrollView = new BGScrollView();
 
+
         public BGTableLocalization(BGMetaLocalizationA meta, BGEntityViewContext context) : base(meta, context)
         {
             if (meta.IsManagingItsOwnEntities)
             {
                 //no add no delete
-                OnAdd = null;
+                // OnAdd = null;
                 BatchNotAllowed = true;
             }
-            else OnAdd = () => NewEntity().Name = BGEditorUtility.GenerateEntityName(meta);
+            // else OnAdd = () => NewEntity().Name = BGEditorUtility.GenerateEntityName(meta);
 
             translation = new BGTranslationUi(meta);
-
-            UseScrollView = false;
 
             Reset();
         }
 
-        protected override BGEntity NewEntity() => Meta.NewEntity();
+        public override void AddEntity() => NewEntity().Name = BGEditorUtility.GenerateEntityName(Meta);
 
-        protected override void AddColumns()
+        public override BGEntity NewEntity() => Meta.NewEntity();
+
+        public override void AddColumns()
         {
             base.AddColumns();
 
             if (Meta.IsManagingItsOwnEntities)
                 //no delete (remove delete column)
-                for (var i = 0; i < ColumnCount; i++)
+                for (var i = 0; i < Renderer.ColumnCount; i++)
                 {
-                    var column = GetColumn(i);
+                    var column = Renderer.GetColumn(i).column;
                     if (!column.IsServiceColumn || !string.Equals(column.Name, "D")) continue;
 
-                    Delete(i);
+                    Renderer.Delete(i);
+                    //this removes pinned columns
+                    // renderer.AddingColumnsFinished();
                     break;
                 }
         }
 
-        protected override void OnHeaderDraw()
-        {
-            translation.Gui();
-        }
+        public override void OnHeaderDraw() => translation.Gui();
 
-        protected override BGColumnEntityIdWithMenu.MenuOption[] GetIdMenuOptions()
+        public override BGColumnEntityIdWithMenu.MenuOption[] GetIdMenuOptions()
         {
+            return null;
+            /*
             return new[]
             {
-                new BGColumnEntityIdWithMenu.MenuOption(new GUIContent("Add LocalizationGo and assign id"), id =>
+                new BGColumnEntityIdWithMenu.MenuOption(new GUIContent("[Deprecated] Add LocalizationGo and assign id"), id =>
                 {
                     WithSelectedGameObject(false, (go, entityGo) =>
                     {
@@ -72,14 +74,15 @@ namespace Origine.BGDatabase.Editor
                     });
                 })
             };
+        */
         }
 
-        protected override Column GetColumn(BGField field, BGFieldManagerA editor)
+        public override BGTableView<BGEntity>.Column ColumnProvider(BGField field, BGFieldManagerA editor)
         {
-            if (!(field is BGFieldLocaleI)) return base.GetColumn(field, editor);
+            if (!(field is BGFieldLocaleI)) return null;
 
             //ignore system fields being not editable
-            return new ColumnWithTranslation(field, translation, editor, Context);
+            return new ColumnWithTranslation(field, translation, editor, Context, ShortCutsController, rowHighLighter, KeyboardNavigationProvider);
         }
 
         /*
@@ -96,7 +99,7 @@ namespace Origine.BGDatabase.Editor
         }
         */
 
-        private class ColumnWithTranslation : Column, BGFieldColumnI
+        private class ColumnWithTranslation : BGTableView<BGEntity>.Column, BGFieldColumnI
         {
             private readonly BGField field;
             private static GUIContent translateOutContent;
@@ -104,12 +107,13 @@ namespace Origine.BGDatabase.Editor
 
             public BGField Field => field;
 
-            public ColumnWithTranslation(BGField field, BGTranslationUi translation, BGFieldManagerA editor, BGEntityViewContext Context) : base(field.Name)
+            public ColumnWithTranslation(BGField field, BGTranslationUi translation, BGFieldManagerA editor, BGEntityViewContext Context,
+                BGTableShortCutsController shortCutsController, BGTableEntityRowHighlighter rowHighlighter, BGKeyboardNavigationHolder keyboardNavigationHolder) : base(field.Name)
             {
                 this.field = field;
 
                 Tooltip = () => "Field[" + field.ValueType.Name + "] " + (string.IsNullOrEmpty(field.Comment) ? "" : ": " + field.Comment);
-                Gui = (o, context) =>
+                Gui = (entity, context) =>
                 {
                     var editorShown = false;
                     var source = translation.SourceLocale;
@@ -119,12 +123,12 @@ namespace Origine.BGDatabase.Editor
                     if (showTranslation)
                     {
                         var isSource = string.Equals(source.Name, field.Name);
-                        var isDestination = !isSource && destination.Any(entity => string.Equals(entity.Name, field.Name));
+                        var isDestination = !isSource && destination.Any(e => string.Equals(e.Name, field.Name));
 
                         if (isSource || isDestination)
                         {
                             var fieldOptions = new BGFieldViewContext(context.Width - 19, context.Height, 0, 1);
-                            editor.Edit(Context, field, o, fieldOptions);
+                            editor.Edit(Context, field, entity, fieldOptions);
                             editorShown = true;
 
                             BGEditorUtility.Assign(ref translateInContent, () => new GUIContent("", "Translate to this locale using source locale"));
@@ -133,11 +137,16 @@ namespace Origine.BGDatabase.Editor
                             var style = isSource ? BGStyleLocalization.TranslationOut : BGStyleLocalization.TranslationIn;
                             var content = isSource ? translateOutContent : translateInContent;
 
-                            if (GUILayout.Button(content, style, BGEditorUtility.GetOptions(19, 19))) translation.Translate(o.Id, isSource ? null : field.Name);
+                            if (GUILayout.Button(content, style, BGEditorUtility.GetOptions(19, 19))) translation.Translate(entity.Id, isSource ? null : field.Name);
                         }
                     }
+                    keyboardNavigationHolder.KeyboardNavigation?.Before(field, editor, entity);
 
-                    if (!editorShown) editor.Edit(Context, field, o, context);
+                    if (!editorShown) editor.Edit(Context, field, entity, context);
+                    
+                    keyboardNavigationHolder.KeyboardNavigation?.After(field, editor, entity);
+                    rowHighlighter?.FieldPostProcess(entity, context, this);
+                    shortCutsController?.Process(context, field, entity);
                 };
             }
         }

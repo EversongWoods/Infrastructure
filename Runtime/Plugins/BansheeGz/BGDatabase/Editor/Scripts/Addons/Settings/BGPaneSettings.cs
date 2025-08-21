@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneSettings.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -22,8 +22,32 @@ namespace Origine.BGDatabase.Editor
 
         protected override string HelpUrl => "www.Origine.com/BGDatabase/Addons/Settings/";
 
+        private BGButtonGroup formatGroup;
         protected override void GuiEnabled(BGAddonSettings addon)
         {
+            // addon.Format = (BGAddonSettings.FormatEnum) EditorGUILayout.EnumPopup("DB asset format", addon.Format, BGStyle.Editor_MiniPopup);
+            if (formatGroup == null)
+            {
+                formatGroup = new BGButtonGroup(
+                    new[]{new GUIContent("Binary"), new GUIContent("JSON")}, 
+                    new[]{70,70}, () => addon.Format = (BGAddonSettings.FormatEnum) formatGroup.Current);
+            }
+            BGEditorUtility.Horizontal(() =>
+            {
+                BGEditorUtility.Label(new GUIContent("DB asset format", "Format for db files.\nWARNING! JSON format takes MUCH MORE space and memory!"));
+                formatGroup.Gui((int)addon.Format);
+                GUILayout.FlexibleSpace();
+            });
+            
+            if (addon.Format == BGAddonSettings.FormatEnum.Json)
+            {
+                GUILayout.Label("Do not use JSON format in builds! Json serialization is MUCH slower and consumes MUCH MORE memory", BGStyle.Attention);
+            }
+
+            BGEditorUtility.Toggle(new GUIContent("Use custom formatters for JSON format", "If toggled on, custom formatters will be used for value building and parsing during JSON serialization." +
+                                                                           " Make sure your custom formatters provide round-trip conversion to avoid data loss"), 
+                addon.UseCustomFormatters, b => addon.UseCustomFormatters = b);
+
             if (encryptors.Count == 0)
             {
                 encryptors.Add(None);
@@ -36,14 +60,15 @@ namespace Origine.BGDatabase.Editor
                     }
             }
 
-            BGEditorUtility.Toggle("Multi-Threaded loading", addon.MultiThreadedLoading, b => addon.MultiThreadedLoading = b);
-            BGEditorUtility.HelpBox("'Multi-Threaded loading' can boost loading time in case your database is big enough", MessageType.Info);
+            BGEditorUtility.Toggle(new GUIContent("Multi-Threaded loading","'Multi-Threaded loading' can boost loading time in case your database is big enough" ), addon.MultiThreadedLoading, b => addon.MultiThreadedLoading = b);
+            // BGEditorUtility.HelpBox("'Multi-Threaded loading' can boost loading time in case your database is big enough", MessageType.Info);
 
-            BGEditorUtility.Toggle("Zipped content", addon.ZippedContent, b => addon.ZippedContent = b);
-            BGEditorUtility.HelpBox("'Zipped content' means, that database is compressed before saving, and uncompressed before loading. " +
-                                    "This can reduce the size of the database, however loading/saving will be a little bit slower", MessageType.Info);
+            BGEditorUtility.Toggle(new GUIContent("Zipped content", "'Zipped content' means, that database is compressed before saving, and uncompressed before loading. " +
+                                                                    "This can reduce the size of the database, however loading/saving will be a little bit slower"), addon.ZippedContent, b => addon.ZippedContent = b);
+            // BGEditorUtility.HelpBox("'Zipped content' means, that database is compressed before saving, and uncompressed before loading. " +
+                                    // "This can reduce the size of the database, however loading/saving will be a little bit slower", MessageType.Info);
 
-            BGEditorUtility.HelpBox("Please, before changing encryption parameters below 1) backup your database 2) make sure encryptor works correctly!", MessageType.Warning);
+            BGEditorUtility.HelpBox("Please before changing encryption parameters below 1) backup your database 2) make sure encryptor works correctly!", MessageType.Warning);
             var newIndex = selectedIndex;
             BGEditorUtility.Horizontal(() =>
             {
@@ -51,7 +76,7 @@ namespace Origine.BGDatabase.Editor
                     selectedIndex, encryptors.ConvertAll(input => new GUIContent(input)).ToArray(), BGStyle.Editor_MiniPopup);
                 if (BGEditorUtility.Button("Check encryptor", 140))
                 {
-                    BGEditorUtility.ExitIf(selectedIndex == 0, "Please, select an encryptor first");
+                    BGEditorUtility.ExitIf(selectedIndex == 0, "Please select an encryptor first");
                     Check(encryptors[selectedIndex]);
                 }
             });
@@ -112,6 +137,12 @@ namespace Origine.BGDatabase.Editor
                 if (e is ExitGUIException) throw;
                 BGEditorUtility.Exit("Check failed! $", e.Message);
             }
+        }
+
+        protected override bool Disable()
+        {
+            formatGroup = null;
+            return true;
         }
     }
 }

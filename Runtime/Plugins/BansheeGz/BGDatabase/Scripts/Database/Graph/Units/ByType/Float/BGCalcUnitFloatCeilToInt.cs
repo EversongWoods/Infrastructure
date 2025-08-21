@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitFloatCeilToInt.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 

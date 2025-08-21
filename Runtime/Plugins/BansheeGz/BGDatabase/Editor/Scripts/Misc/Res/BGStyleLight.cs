@@ -1,6 +1,6 @@
 /*
 <copyright file="BGStyleLight.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -822,7 +822,8 @@ namespace Origine.BGDatabase.Editor
             {
                 return Get(ref cell, () => new GUIStyle
                 {
-                    padding = new RectOffset(4, 4, 4, 4),
+                    padding = new RectOffset(4, 4, 4, 0),
+                    // padding = new RectOffset(4, 4, 4, 4),
                     border = new RectOffset(8, 8, 8, 8),
                     clipping = TextClipping.Clip,
                     richText = false,
@@ -848,7 +849,8 @@ namespace Origine.BGDatabase.Editor
             {
                 return Get(ref cellLB, () => new GUIStyle
                 {
-                    padding = new RectOffset(4, 4, 4, 4),
+                    padding = new RectOffset(4, 4, 4, 0),
+                    // padding = new RectOffset(4, 4, 4, 4),
                     border = new RectOffset(8, 8, 8, 8),
                     clipping = TextClipping.Clip,
                     richText = false,
@@ -874,7 +876,8 @@ namespace Origine.BGDatabase.Editor
             {
                 return Get(ref cell2, () => new GUIStyle
                 {
-                    padding = new RectOffset(4, 4, 4, 4),
+                    padding = new RectOffset(4, 4, 4, 0),
+                    // padding = new RectOffset(4, 4, 4, 4),
                     border = new RectOffset(8, 8, 8, 8),
                     clipping = TextClipping.Clip,
                     richText = false,
@@ -900,7 +903,8 @@ namespace Origine.BGDatabase.Editor
             {
                 return Get(ref cell2LB, () => new GUIStyle
                 {
-                    padding = new RectOffset(4, 4, 4, 4),
+                    padding = new RectOffset(4, 4, 4, 0),
+                    // padding = new RectOffset(4, 4, 4, 4),
                     border = new RectOffset(8, 8, 8, 8),
                     clipping = TextClipping.Clip,
                     richText = false,
@@ -926,7 +930,8 @@ namespace Origine.BGDatabase.Editor
             {
                 return Get(ref cellSelected, () => new GUIStyle
                 {
-                    padding = new RectOffset(4, 4, 4, 4),
+                    padding = new RectOffset(4, 4, 4, 0),
+                    // padding = new RectOffset(4, 4, 4, 4),
                     border = new RectOffset(8, 8, 8, 8),
                     // border = new RectOffset(2, 2, 17, 4),
                     clipping = TextClipping.Clip,
@@ -1152,7 +1157,7 @@ namespace Origine.BGDatabase.Editor
                     padding = new RectOffset(14, 20, 2, 2),
                     border = new RectOffset(8, 8, 8, 8),
                     // fixedWidth = 200,
-                    fixedHeight = 18,
+                    fixedHeight = BGEditorUtility.TableHeaderHeight,
                     fontStyle = FontStyle.Bold,
                     richText = false,
                     normal =
@@ -1207,8 +1212,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonAdd, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1230,8 +1235,8 @@ namespace Origine.BGDatabase.Editor
                 {
                     // border = new RectOffset(4, 4, 4, 4),
                     border = new RectOffset(2, 2, 16, 4),
-                    // fixedWidth = 21,
-                    // fixedHeight = 21,
+                    // fixedWidth = BGEditorUtility.ToolbarHeight,
+                    // fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1246,6 +1251,7 @@ namespace Origine.BGDatabase.Editor
         }
 
         private static GUIStyle buttonDeleteNB;
+
         public static GUIStyle ButtonDeleteNB
         {
             get
@@ -1341,8 +1347,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref settings, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1466,7 +1472,7 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref attention, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    padding = new RectOffset(4, 4, 4, 4),
+                    padding = new RectOffset(1, 1, 1, 1),
                     alignment = TextAnchor.MiddleCenter,
                     richText = false,
                     normal =
@@ -1555,8 +1561,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref notValidOnly, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1573,8 +1579,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref notValidOnlyon, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1591,8 +1597,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref filter, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1609,8 +1615,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref filterOn, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1627,8 +1633,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref settingsRed, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1649,8 +1655,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref down, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1711,8 +1717,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref tools, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1795,8 +1801,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonMoveUp, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1819,8 +1825,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonMoveDown, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1843,8 +1849,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonDeselect, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1867,8 +1873,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonCopy, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1915,8 +1921,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonClearFilter, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1939,8 +1945,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonClearFilterActive, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -1963,8 +1969,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref cellMergeEqual, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     clipping = TextClipping.Clip,
                     richText = false,
                     normal =
@@ -1985,8 +1991,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonMergeApply, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2009,8 +2015,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref pin, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2029,8 +2035,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref pinPressed, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2070,8 +2076,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonRevert, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2145,8 +2151,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref batchWrite, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2303,8 +2309,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref copyEnabled, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2321,8 +2327,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref copyDisabled, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2454,8 +2460,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionOn, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2478,8 +2484,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionOff, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2502,8 +2508,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionAddOn, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2526,8 +2532,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionAddOff, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2550,8 +2556,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionRemoveOn, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2574,8 +2580,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionRemoveOff, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2598,8 +2604,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionClearOn, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2622,8 +2628,8 @@ namespace Origine.BGDatabase.Editor
                 return Get(ref buttonProtectionClearOff, () => new GUIStyle
                 {
                     border = new RectOffset(4, 4, 4, 4),
-                    fixedWidth = BGEditorUtility.MinRowHeight,
-                    fixedHeight = BGEditorUtility.MinRowHeight,
+                    fixedWidth = BGEditorUtility.ToolbarHeight,
+                    fixedHeight = BGEditorUtility.ToolbarHeight,
                     richText = false,
                     normal =
                     {
@@ -2883,15 +2889,16 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
-        
+
         private static GUIStyle tabCompact;
+
         public static GUIStyle TabCompact
         {
             get
             {
                 return Get(ref tabCompact, () => new GUIStyle
                 {
-                    padding = new RectOffset(14, 20, 2, 2),
+                    padding = new RectOffset(8, 12, 2, 2),
                     border = new RectOffset(4, 12, 4, 4),
                     fontStyle = FontStyle.Bold,
                     richText = false,
@@ -2903,14 +2910,16 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
+
         private static GUIStyle tabCompactActive;
+
         public static GUIStyle TabCompactActive
         {
             get
             {
                 return Get(ref tabCompactActive, () => new GUIStyle
                 {
-                    padding = new RectOffset(14, 20, 2, 2),
+                    padding = new RectOffset(8, 12, 2, 2),
                     border = new RectOffset(4, 12, 4, 4),
                     fontStyle = FontStyle.Bold,
                     richText = false,
@@ -2924,6 +2933,7 @@ namespace Origine.BGDatabase.Editor
         }
 
         private static GUIStyle tabCompactBack;
+
         public static GUIStyle TabCompactBack
         {
             get
@@ -2940,8 +2950,9 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
-        
+
         private static GUIStyle navBack;
+
         public static GUIStyle NavBack
         {
             get
@@ -2962,7 +2973,9 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
+
         private static GUIStyle navForward;
+
         public static GUIStyle NavForward
         {
             get
@@ -2983,7 +2996,9 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
+
         private static GUIStyle navMore;
+
         public static GUIStyle NavMore
         {
             get

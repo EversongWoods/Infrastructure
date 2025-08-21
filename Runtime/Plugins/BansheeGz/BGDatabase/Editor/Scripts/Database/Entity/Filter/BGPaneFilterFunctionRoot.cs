@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneFilterFunctionRoot.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,7 +16,7 @@ namespace Origine.BGDatabase.Editor
     {
         private readonly BGTableViewFilterSortFields sortFieldsTable;
         private readonly BGFilterFunctionRoot root;
-        private int sortFieldIndex;
+        // private int sortFieldIndex;
 
         public BGPaneFilterFunctionRoot(BGFilterFunctionRoot root, Action<BGFilterFunctionA> onStructureChanged) : base(root, onStructureChanged)
         {
@@ -26,6 +26,7 @@ namespace Origine.BGDatabase.Editor
 
         protected override void OnGui()
         {
+            /*
             var meta = root.Meta;
             var notAddedFields = new List<string>();
             meta.ForEachField(field =>
@@ -34,15 +35,24 @@ namespace Origine.BGDatabase.Editor
                 if (!typeof(IComparable).IsAssignableFrom(field.ValueType) && !root.SupportAsSortField(field)) return;
                 notAddedFields.Add(field.Name);
             });
+            */
             BGEditorUtility.Horizontal(() =>
             {
-                sortFieldIndex = EditorGUILayout.Popup("Sort fields", sortFieldIndex, notAddedFields.ToArray(), BGStyle.Editor_MiniPopup);
                 if (BGEditorUtility.Button("Add Sort Field"))
-                    if (notAddedFields.Count > sortFieldIndex)
+                {
+                    var listView =new BGFBFieldsList(root.Meta, null, f =>
                     {
-                        root.SortFields.Add(new BGFilterFunctionRoot.SortField { FieldId = meta.GetField(notAddedFields[sortFieldIndex]).Id });
-                        GUIUtility.ExitGUI();
-                    }
+                        if (root.SortFields.Find(sortField => sortField.FieldId == f.Id) != null) return false;
+                        if (!typeof(IComparable).IsAssignableFrom(f.ValueType) && !root.SupportAsSortField(f)) return false;
+                        return true;
+                    });
+                    listView.OnSelect = f =>
+                    {
+                        if (f != null) root.SortFields.Add(new BGFilterFunctionRoot.SortField { FieldId = f.TargetField.Id });
+                        listView.Close();
+                    };
+                    BGPopup.Popup("Choose a field", 400, BGEditorDataBinderFieldGo.DefaultListHeight, popup => listView.Gui(popup));
+                }                    
             });
             sortFieldsTable.Gui();
         }

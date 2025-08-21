@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDataSource.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,23 @@ namespace Origine.BGDatabase
     /// </summary>
     public abstract partial class BGDataSource : BGConfigurableI
     {
+        public enum ActionsTypeEnum : byte
+        {
+            All,
+            ImportOnly,
+            ExportOnly,
+            NoActions
+        }
+
         private static readonly List<Type> dataSources = new List<Type>();
+
+        private ActionsTypeEnum actionsType;
+
+        public ActionsTypeEnum ActionsType
+        {
+            get => actionsType;
+            set => actionsType = value;
+        }
 
         /// <summary>
         /// All types, derived from abstract data source
@@ -27,6 +43,12 @@ namespace Origine.BGDatabase
                 return dataSources;
             }
         }
+
+        public virtual bool IsExportAllowed => ExportAllowed(actionsType);
+        public virtual bool IsImportAllowed => ImportAllowed(actionsType);
+
+        public static bool ExportAllowed(ActionsTypeEnum action) => action == ActionsTypeEnum.All || action == ActionsTypeEnum.ExportOnly;
+        public static bool ImportAllowed(ActionsTypeEnum action) => action == ActionsTypeEnum.All || action == ActionsTypeEnum.ImportOnly;
 
         /// <summary>
         /// Does this data source have any configuration error?

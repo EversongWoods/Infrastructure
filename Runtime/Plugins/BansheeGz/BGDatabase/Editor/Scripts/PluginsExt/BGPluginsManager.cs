@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPluginsManager.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -32,7 +33,8 @@ namespace Origine.BGDatabase.Editor
 
         private static bool localFileChecked;
 
-        private static string LocalFilePath => Path.Combine(Application.persistentDataPath, "bgdatabase-plugins.json");
+        // private static string LocalFilePath => Path.Combine(Application.persistentDataPath, "bgdatabase-plugins.json");
+        private static string LocalFilePath => Path.Combine(BGSettingsEditor.SettingsFolder, "bgdatabase-plugins.json");
 
         private static GUIContent updateContent;
 
@@ -43,13 +45,13 @@ namespace Origine.BGDatabase.Editor
 
         public static void DecorateTabView(BGTabbedView tabbedView)
         {
-            tabbedView.DecorateTab(UpdateAvailable(), PluginTabIndex, ref updateContent, BGBinaryResources.BGUpdateAvailable.Texture);
+            tabbedView.DecorateTab(UpdateAvailable(), PluginTabIndex, ref updateContent, BGBinaryResources.BGNotValidOnly.Texture);
         }
 
 
         private static bool UpdateAvailable()
         {
-            if (cachedList == null || cachedList.plugins == null) return false;
+            if (cachedList?.plugins == null) return false;
 
             for (var i = 0; i < cachedList.plugins.Count; i++)
             {
@@ -125,7 +127,7 @@ namespace Origine.BGDatabase.Editor
                 else if (typeof(BGPlugin).IsAssignableFrom(pluginType))
                     try
                     {
-                        var instance = Activator.CreateInstance(pluginType) as BGPlugin;
+                        var instance = (BGPlugin)Activator.CreateInstance(pluginType);
                         if (instance != null) result = new PluginVersion(instance.Version);
                     }
                     catch
@@ -185,6 +187,7 @@ namespace Origine.BGDatabase.Editor
                     if (cachedList != null)
                     {
                         cachedList.readTime = DateTime.Now.Ticks;
+                        if (!Directory.Exists(BGSettingsEditor.SettingsFolder)) Directory.CreateDirectory(BGSettingsEditor.SettingsFolder);
                         File.WriteAllText(LocalFilePath, ToText(), Encoding.UTF8);
                     }
                 }
@@ -200,6 +203,7 @@ namespace Origine.BGDatabase.Editor
         //                                Nested
         //====================================================================================================
 
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         [Serializable]
         public class PluginsList
         {
@@ -207,6 +211,7 @@ namespace Origine.BGDatabase.Editor
             public List<PluginModel> plugins;
         }
 
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         [Serializable]
         public class PluginModel : BGObjectWithNameI
         {
@@ -234,6 +239,16 @@ namespace Origine.BGDatabase.Editor
             public string url;
             public string downloadUrl;
             public string requiredVersion;
+            public DependencyModel[] dependencies;
+        }
+
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
+        [Serializable]
+        public class DependencyModel
+        {
+            public string classToCheck;
+            public string classToCheck2;
+            public string asset;
         }
 
         public class PluginVersion : IComparable<PluginVersion>

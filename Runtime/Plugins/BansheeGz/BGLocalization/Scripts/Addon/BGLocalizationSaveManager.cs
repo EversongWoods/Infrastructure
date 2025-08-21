@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationSaveManager.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,6 +13,8 @@ namespace Origine.BGDatabase
         public static Dictionary<string, BGRepo> Save(BGRepo repo = null)
         {
             if (repo == null || BGRepo.DefaultRepo(repo)) repo = BGRepo.I;
+            var format = BGAddonSettings.GetFormat(repo);
+            
             var structure = new BGLocalizationStructure(repo);
 
             var locales = structure.Locales;
@@ -22,6 +24,7 @@ namespace Origine.BGDatabase
             foreach (var locale in locales)
             {
                 var delegateRepo = new BGRepo();
+                if (format == BGAddonSettings.FormatEnum.Json) delegateRepo.Addons.Add(new BGAddonSettings() { Format = BGAddonSettings.FormatEnum.Json });
 
                 BGMetaLocalizationA.ForEachMeta(structure.Repo, meta =>
                 {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneDataBinding.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -130,6 +130,8 @@ namespace Origine.BGDatabase.Editor
                                     "except name field (which should be named entityName). " +
                                     "If \"Enable SO injecting on saving\" is turned on, values are injected when database is saved", MessageType.Info);
 
+            GUILayout.Label("This is a legacy page. Use export/import to scriptable objects instead", BGStyle.Attention);
+            
             var inject = BGSettingsEditor.Model.InjectScriptableObjects;
             BGEditorUtility.Toggle("Enable SO injecting on saving", inject, b =>
             {

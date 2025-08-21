@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCodeGeneratorA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,7 +30,7 @@ namespace Origine.BGDatabase.Editor
         public abstract string GetFieldName(BGField field);
 
         public abstract string GetPackage();
-        
+
         public string GetMetaClassWithPackage(BGMetaEntity meta)
         {
             var package = GetPackage();
@@ -103,9 +103,7 @@ namespace Origine.BGDatabase.Editor
             void PostMonoClass(BGMetaEntity meta, BGCodeGenClass codeGenClass);
         }
 
-        public static string GetTypeName(Type type)
-        {
-            return type.FullName.Replace('+', '.');
-        }
+        public static string GetTypeName(Type type) => type.FullName.Replace('+', '.');
+        public static string AsString(string value) => $"\"{value}\"";
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcPortI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -83,5 +83,7 @@ namespace Origine.BGDatabase
         /// can this port be connected to provided port 
         /// </summary>
         bool CanConnectTo(BGCalcPortI toConnectPort);
+
+        bool IsEqual(BGCalcPortI other);
     }
 }

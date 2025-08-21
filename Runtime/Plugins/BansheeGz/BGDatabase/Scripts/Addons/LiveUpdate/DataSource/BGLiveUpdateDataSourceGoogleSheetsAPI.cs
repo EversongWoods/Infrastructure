@@ -1,10 +1,11 @@
 /*
 <copyright file="BGLiveUpdateDataSourceGoogleSheetsAPI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.IO;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -25,17 +26,21 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
-        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null)
+        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null, bool applyLastDataOnFailure = false)
         {
             var loadContext = url?.URL == null 
-                ? new BGLiveUpdateLoaderA.LoadContext(GetUrl(meta.Name)) 
-                : new BGLiveUpdateLoaderA.LoadContext(url.URL,url.HttpMethod, url.HttpParametersAsTuples, url.HttpHeadersAsTuples );
+                ? new BGLiveUpdateLoaderA.LoadContext(GetUrl(meta.Name), addon.Log) 
+                : new BGLiveUpdateLoaderA.LoadContext(url.URL, addon.Log, url.HttpMethod, url.HttpParametersAsTuples, url.HttpHeadersAsTuples );
+
+            if (applyLastDataOnFailure)
+                loadContext.LocalFileName =
+                    Path.ChangeExtension("BGD_LU_" + (string.IsNullOrEmpty(LocalFileID) ? "GH_" : LocalFileID + "_") + BGAddonPartition.ToFilePath(meta.Id), "json");
 
             loader.Load(loadContext, result => LoaderCallback(meta, actualSettings, result));
         }
 
-        //called after request is completed
-        private void LoaderCallback(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateLoaderA.LoadResultText result)
+        //called after request is completed (do not change to private)
+        public void LoaderCallback(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateLoaderA.LoadResultText result)
         {
             try
             {

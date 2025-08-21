@@ -1,6 +1,6 @@
 /*
 <copyright file="BGWithIdEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase.Editor
     {
         private void OnEnable()
         {
-            BGStyle.Init();
+            // BGStyle.Init();
         }
 
         public override void OnInspectorGUI()

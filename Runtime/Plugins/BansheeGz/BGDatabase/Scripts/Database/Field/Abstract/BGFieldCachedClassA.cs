@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedClassA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -25,26 +25,24 @@ namespace Origine.BGDatabase
         //                                              Value
         //================================================================================================
         /// <inheritdoc />
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGFieldCachedClassA<T>)fromField;
-            var otherValue = otherField[fromEntityIndex];
-            switch (otherValue)
+            request.Copy(this, () =>
             {
-                case null:
-                    ClearValueNoEvent(index);
-                    break;
-                case ICloneable cloneable:
-                    Store[index] = (T)cloneable.Clone();
-                    break;
-                default:
-                    Store[index] = BGUtil.Clone(otherValue);
-                    break;
-            }
+                var otherValue = ((BGFieldCachedClassA<T>)request.FromField)[request.FromEntityIndex];
+                switch (otherValue)
+                {
+                    case null:
+                        ClearValueNoEvent(request.ToEntityIndex);
+                        break;
+                    case ICloneable cloneable:
+                        StoreSet(request.ToEntityIndex, (T)cloneable.Clone());
+                        break;
+                    default:
+                        StoreSet(request.ToEntityIndex, BGUtil.Clone(otherValue));
+                        break;
+                } 
+            });
         }
 
         /// <inheritdoc />
@@ -56,7 +54,7 @@ namespace Origine.BGDatabase
                 var oldValue = this[entityIndex];
                 var entity = Meta[entityIndex];
                 FireBeforeValueChanged(entity, oldValue, value);
-                Store[entityIndex] = value;
+                StoreSet(entityIndex, value);
                 FireValueChanged(entity, oldValue, value);
             }
         }

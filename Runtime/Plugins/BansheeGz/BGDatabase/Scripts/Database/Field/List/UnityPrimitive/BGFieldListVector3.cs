@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListVector3.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Field with list of Vector3 value
     /// </summary>
     [FieldDescriptor(Name = "listVector3", Folder = "List/Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListVector3")]
-    public partial class BGFieldListVector3 : BGFieldCachedStructListA<Vector3>
+    public partial class BGFieldListVector3 : BGFieldCachedStructListA<Vector3>, BGFieldListVector3Contract
     {
         public const ushort CodeType = 23;
 
@@ -41,7 +41,15 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override Vector3 ValueFromBytes(ArraySegment<byte> segment) => BGFieldVector3.ValueFromBytes(segment);
-
+        protected override Vector3 ValueFromBytes(byte[] array, int offset)
+        {
+            return new Vector3
+            (
+                BitConverter.ToSingle(array, offset),
+                BitConverter.ToSingle(array, offset + 4),
+                BitConverter.ToSingle(array, offset + 8)
+            );
+        }
         /// <inheritdoc/>
         protected override string ValueToString(Vector3 value) => BGFieldVector3.ValueToString(value);
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaEntityValidatorNested.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -9,7 +9,7 @@ namespace Origine.BGDatabase
     /// <summary>
     /// validator for nested meta
     /// </summary>
-    [Validator(Target = typeof(BGMetaNested))]
+    [Validator(Target = typeof(BGMetaNestedContract))]
     public partial class BGMetaEntityValidatorNested : BGMetaEntityValidator
     {
         /// <inheritdoc />
@@ -17,7 +17,7 @@ namespace Origine.BGDatabase
         {
             base.Start(logs);
 
-            var metaNested = (BGMetaNested)meta;
+            var metaNested = (BGMetaNestedContract)meta;
 
             var ownerRelation = metaNested.OwnerRelation;
             if (ownerRelation == null) Add(logs, "Nested Meta $ is broken- no owner relation", meta.Name);
@@ -27,7 +27,7 @@ namespace Origine.BGDatabase
         public override void Validate(BGEntity entity, params BGValidationLog[] logs)
         {
             base.Validate(entity, logs);
-            var metaNested = (BGMetaNested)meta;
+            var metaNested = (BGMetaNestedContract)meta;
             var ownerRelation = metaNested.OwnerRelation;
             if (ownerRelation == null) return;
 

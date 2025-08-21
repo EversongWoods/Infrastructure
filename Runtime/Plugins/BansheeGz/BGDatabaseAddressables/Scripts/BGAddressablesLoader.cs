@@ -7,13 +7,14 @@
 
 using System.Collections.Generic;
 using UnityEngine.AddressableAssets;
+using Object = UnityEngine.Object;
 
 namespace Origine.BGDatabase
 {
     /// <summary>
     /// loader for loading assets from Addressables system, using asset address
     /// </summary>
-    public class BGAddressablesLoader : BGAssetLoaderAddressables.AddressablesLoader
+    public class BGAddressablesLoader : BGAssetLoaderAddressables.AddressablesLoader//, BGAssetLoaderAddressables.AddressablesLoaderV2
     {
         public T Load<T>(string path) where T : UnityEngine.Object
         {
@@ -29,5 +30,14 @@ namespace Origine.BGDatabase
             if (val == null || val.Count == 0) return null;
             return val;
         }
+
+        /*
+        public IList<T> LoadList<T>(List<string> paths) where T : Object
+        {
+            var op = Addressables.LoadAssetsAsync<T>(paths, null, Addressables.MergeMode.Union);
+            var val = op.WaitForCompletion();
+            return val;
+        }
+    */
     }
 }

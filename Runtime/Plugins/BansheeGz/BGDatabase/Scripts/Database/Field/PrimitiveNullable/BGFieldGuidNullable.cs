@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldGuidNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// nullable guid Field 
     /// </summary>
     [FieldDescriptor(Name = "guid?", Folder = "Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerGuidNullable")]
-    public partial class BGFieldGuidNullable : BGFieldCachedStructNullableA<Guid>
+    public partial class BGFieldGuidNullable : BGFieldCachedStructNullableA<Guid>, BGFieldGuidNullableContract
     {
         public const ushort CodeType = 39;
 
@@ -51,6 +51,12 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         protected override Guid ValueFromBytes(ArraySegment<byte> segment) => BGFieldGuid.ValueFromBytes(segment);
 
+        protected override Guid ValueFromBytes(byte[] array, int offset)
+        {
+            var tempArray = new byte[BGFieldGuid.SizeOfTheValue];
+            Buffer.BlockCopy(array, offset, tempArray, 0, BGFieldGuid.SizeOfTheValue);
+            return new Guid(tempArray);
+        }
         /// <inheritdoc/>
         protected override string ValueToString(Guid value) => BGFieldGuid.ValueToString(value);
 

@@ -1,12 +1,10 @@
 /*
 <copyright file="BGEntityGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
-
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -18,20 +16,37 @@ namespace Origine.BGDatabase
     /// </summary>
 //    [DisallowMultipleComponent]
     [AddComponentMenu("Origine/BGEntityGo")]
-    public partial class BGEntityGo : MonoBehaviour, ISerializationCallbackReceiver
+    public partial class BGEntityGo : MonoBehaviour //, ISerializationCallbackReceiver
     {
-        public readonly static Dictionary<BGId, BGEntityGo> AllEntityGo = new Dictionary<BGId, BGEntityGo>();
-
-        //Unity event to be fired on entity change
+        //Unity (persistent) event to be fired on entity change
         public EntityChangedEvent OnEntityChange = new EntityChangedEvent();
+
+        //non persistent regular
+        public event EventHandler<EntityChangedEventArgs> OnEntityChange2;
 
         //======================================================================================
         //                                    Entity
         //======================================================================================
+        //serializable
         //row ID
-        [HideInInspector][SerializeField] private string entityIdString;
+        [HideInInspector] [SerializeField] private string entityIdString;
 
-        private BGId entityId;
+        //non serializable
+        private ValueTuple<string, BGId> lastEntityId;
+        private BGEntity entity;
+
+        private BGId EntityBGId
+        {
+            get
+            {
+                if (string.CompareOrdinal(lastEntityId.Item1, entityIdString)==0) return lastEntityId.Item2;
+                var id = entityIdString?.Length != 22 ? BGId.Empty : new BGId(entityIdString);
+                lastEntityId = new ValueTuple<string, BGId>(entityIdString, id);
+                return id;
+            }
+        }
+
+        private BGId MetaBGId => metaIdString?.Length != 22 ? BGId.Empty : new BGId(metaIdString);
 
         /// <summary>
         /// referenced entity Id
@@ -40,7 +55,7 @@ namespace Origine.BGDatabase
         {
             get
             {
-                if (!initWithFirst) return entityId;
+                if (!initWithFirst) return EntityBGId;
 
                 //get first
                 var entity = GetFirst();
@@ -49,18 +64,21 @@ namespace Origine.BGDatabase
             set
             {
                 if (initWithFirst) return;
-                if (value == entityId) return;
+                if (value == EntityBGId) return;
 
                 if (value != BGId.Empty && !SetUpEntity(value)) return;
+
+                var old = OnEntityChange2 != null ? Entity : null;
 
                 SetEntityId(value);
 
                 EntityChanged();
+#if !BG_SA
                 OnEntityChange?.Invoke(this);
+#endif
+                OnEntityChange2?.Invoke(this, new EntityChangedEventArgs(this, old, entity));
             }
         }
-
-        private BGEntity entity;
 
         /// <summary>
         /// referenced entity 
@@ -71,12 +89,16 @@ namespace Origine.BGDatabase
             {
                 if (initWithFirst) return GetFirst();
 
+                var entityId = EntityBGId;
                 if ((entity == null || entity.Id != entityId || entity.IsDeleted || entity.Meta.IsDeleted) && entityId != BGId.Empty) SetUpEntity(entityId);
                 return entity;
             }
             set
             {
                 if (initWithFirst) return;
+
+                var old = OnEntityChange2 != null ? Entity : null;
+
                 entity = value;
                 if (entity != null)
                 {
@@ -86,15 +108,18 @@ namespace Origine.BGDatabase
                 else SetEntityId(BGId.Empty);
 
                 EntityChanged();
+#if !BG_SA
                 OnEntityChange?.Invoke(this);
+#endif
+                OnEntityChange2?.Invoke(this, new EntityChangedEventArgs(this, old, entity));
+
             }
         }
 
         //change entity ID
         private void SetEntityId(BGId value)
         {
-            entityId = value;
-            if (entityId == BGId.Empty)
+            if (value == BGId.Empty)
             {
                 entityIdString = null;
                 entity = null;
@@ -106,19 +131,20 @@ namespace Origine.BGDatabase
         //                                    Meta
         //======================================================================================
         //referenced table ID
-        [HideInInspector][SerializeField] private string metaIdString;
+        [HideInInspector] [SerializeField] private string metaIdString;
 
-        private BGId metaId;
+        // private BGId metaId;
 
         /// <summary>
         /// Referenced Meta Id
         /// </summary>
         public BGId MetaId
         {
-            get => metaId;
+            get => MetaBGId;
             set
             {
                 if (MetaConstraint != null) return;
+                var metaId = MetaBGId;
                 if (Equals(value, metaId)) return;
 
                 SetMetaId(value);
@@ -131,7 +157,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public virtual BGMetaEntity Meta
         {
-            get => MetaConstraint ?? BGRepo.I.GetMeta(metaId);
+            get => MetaConstraint ?? BGRepo.I.GetMeta(MetaBGId);
             set
             {
                 if (MetaConstraint != null) return;
@@ -143,7 +169,7 @@ namespace Origine.BGDatabase
                 }
                 else
                 {
-                    if (metaId == value.Id) return;
+                    if (MetaBGId == value.Id) return;
 
                     SetMetaId(value.Id);
                     SetEntityId(BGId.Empty);
@@ -159,17 +185,13 @@ namespace Origine.BGDatabase
         public virtual BGMetaEntity MetaConstraint => null;
 
         //change referenced meta
-        private void SetMetaId(BGId metaId)
-        {
-            this.metaId = metaId;
-            metaIdString = metaId == BGId.Empty ? null : metaId.ToString();
-        }
+        private void SetMetaId(BGId metaId) => metaIdString = metaId == BGId.Empty ? null : metaId.ToString();
 
         //======================================================================================
         //                                    Init with first
         //======================================================================================
         //if true- the first row will be used
-        [HideInInspector][SerializeField] private bool initWithFirst;
+        [HideInInspector] [SerializeField] private bool initWithFirst;
 
         /// <summary>
         /// init with first entity
@@ -225,26 +247,24 @@ namespace Origine.BGDatabase
 
         public virtual void Start()
         {
-            AllEntityGo[entityId] = this;
         }
 
         public virtual void OnDestroy()
         {
-            AllEntityGo.Remove(entityId);
+            entity = null;
         }
-
-        partial void Initialize();
 
         //======================================================================================
         //                                    Serialization
         //======================================================================================
+        /*
         /// <inheritdoc />
-        public virtual void OnBeforeSerialize()
+        public void OnBeforeSerialize()
         {
         }
 
         /// <inheritdoc />
-        public virtual void OnAfterDeserialize()
+        public void OnAfterDeserialize()
         {
             try
             {
@@ -264,6 +284,7 @@ namespace Origine.BGDatabase
                 // ignored
             }
         }
+        */
 
         //======================================================================================
         //                                    Utility
@@ -294,7 +315,7 @@ namespace Origine.BGDatabase
         //new entity id was provided
         private bool SetUpEntity(BGId newEntityId)
         {
-            //try to get it from current meta first, cause it's (probably) much faster
+            //try to get it from current meta first because it's (probably) much faster
             var meta = Meta;
             entity = meta?[newEntityId];
             if (entity != null) return true;
@@ -315,14 +336,29 @@ namespace Origine.BGDatabase
             return true;
         }
 
-        public static bool TryGet(BGId id, out BGEntityGo entity) => AllEntityGo.TryGetValue(id, out entity);
-
         /// <summary>
         /// attached entity was changed
         /// </summary>
         [Serializable]
         public class EntityChangedEvent : UnityEvent<BGEntityGo>
         {
+            // public void Invoke(BGEntityGo bgEntityGo)
+            // {
+            // }
+        }
+
+        public class EntityChangedEventArgs : EventArgs
+        {
+            public readonly BGEntityGo Component;
+            public readonly BGEntity OldEntity;
+            public readonly BGEntity NewEntity;
+
+            public EntityChangedEventArgs(BGEntityGo component, BGEntity oldEntity, BGEntity newEntity)
+            {
+                Component = component;
+                OldEntity = oldEntity;
+                NewEntity = newEntity;
+            }
         }
     }
 }

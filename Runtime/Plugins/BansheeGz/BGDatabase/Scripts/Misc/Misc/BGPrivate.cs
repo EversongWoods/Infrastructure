@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPrivate.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -20,18 +20,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Return objects field value by its name
         /// </summary>
-        public static T GetField<T>(object obj, string name)
-        {
-            return (T)GetField(obj, name).GetValue(obj);
-        }
+        public static T GetField<T>(object obj, string name) => (T)GetField(obj, name).GetValue(obj);
 
         /// <summary>
         /// set objects field value by its name
         /// </summary>
-        public static void SetField<T>(object obj, string name, T value)
-        {
-            GetField(obj, name).SetValue(obj, value);
-        }
+        public static void SetField<T>(object obj, string name, T value) => GetField(obj, name).SetValue(obj, value);
 
         /// <summary>
         /// Get field info by its name
@@ -76,18 +70,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Get property value by its name/type
         /// </summary>
-        public static T GetProperty<T>(object obj, string name)
-        {
-            return (T)GetProperty(obj, name).GetValue(obj, null);
-        }
+        public static T GetProperty<T>(object obj, string name) => (T)GetProperty(obj, name).GetValue(obj, null);
 
         /// <summary>
         /// set property value by its name
         /// </summary>
-        public static void SetProperty<T>(object obj, string name, T value)
-        {
-            GetProperty(obj, name).SetValue(obj, value, null);
-        }
+        public static void SetProperty<T>(object obj, string name, T value) => GetProperty(obj, name).SetValue(obj, value, null);
 
         /// <summary>
         /// Get property info by its name
@@ -130,18 +118,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Invoke method by its name
         /// </summary>
-        public static object Invoke(object obj, string methodName, params object[] parameters)
-        {
-            return GetMethod(obj, methodName).Invoke(obj, parameters);
-        }
+        public static object Invoke(object obj, string methodName, params object[] parameters) => GetMethod(obj, methodName).Invoke(obj, parameters);
 
         /// <summary>
         /// Invoke method by its name
         /// </summary>
-        public static object Invoke(object obj, string methodName, Type[] types, params object[] parameters)
-        {
-            return GetMethod(obj, methodName, types).Invoke(obj, parameters);
-        }
+        public static object Invoke(object obj, string methodName, Type[] types, params object[] parameters) => GetMethod(obj, methodName, types).Invoke(obj, parameters);
 
         /// <summary>
         /// Get method info by its name

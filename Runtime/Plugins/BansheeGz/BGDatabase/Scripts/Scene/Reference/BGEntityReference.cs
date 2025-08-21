@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntityReference.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,10 +15,15 @@ namespace Origine.BGDatabase
     [Serializable]
     public class BGEntityReference : BGMetaReference
     {
+        //serializable
         //referenced entity ID
         [SerializeField] private string entityId;
 
+        //non serializable
         private BGEntity entity;
+        private BGId lastEntityId;
+        private string lastEntityIdStr;
+        public event EventHandler<EntityChangedEventArgs> OnEntityChanged;
 
         public BGEntityReference()
         {
@@ -32,11 +37,14 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGEntity GetEntity()
         {
-            if (entity != null && entity.Meta != null && !entity.Meta.IsDeleted && entity.Id == BGId.Parse(entityId)) return entity;
+            if (entity?.IsDeleted == false && entity.Meta?.IsDeleted == false && entity.Id == lastEntityId && string.CompareOrdinal(lastEntityIdStr, entityId) == 0) 
+                return entity;
 
             var meta = Meta;
             if (meta == null) return null;
-            entity = meta.GetEntity(BGId.Parse(entityId));
+            lastEntityId = BGId.Parse(entityId);
+            lastEntityIdStr = entityId;
+            entity = meta.GetEntity(lastEntityId);
             return entity;
         }
 
@@ -45,26 +53,40 @@ namespace Origine.BGDatabase
         /// </summary>
         public void SetEntity(BGEntity entity)
         {
+            var oldEntity = OnEntityChanged != null ? GetEntity() : null;
+
             if (entity == null) Reset();
             else
             {
                 var metaConstraintId = MetaIdConstraint;
                 if (!metaConstraintId.IsEmpty && entity.MetaId != metaConstraintId)
-                    throw new Exception("Can not assign entity, cause meta is wrong. Ids mismatch "
+                    throw new Exception("Can not assign the entity because the meta is wrong. Meta Ids mismatch "
                                         + entity.Meta.Id + "!=" + metaConstraintId);
                 metaId = entity.MetaId.ToString();
                 entityId = entity.Id.ToString();
+                lastEntityId = entity.Id;
+                lastEntityIdStr = entityId;
                 this.entity = entity;
             }
+
+            OnEntityChanged?.Invoke(this, new EntityChangedEventArgs(oldEntity, entity));
         }
 
         /// <summary>
         /// Clear internal state
         /// </summary>
-        public void Reset()
+        public override void Reset()
         {
-            metaId = null;
+            base.Reset();
             entityId = null;
+            entity = null;
+            lastEntityId = BGId.Empty;
+            lastEntityIdStr = entityId;
+        }
+
+        public override void ClearDatabaseReferences()
+        {
+            base.ClearDatabaseReferences();
             entity = null;
         }
 
@@ -80,7 +102,22 @@ namespace Origine.BGDatabase
 
         public override int GetHashCode()
         {
-            unchecked { return (base.GetHashCode() * 397) ^ (entityId != null ? entityId.GetHashCode() : 0); }
+            unchecked
+            {
+                return (base.GetHashCode() * 397) ^ (entityId != null ? entityId.GetHashCode() : 0);
+            }
+        }
+
+        public class EntityChangedEventArgs : EventArgs
+        {
+            public readonly BGEntity OldEntity;
+            public readonly BGEntity NewEntity;
+
+            public EntityChangedEventArgs(BGEntity oldEntity, BGEntity newEntity)
+            {
+                OldEntity = oldEntity;
+                NewEntity = newEntity;
+            }
         }
     }
 
@@ -91,13 +128,20 @@ namespace Origine.BGDatabase
     [Serializable]
     public abstract class BGEntityReference<T> : BGEntityReference where T : BGEntity
     {
+        public event EventHandler<EntityChangedEventArgs2> OnEntityChanged2;
+
         /// <summary>
         /// Retrieve/assign the row with correct BGEntity subclass
         /// </summary>
         public T Entity
         {
             get => (T)GetEntity();
-            set => SetEntity(value);
+            set
+            {
+                var oldEntity = OnEntityChanged2 != null ? Entity : null;
+                SetEntity(value);
+                OnEntityChanged2?.Invoke(this, new EntityChangedEventArgs2(oldEntity, value));
+            }
         }
 
         /// <inheritdoc/> 
@@ -112,5 +156,17 @@ namespace Origine.BGDatabase
         /// implicit cast to the entity with correct entity type 
         /// </summary>
         public static implicit operator T(BGEntityReference<T> reference) => reference.Entity;
+
+        public class EntityChangedEventArgs2 : EventArgs
+        {
+            public readonly T OldEntity;
+            public readonly T NewEntity;
+
+            public EntityChangedEventArgs2(T oldEntity, T newEntity)
+            {
+                OldEntity = oldEntity;
+                NewEntity = newEntity;
+            }
+        }
     }
 }

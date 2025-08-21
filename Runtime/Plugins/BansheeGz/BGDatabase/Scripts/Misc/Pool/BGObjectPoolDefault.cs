@@ -1,6 +1,6 @@
 /*
 <copyright file="BGObjectPoolDefault.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -18,10 +18,5 @@ namespace Origine.BGDatabase
         private BGObjectPoolDefault() : base(() => new T())
         {
         }
-        
-        /// <summary>
-        /// To be used with using operator
-        /// </summary>
-        public static BGSharedObjectValue<T> SharedObject => new BGSharedObjectValue<T>(I);
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerManyRelationsSingle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -19,7 +19,7 @@ namespace Origine.BGDatabase.Editor
 
         public override string SettingsToString(BGField field)
         {
-            var manyTablesRelationSingle = (BGFieldManyRelationsSingle)field;
+            var manyTablesRelationSingle = (BGFieldManyRelationsSingleContract)field;
             var metas = manyTablesRelationSingle.RelatedMetas;
             var relatedNames = "";
             for (var i = 0; i < metas.Count; i++)
@@ -29,12 +29,12 @@ namespace Origine.BGDatabase.Editor
                 relatedNames += meta.Name;
             }
 
-            return "Related: " + relatedNames;
+            return "Related: " + relatedNames+ " ReverseListOrderIsIgnored: " + manyTablesRelationSingle.IsReversedListOrderIgnored;
         }
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
-            var relation = (BGFieldManyRelationsSingle)field;
+            var relation = (BGFieldManyRelationsSingleContract)field;
 
             BGSpriteEditor.BGSpriteWithAttributes sprite = null;
             var message = "None";
@@ -50,17 +50,22 @@ namespace Origine.BGDatabase.Editor
                     relatedNameField = relatedMeta.GetField(BGSettingsEditor.Model.GetNameFieldId(relatedMeta.Id), false) as BGField<string> ?? relatedMeta.NameField;
                 else relatedNameField = relatedMeta.NameField;
 
-                message = relatedMeta.Name + '.' + (relatedNameField == null ? "[Name field not found]" : relatedNameField[related.Index]);
+                if (!BGFieldManagerWithButtonA.GetTextFromTextProvider(ButtonTextProvider, field, entity, out var text))
+                {
+                    var nameValue = relatedNameField?[related.Index];
+                    if (string.IsNullOrEmpty(nameValue)) nameValue = $"#{related.Index}";
+                    message = relatedMeta.Name + '.' + (relatedNameField == null ? "[Name field not found]" : nameValue);
+                }
+                else message = text;
                 sprite = BGSpriteEditor.GetSprite(spriteField, related, spriteLoaderManager);
             }
 
             var buttonPressed = false;
             if (sprite != null && sprite.sprite != null)
             {
-                Rect buttonRect;
-                BGEditorUtility.ButtonWithPreview(fieldContext, out buttonRect, () =>
+                BGEditorUtility.ButtonWithPreview(fieldContext, out _, () =>
                 {
-                    buttonPressed = GUILayout.Button(message, BGFieldManagerWithButtonA.GetButtonStyle(fieldContext.Last, related != null), fieldContext.Options);
+                    buttonPressed = GUILayout.Button(message, BGFieldManagerWithButtonA.GetButtonStyle(fieldContext.Last, /*related != null*/ true), fieldContext.Options);
                 }, newRect =>
                 {
                     BGSpriteEditor.ShowValueWithAspectRatio(

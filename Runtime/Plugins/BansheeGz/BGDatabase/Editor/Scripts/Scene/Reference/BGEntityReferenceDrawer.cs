@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntityReferenceDrawer.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -47,6 +47,7 @@ namespace Origine.BGDatabase.Editor
 
                     if (GUI.Button(entityRect, entity == null ? "[None]" : BGEditorUtility.GetEntityName(entity), entity == null ? BGStyle.ButtonError : BGStyle.Button))
                     {
+                        if (BGEntityNavigation.OnNavigationButtonPressed(entity, BGEntityNavigation.EffectOrigin.RefField)) return;
                         var manager = BGMetaManagerA.GetManager(meta.GetType());
                         manager.ChoseObject(meta, newEntity =>
                         {
@@ -65,7 +66,7 @@ namespace Origine.BGDatabase.Editor
                             var reference = GetTargetObjectOfProperty(property, ref notUsed) as BGEntityReference;
                             if (!reference.MetaIdConstraint.IsEmpty && newEntity.MetaId != reference.MetaIdConstraint)
                             {
-                                BGEditorUtility.ShowInfo("Can not assign this entity, cause it has wrong meta");
+                                BGEditorUtility.ShowInfo("Can not assign this entity because it has wrong meta");
                                 return;
                             }
 
@@ -83,9 +84,10 @@ namespace Origine.BGDatabase.Editor
             {
                 EditorGUI.EndProperty();
             }
+            BGEntityNavigation.ProcessEffect(BGEntityNavigation.EffectOrigin.RefField);
         }
 
-        private static void ChangeEntity(SerializedProperty entityProp, BGEntity e)
+        internal static void ChangeEntity(SerializedProperty entityProp, BGEntity e)
         {
             Undo.RecordObject(entityProp.serializedObject.targetObject, "");
             entityProp.stringValue = e?.Id.ToString();
@@ -104,9 +106,6 @@ namespace Origine.BGDatabase.Editor
             return EditorGUIUtility.singleLineHeight;
         }
 
-        private static bool IsBase(SerializedProperty property)
-        {
-            return string.Equals(property.type, "BGEntityReference");
-        }
+        private static bool IsBase(SerializedProperty property) => property.type.StartsWith("BGEntityReference");
     }
 }

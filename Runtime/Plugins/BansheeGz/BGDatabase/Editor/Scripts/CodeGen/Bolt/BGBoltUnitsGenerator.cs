@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBoltUnitsGenerator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,9 +27,9 @@ namespace Origine.BGDatabase.Editor
 
             var targetPlatform = BoltSettings.CalculatedTargetPlatform;
             BGEditorUtility.Throw(targetPlatform == BGCodeGenBoltModel.BoltCodeGenTarget.UnityVisualScripting && BGUtil.GetType("Unity.VisualScripting.Unit") == null,
-                "You do not have 'Visual Scripting' package installed. Please, install it using Unity's Package manager or change the target platform.");
+                "You do not have 'Visual Scripting' package installed. Please install it using Unity's Package manager or change the target platform.");
             BGEditorUtility.Throw(targetPlatform == BGCodeGenBoltModel.BoltCodeGenTarget.Bolt && BGUtil.GetType("Bolt.Unit") == null && BGUtil.GetType("Ludiq.Bolt.Unit") == null,
-                "You set target platform to Bolt, but you do not have Bolt installed. Please, install Bolt first or change the target platform.");
+                "You set target platform to Bolt, but you do not have Bolt installed. Please install Bolt first or change the target platform.");
             base.CheckInputErrors(batch, checkCrossErrors);
         }
 
@@ -51,7 +51,7 @@ namespace Origine.BGDatabase.Editor
                     throw new ArgumentOutOfRangeException("Unsupported target platform=" + (int)targetPlatform);
             }
 
-            var classes = new BGCodeGenClasses(Settings.Package, new []{ "System", "System.Collections.Generic", "System.Threading.Tasks", "Origine" , "Origine.BGDatabase" , "UnityEngine" });
+            var classes = new BGCodeGenClasses(Settings.Package, new []{ "System", "System.Collections.Generic", "Origine.BGDatabase", "UnityEngine" });
 
 
             switch (version)
@@ -74,9 +74,10 @@ namespace Origine.BGDatabase.Editor
 
             classes.AddPragmaWarning(0414);
 
+            var addonCodeGen = BGRepo.I.Addons.Get<BGAddonCodeGen>();
             BGRepo.I.ForEachMeta(meta =>
             {
-                var context = new BGBoltMetaAV1.BuildContext(version, meta, GetFieldName, GetMetaClass, BoltSettings.UnitCategory);
+                var context = new BGBoltMetaAV1.BuildContext(version, meta, GetFieldName, GetMetaClass, BoltSettings.UnitCategory, addonCodeGen);
 
                 classes.AddClass(new BGBoltGetByIdV1(context));
                 classes.AddClass(new BGBoltGetByIndexV1(context));

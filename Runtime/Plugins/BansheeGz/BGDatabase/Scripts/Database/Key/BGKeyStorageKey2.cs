@@ -1,6 +1,6 @@
 /*
-<copyright file="KeyStorageKey2.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+<copyright file="BGKeyStorageKey2.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -45,7 +45,14 @@ namespace Origine.BGDatabase
 
     internal class BGKeyStorageKey2<T0, T1> : BGKeyStorageKeyI
     {
-        public static readonly BGObjectPool<BGKeyStorageKey2<T0, T1>> Pool = new BGObjectPool<BGKeyStorageKey2<T0, T1>>(() => new BGKeyStorageKey2<T0, T1>(default, default));
+        public static readonly BGObjectPool<BGKeyStorageKey2<T0, T1>> Pool = new BGObjectPool<BGKeyStorageKey2<T0, T1>>(
+            () => new BGKeyStorageKey2<T0, T1>(default, default),
+            k =>
+            {
+                k.Value0 = default;
+                k.Value1 = default;
+            }
+        );
 
         internal T0 Value0;
         internal T1 Value1;
@@ -75,6 +82,7 @@ namespace Origine.BGDatabase
 
         public bool Equals(BGKeyStorageKeyI key)
         {
+            if (key == null) return false;
             if (key is BGKeyStorageKey2 keyA)
             {
                 //this does not produce garbage

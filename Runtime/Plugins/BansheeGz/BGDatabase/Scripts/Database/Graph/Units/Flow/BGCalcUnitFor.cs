@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitFor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -52,7 +52,7 @@ namespace Origine.BGDatabase
             var last = flow.GetValue<int>(lastPort);
             var step = flow.GetValue<int>(stepPort);
 
-            if (last - first >= last - first + step) throw new Exception($"Loop can not be executed, cause with such parameters (First={first}, last={last}, step={step}), the loop will never end");
+            if (last - first >= last - first + step) throw new Exception($"Loop can not be executed because with such parameters (First={first}, last={last}, step={step}), the loop will never end");
             if (first + step * BGCalcFlow.MaximumIterations < last) throw new Exception($"Maximum number of iterations={BGCalcFlow.MaximumIterations} is exceeded!");
             if (bodyPort.IsConnected)
             {

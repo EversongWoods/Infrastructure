@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldEnumListA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -19,9 +19,21 @@ namespace Origine.BGDatabase
 
         private Type enumType;
         private HashSet<Enum> constants;
-
+        private BGFieldEnumListModeEnum mode;
+        private bool allowDuplicates;
         public Type UnderlyingType => typeof(T);
 
+        public BGFieldEnumListModeEnum Mode
+        {
+            get => mode;
+            set
+            {
+                if (mode == value) return;
+                mode = value;
+                events.MetaWasChanged(Meta);
+            }
+        }
+   
         /// <summary>
         /// enum type 
         /// </summary>
@@ -93,8 +105,8 @@ namespace Origine.BGDatabase
         {
             set
             {
-                //check for non valid constants
-                if (value != null && value.Count > 0 && constants != null && constants.Count > 0)
+                //check for not valid constants
+                if (value?.Count > 0 && constants?.Count > 0)
                 {
                     for (var i = value.Count - 1; i >= 0; i--)
                     {
@@ -111,12 +123,18 @@ namespace Origine.BGDatabase
         //                                              Configuration
         //================================================================================================
         /// <inheritdoc />
-        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig { EnumType = enumType.FullName });
+        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig
+        {
+            EnumType = enumType.FullName,
+            Mode = mode,
+        });
 
         /// <inheritdoc />
         public override void ConfigFromString(string config)
         {
-            var typeName = JsonUtility.FromJson<JsonConfig>(config).EnumType;
+            var jsonConfig = JsonUtility.FromJson<JsonConfig>(config);
+            var typeName = jsonConfig.EnumType;
+            mode = jsonConfig.Mode;
             enumType = BGFieldEnumA<int>.GetEnumType(this, UnderlyingType, typeName);
             FillConstants();
         }
@@ -125,6 +143,7 @@ namespace Origine.BGDatabase
         private struct JsonConfig
         {
             public string EnumType;
+            public BGFieldEnumListModeEnum Mode;
         }
 
         /// <inheritdoc />
@@ -132,9 +151,13 @@ namespace Origine.BGDatabase
         {
             var writer = new BGBinaryWriter(20);
             //version
-            writer.AddInt(1);
-            //toId
+            writer.AddInt(2);
+            
+            //enum type name
             writer.AddString(enumType.FullName);
+
+            //version 2
+            writer.AddByte((byte)mode);
 
             return writer.ToArray();
         }
@@ -147,9 +170,11 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
                     var typeName = reader.ReadString();
                     enumType = BGFieldEnumA<int>.GetEnumType(this, UnderlyingType, typeName);
+                    if (version == 2) mode = (BGFieldEnumListModeEnum) reader.ReadByte();
                     FillConstants();
                     break;
                 }
@@ -180,5 +205,12 @@ namespace Origine.BGDatabase
             throw new BGException("Can not deserialize field $: enum type $ is not found!", FullName, typeName);
         }
     */
+    }
+
+    public enum BGFieldEnumListModeEnum : byte
+    {
+        Flags = 0,
+        List = 1,
+        ListWithDuplicates = 2,
     }
 }

@@ -1,6 +1,6 @@
 ﻿/*
 <copyright file="BGFieldCodedA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -22,9 +22,6 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         public override bool StoredValueIsTheSameAsValueType => false;
-
-        /// <inheritdoc/>
-        public override BGLazyLoaderFieldI Loader { get; set; }
 
         protected string delegateClass;
         private BGCodedFieldDelegateI<T> @delegate;
@@ -299,6 +296,7 @@ namespace Origine.BGDatabase
             if (string.IsNullOrEmpty(value)) return null;
             var result = new BGFieldCodedValue(this, Meta.GetEntity(entityIndex));
             result.FromJsonString(value);
+            if (string.IsNullOrEmpty(result.DelegateClass)) return null;
             return result;
         }
     }

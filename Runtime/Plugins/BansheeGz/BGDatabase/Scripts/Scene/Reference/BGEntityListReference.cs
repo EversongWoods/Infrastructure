@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntityListReference.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -54,7 +54,7 @@ namespace Origine.BGDatabase
                 foreach (var entity in entities)
                 {
                     if (targetMetaId != entity.MetaId)
-                        throw new Exception("Can not assign entities, cause meta is wrong for one of the entities. Meta ids mismatch "
+                        throw new Exception("Can not assign the entities because the meta is wrong for one of the entities. Meta ids mismatch "
                                             + entity.Meta.Id + "!=" + targetMetaId);
                     result.Add(entity.Id.ToString());
                 }
@@ -66,9 +66,9 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Clear internal state
         /// </summary>
-        public void Reset()
+        public override void Reset()
         {
-            metaId = null;
+            base.Reset();
             entityIds = null;
         }
     }

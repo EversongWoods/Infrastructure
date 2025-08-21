@@ -1,6 +1,6 @@
 /*
 <copyright file="BGToolMoveCopyRows.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,17 +30,21 @@ namespace Origine.BGDatabase.Editor
         private BGMetaEntity sourceMeta;
         private BGMetaEntity targetMeta;
         private MappedFieldsTable mappedFieldsTable;
-        private readonly Dictionary<BGField, BGField> sourceField2Target = new Dictionary<BGField, BGField>();
-        private readonly List<BGField> sourceFields = new List<BGField>();
 
-        private int currentSourceField;
-        private int currentTargetField;
+        private readonly Dictionary<BGField, BGField> sourceField2Target = new Dictionary<BGField, BGField>();
+        // private readonly List<BGField> sourceFields = new List<BGField>();
+
+        // private int currentSourceField;
+        // private int currentTargetField;
+        private BGField fromField;
+        private BGField toField;
+
 
         public override string Title => "Move or copy rows between tables";
 
         public override string Description => "This tool moves/copy rows between different tables";
 
-        protected override Vector2 Size => new Vector2(450, 450);
+        protected override Vector2 Size => new Vector2(500, 600);
 
         protected override bool RequireWindow => true;
 
@@ -48,7 +52,7 @@ namespace Origine.BGDatabase.Editor
         {
             string error = null;
             var table = BGEntitySelection.RetrieveFromActiveTable(ref error, SelectionChanged);
-            if (error != null || table == null || table.EntitySelection == null)
+            if (error != null || table?.EntitySelection == null)
             {
                 sourceMeta = null;
                 ClearAllTarget();
@@ -67,7 +71,7 @@ namespace Origine.BGDatabase.Editor
                         ClearAllTarget();
                     }
 
-                    if (targetMeta != null && targetMeta.IsDeleted) ClearAllTarget();
+                    if (targetMeta?.IsDeleted == true) ClearAllTarget();
 
                     BGEditorUtility.Horizontal(() =>
                     {
@@ -80,30 +84,28 @@ namespace Origine.BGDatabase.Editor
                     {
                         BGEditorUtility.Label("Target meta", FieldWidth);
 
-                        var current = 0;
-                        var list = new List<string> { "[not specified]" };
-                        for (var i = 0; i < BGRepo.I.CountMeta; i++)
+                        if (GUILayout.Button(targetMeta == null ? "None" : targetMeta.Name, targetMeta == null ? BGStyle.ButtonError : BGStyle.Button))
                         {
-                            var meta = BGRepo.I.GetMeta(i);
-                            if (Equals(meta, sourceMeta)) continue;
-                            list.Add(meta.Name);
-                            if (Equals(meta, targetMeta)) current = list.Count - 1;
+                            var listView = new BGFBMetasList(targetMeta, m => !Equals(m, sourceMeta));
+                            listView.OnSelect = newMeta =>
+                            {
+                                if (newMeta == null) ClearAllTarget();
+                                else
+                                {
+                                    ClearAllTarget();
+                                    targetMeta = newMeta;
+                                    AutoMap();
+                                }
+
+                                listView.Close();
+                            };
+                            BGPopup.Popup("Choose a meta", 400, BGEditorDataBinderFieldGo.DefaultListHeight, popup => listView.Gui(popup));
                         }
 
-                        var newCurrent = EditorGUILayout.Popup(current, list.ToArray(), BGStyle.Editor_MiniPopup);
-                        if (current != newCurrent)
-                        {
-                            if (newCurrent == 0) ClearAllTarget();
-                            else
-                            {
-                                ClearAllTarget();
-                                targetMeta = BGRepo.I.GetMeta(list[newCurrent]);
-                                AutoMap();
-                            }
-                        }
+                        ;
                     });
 
-                    if (targetMeta is BGMetaNested) ShowError("Can not copy/move entities to nested meta, cause parent entity is required field for nested meta and it can not be inferred");
+                    if (targetMeta is BGMetaNestedContract) ShowError("Can not copy/move entities to the nested meta because parent entity is required field for nested meta and it can not be inferred");
                     else if (targetMeta != null && BGLocalizationEditorUglyHacks.ExcludedFromRowsCopyMove(targetMeta)) ShowError("Can not copy/move entities to this meta");
                     else
                     {
@@ -127,13 +129,13 @@ namespace Origine.BGDatabase.Editor
                         {
                             //mapped fields
                             if (mappedFieldsTable == null) mappedFieldsTable = new MappedFieldsTable(this);
-                            mappedFieldsTable.Gui();
 
                             BGEditorUtility.Horizontal(() =>
                             {
-                                BGEditorUtility.Label("Mapped fields", 80);
-                                BGEditorUtility.Label(sourceFields.Count + "/" + sourceMeta.CountFields);
+                                BGEditorUtility.Label("Mapped fields", 96);
+                                BGEditorUtility.Label(sourceField2Target.Count + "/" + sourceMeta.CountFields);
 
+                                /*
                                 var sourceFieldsOptions = new List<string> { "[Choose a source field]" };
                                 sourceFieldsOptions.AddRange(sourceMeta.FindFields(null, field => !sourceField2Target.ContainsKey(field)).ConvertAll(field => field.Name));
                                 currentSourceField = EditorGUILayout.Popup(currentSourceField, sourceFieldsOptions.ToArray(), BGStyle.Editor_MiniPopup);
@@ -149,20 +151,26 @@ namespace Origine.BGDatabase.Editor
                                 }
 
                                 currentTargetField = EditorGUILayout.Popup(currentTargetField, targetFieldsOptions.ToArray(), BGStyle.Editor_MiniPopup);
+                                */
+                                ShowField(sourceMeta, fromField, f => fromField = f, f => !sourceField2Target.ContainsKey(f), "Source field", 60);
+                                using (BGUsingEditor.DisableGUI(fromField == null))
+                                {
+                                    ShowField(targetMeta, toField, f => toField = f, f => !sourceField2Target.ContainsValue(f) && IsCompatible(fromField, f), "Target field", 60);
+                                }
 
-                                using (BGUsingEditor.DisableGUI(currentSourceField == 0 || currentTargetField == 0))
+                                using (BGUsingEditor.DisableGUI(fromField == null || toField == null))
                                 {
                                     if (BGEditorUtility.Button("Add mapping", 100))
                                     {
-                                        Map(sourceMeta.GetField(sourceFieldsOptions[currentSourceField]), targetMeta.GetField(targetFieldsOptions[currentTargetField]));
-                                        currentSourceField = 0;
-                                        currentTargetField = 0;
+                                        Map(fromField, toField);
+                                        ClearFieldsChoice();
                                         BGEditorUtility.ExitGui();
                                     }
                                 }
 
                                 GUILayout.FlexibleSpace();
                             });
+                            mappedFieldsTable.Gui();
                         }
                     }
                 }
@@ -172,22 +180,19 @@ namespace Origine.BGDatabase.Editor
         private void ClearAllTarget()
         {
             targetMeta = null;
-            ClearFieldsChoice();
             ClearMapping();
         }
 
         private void ClearFieldsChoice()
         {
-            currentSourceField = 0;
-            currentTargetField = 0;
+            fromField = null;
+            toField = null;
         }
 
         private void ClearMapping()
         {
+            ClearFieldsChoice();
             sourceField2Target.Clear();
-            sourceFields.Clear();
-            currentSourceField = 0;
-            currentTargetField = 0;
         }
 
         private void AutoMap()
@@ -205,40 +210,30 @@ namespace Origine.BGDatabase.Editor
             }, field => !(field is BGFieldEntityName));
         }
 
-        private void Map(BGField sourceField, BGField targetField)
-        {
-            sourceFields.Add(sourceField);
-            sourceField2Target[sourceField] = targetField;
-        }
+        private void Map(BGField sourceField, BGField targetField) => sourceField2Target[sourceField] = targetField;
 
-        private void UnMap(BGField sourceField)
-        {
-            sourceFields.Remove(sourceField);
-            sourceField2Target.Remove(sourceField);
-        }
+        private void UnMap(BGField sourceField) => sourceField2Target.Remove(sourceField);
 
 
         private bool IsCompatible(BGField sourceField, BGField targetField)
         {
             switch (sourceField)
             {
-                case BGFieldStringA _ when targetField is BGFieldStringA:
-                    return true;
-                case BGFieldNested _:
-                    return false;
+                case BGFieldStringAContract _ when targetField is BGFieldStringAContract: return true;
+                case BGFieldNested _: return false;
             }
 
 
             if (BGLocalizationEditorUglyHacks.ExcludedFromBatchUpdate(sourceField) || BGLocalizationEditorUglyHacks.ExcludedFromBatchUpdate(targetField)) return false;
 
-            if (sourceField.GetType() != targetField.GetType()) return false;
+            if (!BGReplacementUtils.AreFieldTypesEqual(sourceField, targetField)) return false;
 
             if (sourceField is BGAssetLoaderA.WithLoaderI withLoader1)
             {
                 var withLoader2 = (BGAssetLoaderA.WithLoaderI)targetField;
                 if (withLoader1.AssetLoader.GetType() != withLoader2.AssetLoader.GetType()) return false;
             }
-            
+
             switch (sourceField)
             {
                 case BGFieldUnityObject unityObject:
@@ -271,6 +266,17 @@ namespace Origine.BGDatabase.Editor
                     if (!manyTablesRelationI.RelatedMetas.All(field2RelatedMetas.Contains)) return false;
                     break;
                 }
+                case BGFieldUnityObjectList unityObjectList:
+                {
+                    var field2 = (BGFieldUnityObjectList)targetField;
+                    if (unityObjectList.AssetType != null || field2.AssetType != null)
+                    {
+                        if (unityObjectList.AssetType != field2.AssetType) return false;
+                        if (unityObjectList.AllowSubclasses != field2.AllowSubclasses) return false;
+                    }
+
+                    break;
+                }
             }
 
             return true;
@@ -291,7 +297,7 @@ namespace Origine.BGDatabase.Editor
         {
             BGEditorUtility.ExitIf(sourceMeta == null, "Source meta is not chosen");
             BGEditorUtility.ExitIf(targetMeta == null, "Target meta is not chosen");
-            BGEditorUtility.ExitIf(targetMeta is BGMetaNested, "Can not move/copy entities to nested meta");
+            BGEditorUtility.ExitIf(targetMeta is BGMetaNestedContract, "Can not move/copy entities to nested meta");
             BGEditorUtility.ExitIf(BGLocalizationEditorUglyHacks.ExcludedFromRowsCopyMove(targetMeta), "Can not move/copy entities to this meta");
             var repoProtection = BGAddonManagerModding.RepoProtection;
             BGEditorUtility.ExitIf(repoProtection != null && repoProtection.IsAddDisabled(targetMeta.Id), "Data protection prohibits adding rows to target meta");
@@ -361,7 +367,7 @@ namespace Origine.BGDatabase.Editor
             public MappedFieldsTable(BGToolMoveCopyRows tool) : base("Mapped fields", null)
             {
                 this.tool = tool;
-                Provider = () => tool.sourceFields;
+                Provider = () => tool.sourceField2Target.Keys.ToList();
                 UseScrollView = true;
 
                 Add(new ColumnString("Source field", field => field.Name)
@@ -375,8 +381,7 @@ namespace Origine.BGDatabase.Editor
                 Add(new ColumnWithButton("D", () => BGStyle.ButtonDelete, field => "", field =>
                 {
                     tool.UnMap(field);
-                    tool.currentSourceField = 0;
-                    tool.currentTargetField = 0;
+                    tool.ClearFieldsChoice();
                     BGEditorUtility.ExitGui();
                 })
                 {

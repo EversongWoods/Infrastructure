@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMergeSettingsEntity.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,7 +21,7 @@ namespace Origine.BGDatabase
 
         [SerializeField] private string controllerType;
 
-        [NonSerialized] private object controller;
+        // [NonSerialized] private object controller;
 
         /// <summary>
         /// row controller full type name 
@@ -33,6 +33,7 @@ namespace Origine.BGDatabase
             {
                 if (string.Equals(controllerType, value, StringComparison.Ordinal)) return;
                 controllerType = value;
+                if (controller != null && controller.GetType().FullName != value) controller = null;
                 FireOnChange();
             }
         }
@@ -40,6 +41,8 @@ namespace Origine.BGDatabase
         /// <summary>
         /// for injecting row controller instance instead of type 
         /// </summary>
+        private object controller;
+
         public object Controller
         {
             get => controller;
@@ -47,8 +50,32 @@ namespace Origine.BGDatabase
             {
                 if (controller == value) return;
                 controller = value;
+                controllerType = controller == null ? null : controller.GetType().FullName;
                 FireOnChange();
             }
+        }
+
+        /// <summary>
+        /// create new controller if controller type is defined 
+        /// </summary>
+        public object NewController(BGLogger logger)
+        {
+            if (controller != null) return controller;
+            if (string.IsNullOrWhiteSpace(controllerType)) return null;
+
+            try
+            {
+                var newController = BGUtil.Create<object>(controllerType, false);
+                return newController;
+            }
+            catch (Exception e)
+            {
+                Debug.Log($"[WARNING!] BGDatabase: Controller object can not be created using {controllerType} type! See the next line for error details!");
+                Debug.LogException(e);
+                logger?.AppendLine("Controller Type is set up, however the object can not be created (the error is $). Skipping..", e.Message);
+            }
+
+            return null;
         }
 
         /// <summary>
@@ -93,20 +120,20 @@ namespace Origine.BGDatabase
         /// </summary>
         public MetaSettings Ensure(BGId metaId, bool copyFlags = false)
         {
-            if (id2Meta.ContainsKey(metaId)) return id2Meta[metaId];
-            var mergeMetaSettings = new MetaSettings();
+            if (id2Meta.TryGetValue(metaId, out var metaSettings)) return metaSettings;
+            metaSettings = new MetaSettings();
             if (copyFlags)
             {
-                mergeMetaSettings.AddMissing = addMissing;
-                mergeMetaSettings.UpdateMatching = updateMatching;
-                mergeMetaSettings.RemoveOrphaned = removeOrphaned;
+                metaSettings.AddMissing = addMissing;
+                metaSettings.UpdateMatching = updateMatching;
+                metaSettings.RemoveOrphaned = removeOrphaned;
             }
 
-            mergeMetaSettings.OnChange += FireOnChange;
+            metaSettings.OnChange += FireOnChange;
 
-            id2Meta[metaId] = mergeMetaSettings;
+            id2Meta[metaId] = metaSettings;
             FireOnChange();
-            return mergeMetaSettings;
+            return metaSettings;
         }
 
         /// <summary>
@@ -117,7 +144,7 @@ namespace Origine.BGDatabase
             if (mode == BGMergeModeEnum.Transfer) return true;
             return Has(metaId) ? GetSettings(metaId).Included : IncludedByDefault;
         }
-        
+
         /// <summary>
         /// is field included into settings? 
         /// </summary>
@@ -125,9 +152,8 @@ namespace Origine.BGDatabase
         {
             if (mode == BGMergeModeEnum.Transfer) return true;
             var metaId = field.MetaId;
-            if (!Has(metaId)) return IncludedByDefault;
-
             var metaSettings = GetSettings(metaId);
+            if (metaSettings == null) return IncludedByDefault;
             if (!metaSettings.Included) return false;
             return !metaSettings.UseIncludedFields || metaSettings.HasField(field.Id);
         }
@@ -174,7 +200,7 @@ namespace Origine.BGDatabase
         }
 
         /// <summary>
-        /// make sure to excluded provided field from settings 
+        /// make sure to exclude provided field from settings 
         /// </summary>
         public void ExcludeField(BGField field)
         {
@@ -288,6 +314,26 @@ namespace Origine.BGDatabase
         /// construct new database, using provided database and this merge settings as a source 
         /// </summary>
         public BGRepo NewRepo(BGRepo repo, bool copyValues) => new BGRepo(repo, IsMetaIncluded, IsFieldIncluded, copyValues);
+
+        /// <summary>
+        /// construct new database, using provided database and this merge settings as a source and entity filter to filter out rows
+        /// </summary>
+        public BGRepo NewRepo(BGRepo repo, bool copyValues, Predicate<BGEntity> entityFilter) => new BGRepo(repo, IsMetaIncluded, IsFieldIncluded, copyValues, entityFilter);
+
+        public Predicate<BGField> AddMissingFieldFilter { get; set; }
+
+        /// <summary>
+        /// Count how much metas included 
+        /// </summary>
+        public int CountIncluded(BGRepo repo)
+        {
+            var count = 0;
+            repo.ForEachMeta(meta =>
+            {
+                if (IsMetaIncluded(meta.Id)) count++;
+            });
+            return count;
+        }
 
         //================================================================================================
         //                                              Configuration
@@ -471,8 +517,7 @@ namespace Origine.BGDatabase
             public void RemoveField(BGId fieldId)
             {
                 if (fields == null) return;
-                if (!fields.Contains(fieldId)) return;
-                fields.Remove(fieldId);
+                if (!fields.Remove(fieldId)) return;
                 FireOnChange();
             }
 
@@ -577,10 +622,7 @@ namespace Origine.BGDatabase
 
                         if (fields == null) fields = new BGIdList();
                         fields.Clear();
-                        reader.ReadArray(() =>
-                        {
-                            fields.Add(reader.ReadId());
-                        });
+                        reader.ReadArray(() => { fields.Add(reader.ReadId()); });
 
                         break;
                     }
@@ -664,19 +706,45 @@ namespace Origine.BGDatabase
             void OnAfterMerge(BGRepo from, BGRepo to);
         }
 
-        public Predicate<BGField> AddMissingFieldFilter { get; set; }
+        /// <summary>
+        /// Implement this interface to be able to control if entity should be included into data, saved by SaveLoad addon. Return true to cancel the saving
+        /// </summary>
+        public interface ISaveLoadAddonSavedEntityFilter
+        {
+            /// <summary>
+            /// This method is called on SaveLoad addon Save method for each included row. Return true to cancel row inclusion
+            /// </summary>
+            bool OnSaveEntity(BGEntity entity);
+        }
 
         /// <summary>
-        /// Count how much metas included 
+        /// Implement this interface to be able to convert fields values during merging
         /// </summary>
-        public int CountIncluded(BGRepo repo)
+        public interface ICopyValueProcessor
         {
-            var count = 0;
-            repo.ForEachMeta(meta =>
+            bool ShouldBeProcessed(CopyValueInitContext context);
+            bool Process(CopyValueContext context);
+        }
+
+        public class CopyValueInitContext
+        {
+            public BGField FieldFrom;
+            public BGField FieldTo;
+        }
+
+        public class CopyValueContext : CopyValueInitContext
+        {
+            public BGEntity EntityFrom;
+            public BGEntity EntityTo;
+            public bool FireEvent;
+
+            public object ValueFrom => FieldFrom.GetValue(EntityFrom.Index);
+
+            public object ValueTo
             {
-                if (IsMetaIncluded(meta.Id)) count++;
-            });
-            return count;
+                get => FieldTo.GetValue(EntityTo.Index);
+                set => FieldTo.SetValue(EntityTo.Index, value);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSplitPanePlugins.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -50,7 +50,7 @@ namespace Origine.BGDatabase.Editor
                 var label = "";
                 if (list != null) label += "Plugins list is updated at " + new DateTime(list.readTime).ToString("g") + ". ";
                 BGEditorUtility.Label(label);
-                if (BGEditorUtility.Button("View in browser")) Application.OpenURL(BGPluginsManager.BrowUrl);
+                if (BGEditorUtility.Button(new GUIContent("View in browser", "Open plugins list page in your browser"))) Application.OpenURL(BGPluginsManager.BrowUrl);
 
                 GUILayout.FlexibleSpace();
             });

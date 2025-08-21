@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitWithSource.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -97,21 +97,21 @@ namespace Origine.BGDatabase
         private int GetIndex(BGCalcFlowI flow)
         {
             var obj = FetchObject(flow);
-            if (obj == null) throw new Exception("Can not get object index cause object is not found!");
+            if (obj == null) throw new Exception("Can not get an object index because the object is not found!");
             return ((BGIndexableI)obj).Index;
         }
 
         private BGId GetId(BGCalcFlowI flow)
         {
             var obj = FetchObject(flow);
-            if (obj == null) throw new Exception("Can not get object Id cause object is not found!");
+            if (obj == null) throw new Exception("Can not get an object Id because the object is not found!");
             return obj.Id;
         }
 
         private string GetName(BGCalcFlowI flow)
         {
             var obj = FetchObject(flow);
-            if (obj == null) throw new Exception("Can not get object name cause object is not found!");
+            if (obj == null) throw new Exception("Can not get an object name because the object is not found!");
             return ((BGObjectWithNameI)obj).Name;
         }
 

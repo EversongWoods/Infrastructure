@@ -1,11 +1,10 @@
 /*
 <copyright file="BGDataBinderGoA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Text;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -60,6 +59,8 @@ namespace Origine.BGDatabase
             get => sourceMethod;
             set => sourceMethod = value;
         }
+
+        public bool BindedOnce => bindedOnce;
 
         /// <summary>
         /// Is there any error in binder settings?

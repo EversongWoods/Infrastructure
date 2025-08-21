@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldLocaleAudioClip.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,9 +27,6 @@ namespace Origine.BGDatabase
         //================================================================================================
         //                                              Factory
         //================================================================================================
-        protected override Func<BGMetaEntity, BGId, string, BGField> CreateFieldFactory()
-        {
-            return (meta, id, name) => new BGFieldLocaleAudioClip(meta, id, name);
-        }
+        protected override Func<BGMetaEntity, BGId, string, BGField> CreateFieldFactory() => (meta, id, name) => new BGFieldLocaleAudioClip(meta, id, name);
     }
 }

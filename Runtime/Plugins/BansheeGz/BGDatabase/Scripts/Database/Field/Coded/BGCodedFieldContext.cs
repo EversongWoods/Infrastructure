@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCodedFieldContext.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -35,6 +35,11 @@ namespace Origine.BGDatabase
         }
 
         public static BGCodedFieldContext Get() => cellsPool.Get();
-        public void Dispose() => cellsPool.Return(this);
+        public void Dispose()
+        {
+            field = null;
+            entity = null;
+            cellsPool.Return(this);
+        }
     }
 }

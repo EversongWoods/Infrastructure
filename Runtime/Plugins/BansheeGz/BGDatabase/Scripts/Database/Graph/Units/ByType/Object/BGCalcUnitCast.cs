@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitCast.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,6 +30,7 @@ namespace Origine.BGDatabase
             ValueOutput(BGCalcTypeCodeRegistry.Entity, "as entity", "g", flow => (BGEntity)flow.GetValue<object>(a));
             ValueOutput(BGCalcTypeCodeRegistry.Field, "as field", "h", flow => (BGField)flow.GetValue<object>(a));
             ValueOutput(BGCalcTypeCodeRegistry.Meta, "as meta", "i", flow => (BGMetaEntity)flow.GetValue<object>(a));
+            ValueOutput(BGCalcTypeCodeRegistry.Long, "as long", "j", flow => (long)flow.GetValue<object>(a));
         }
     }
 }

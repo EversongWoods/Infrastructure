@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRowResolverField.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -29,10 +29,11 @@ namespace Origine.BGDatabase
 
         public BGRowRef FromString(string value)
         {
-            if (string.IsNullOrEmpty(value)) return null;
+            if (string.IsNullOrEmpty(value)) return BGRowRef.Empty;
             value = value.Trim();
             var rowRef = metaData1.StringToRowRef(value);
-            return rowRef ?? metaData2.StringToRowRef(value);
+            if (!rowRef.IsEmpty) return rowRef;
+            return metaData2.StringToRowRef(value);
         }
 
         public string ToString(BGId rowId)
@@ -72,7 +73,7 @@ namespace Origine.BGDatabase
             {
                 if (!value2EntityInited) InitValueToRow();
                 if (value2Entity != null && value2Entity.TryGetValue(value.Trim(), out var e1)) return new BGRowRef(meta.Id, e1);
-                return null;
+                return BGRowRef.Empty;
             }
 
             public string RowIdToString(BGId rowId)

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldEnumList.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,14 +13,18 @@ namespace Origine.BGDatabase
     /// Field with list of enums value (underlying type for enum is int)
     /// </summary>
     [FieldDescriptor(Name = "enumList", Folder = "Enum", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerEnumList")]
-    public class BGFieldEnumList : BGFieldEnumListA<int>
+    public class BGFieldEnumList : BGFieldEnumListA<int>, BGFieldEnumListContract
     {
         public const ushort CodeType = 11;
+
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
 
         //safe-to-use in multi-threaded environment
+        //these lists are used during WRITE phase (which can not be multi-threaded) of serialization only!
         private static readonly List<byte> TempList = new List<byte>();
+
+        //these lists are used during READ phase fromString (which can not be multi-threaded)!
         private static readonly List<string> TempStringList = new List<string>();
 
         //================================================================================================
@@ -98,6 +102,49 @@ namespace Origine.BGDatabase
             }
         }
 
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                var entityIndex = cellRequest.EntityIndex;
+                var offset = cellRequest.Offset;
+                try
+                {
+                    var count = (array[offset + 3] << 24) | (array[offset + 2] << 16) | (array[offset + 1] << 8) | array[offset];
+                    if (count == 0) StoreItems[entityIndex] = default;
+                    else
+                    {
+                        var list = StoreItems[entityIndex];
+                        if (list == null) list = new List<Enum>(count);
+                        else
+                        {
+                            list.Clear();
+                            if (list.Capacity < count) list.Capacity = count;
+                        }
+                        StoreItems[entityIndex] = list;
+
+                        var cursor = BGFieldInt.SizeOfTheValue;
+                        for (var j = 0; j < count; j++)
+                        {
+                            var valueOffset = offset + cursor;
+                            var value = (array[valueOffset + 3] << 24) | (array[valueOffset + 2] << 16) | (array[valueOffset + 1] << 8) | array[valueOffset];
+                            cursor += BGFieldInt.SizeOfTheValue;
+                            list.Add((Enum)Enum.ToObject(EnumType, value));
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
+                }
+            }
+        }
+
         /// <inheritdoc/>
         public override string ToString(int entityIndex)
         {
@@ -132,7 +179,7 @@ namespace Origine.BGDatabase
 
                 foreach (var literal in TempStringList)
                 {
-                    if (!Enum.IsDefined(EnumType, literal)) throw new BGException("Invalid enum value $ for enum $, entity index=$", literal, EnumType.FullName, entityIndex);
+                    if (!Enum.IsDefined(EnumType, literal)) throw new BGException("Invalid enum value $ for enum $, field=$, entity index=$", literal, EnumType.FullName, FullName, entityIndex);
                     list.Add((Enum)Enum.Parse(EnumType, literal));
                 }
 

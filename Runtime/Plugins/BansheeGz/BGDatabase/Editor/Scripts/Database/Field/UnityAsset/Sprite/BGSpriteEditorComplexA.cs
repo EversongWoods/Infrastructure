@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSpriteEditorComplexA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -51,6 +51,9 @@ namespace Origine.BGDatabase.Editor
                 case Texture2D _:
                     headerMessage = "(SpriteSheet: " + AssetDatabase.GetAssetPath(parent) + ")";
                     break;
+                case GameObject _:
+                    headerMessage = "(PSB: " + AssetDatabase.GetAssetPath(parent) + ")";
+                    break;
             }
 
             var window = BGPopup.GetPopup("Choose a sprite " + headerMessage, popup =>
@@ -80,7 +83,7 @@ namespace Origine.BGDatabase.Editor
                     GUILayout.Space(4);
 
                     BGEditorUtility.Label("Filter");
-                    var newFilter = GUILayout.TextField(filter, BGStyle.Editor_textField, GUILayout.Width(80));
+                    var newFilter = GUILayout.TextField(filter ?? "", BGStyle.Editor_textField, GUILayout.Width(80));
                     if (!string.Equals(newFilter, filter))
                     {
                         filter = newFilter;
@@ -264,12 +267,18 @@ namespace Origine.BGDatabase.Editor
 
             private double lastUpdated;
 
+            internal SpritesCache()
+            {
+            }
+
+            internal SpritesCache(double Period) => this.Period = Period;
+
             internal bool Get(string fullPath, BGAssetLoaderA loader, out SpriteWithParent result)
             {
                 if (EditorApplication.timeSinceStartup > lastUpdated + Period) Clear();
                 var dict = GetDict(loader);
 
-                return dict.TryGetValue(fullPath, out result);
+                return dict.TryGetValue(fullPath, out result) && result?.sprite != null;
             }
 
             private Dictionary<string, SpriteWithParent> GetDict(BGAssetLoaderA loader)
@@ -291,7 +300,7 @@ namespace Origine.BGDatabase.Editor
                 return dict;
             }
 
-            private void Clear()
+            public void Clear()
             {
                 lastUpdated = EditorApplication.timeSinceStartup;
                 path2SpriteResources.Clear();
@@ -299,10 +308,10 @@ namespace Origine.BGDatabase.Editor
                 path2SpriteOther.Clear();
             }
 
-            public void Add(BGAssetLoaderA loader, string fullPath, Object atlas, Sprite sprite)
+            public void Add(BGAssetLoaderA loader, string fullPath, Object parent, Sprite sprite)
             {
                 var dict = GetDict(loader);
-                dict[fullPath] = new SpriteWithParent { parent = atlas, sprite = sprite };
+                dict[fullPath] = new SpriteWithParent { parent = parent, sprite = sprite };
             }
 
             internal class SpriteWithParent

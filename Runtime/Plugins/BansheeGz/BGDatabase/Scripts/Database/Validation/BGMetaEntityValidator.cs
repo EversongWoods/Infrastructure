@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaEntityValidator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,7 +17,7 @@ namespace Origine.BGDatabase
         //=================================================================================================================
         //                      Static
         //=================================================================================================================
-        private static readonly Dictionary<Type, Type> MetaType2ValidatorType = new Dictionary<Type, Type>();
+        private static readonly List<Tuple<Type, Type>> MetaType2ValidatorType = new List<Tuple<Type, Type>>();
 
         /// <summary>
         /// Get validator for provided entity
@@ -25,7 +25,7 @@ namespace Origine.BGDatabase
         public static BGMetaEntityValidator GetValidator(BGMetaEntity meta)
         {
             if (MetaType2ValidatorType.Count == 0) FillInValidators<BGMetaEntityValidator>(MetaType2ValidatorType);
-            var validator = BGUtil.Get(MetaType2ValidatorType, meta.GetType());
+            var validator = BGFieldValidator.Find(MetaType2ValidatorType, meta.GetType());
             var metaEntityValidator = validator != null ? BGUtil.Create<BGMetaEntityValidator>(validator, false) : new BGMetaEntityValidator();
             metaEntityValidator.meta = meta;
             return metaEntityValidator;

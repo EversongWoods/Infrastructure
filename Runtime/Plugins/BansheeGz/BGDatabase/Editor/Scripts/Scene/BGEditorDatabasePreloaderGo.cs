@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEditorDatabasePreloaderGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -37,7 +37,7 @@ namespace Origine.BGDatabase.Editor
             if (preloader.PrintLoadingTime && !EditorApplication.isPlaying && EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 //we need to skip it otherwise database will be loaded before BGDatabasePreloaderGo.Awake is called!
-                BGEditorUtility.UniformStyle(() => BGEditorUtility.Label("Entering playmode, please, wait..."));
+                BGEditorUtility.UniformStyle(() => BGEditorUtility.Label("Entering playmode, please wait..."));
                 return;
             }
 

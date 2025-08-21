@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBoltGetByKeyV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -25,8 +25,8 @@ namespace Origine.BGDatabase.Editor
             AddOutput(EntitiesOutput);
 
             //key property
-            Add(new BGExtensionClassesKey(key));
-            var keyPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(key.Name);
+            Add(new BGExtensionClassesKey(key, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
+            var keyPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(key.Name);
 
             AddFlowMethod(GetEntityMethod, typeof(BGEntity).FullName, b =>
             {

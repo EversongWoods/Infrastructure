@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationResolverFieldMTSV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,9 +11,9 @@ namespace Origine.BGDatabase
 {
     public class BGSyncRelationResolverFieldMTSV : BGSyncRelationResolverFieldMT
     {
-        private BGFieldManyRelationsSingle relationField => (BGFieldManyRelationsSingle)relation;
-        public BGSyncRelationResolverFieldMTSV(List<BGSyncRowResolver> rowResolvers, BGFieldManyRelationsSingle relation, BGRepo backupRepo) 
-            : base(rowResolvers, relation, backupRepo)
+        private BGFieldManyRelationsSingleContract relationField => (BGFieldManyRelationsSingleContract)relation;
+        public BGSyncRelationResolverFieldMTSV(List<BGSyncRowResolver> rowResolvers, BGFieldManyRelationsSingleContract relation, BGRepo backupRepo) 
+            : base(rowResolvers, (BGField)relation, backupRepo)
         {
         }
 
@@ -27,7 +27,7 @@ namespace Origine.BGDatabase
         public override string ToExternalFormat(int index)
         {
             var value = relationField.GetStoredValue(index);
-            if (value == null) return null;
+            if (value.IsEmpty) return null;
             return Resolve(value);
         }
     }

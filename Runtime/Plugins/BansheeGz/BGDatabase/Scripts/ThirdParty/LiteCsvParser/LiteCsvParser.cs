@@ -378,7 +378,9 @@ namespace Origine.BGDatabase
                 else Writer.Write(QuotedFormat, columns[i].Replace(OneQuote, TwoQuotes));
             }
 
-            Writer.Write("\r\n");
+            //BGDatabase change
+            // Writer.Write("\r\n");
+            Writer.Write(Environment.NewLine);
         }
 
         // Propagate Dispose to StreamWriter

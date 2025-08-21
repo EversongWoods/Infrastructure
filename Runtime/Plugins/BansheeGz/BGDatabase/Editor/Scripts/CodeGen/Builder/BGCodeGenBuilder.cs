@@ -1,6 +1,6 @@
 /*
-<copyright file="BGCodeGenAbstractBuilder.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+<copyright file="BGCodeGenBuilder.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase.Editor
     public class BGCodeGenBuilder : BGCodeGenBuilder.BuilderI
     {
         private int linesCount;
-        protected readonly StringBuilder stringBuilder;
+        private readonly StringBuilder stringBuilder;
 
         public int Indent { get; set; }
 
@@ -22,6 +22,8 @@ namespace Origine.BGDatabase.Editor
 
         public int LinesCount => linesCount;
 
+        private bool lineStart = true;
+        
         public BGCodeGenBuilder()
         {
             stringBuilder = new StringBuilder();
@@ -30,29 +32,52 @@ namespace Origine.BGDatabase.Editor
         //================================================================================================
         //                                              Builder
         //================================================================================================
+        public void Append(string line, params object[] args)
+        {
+            CheckIndent();
+            if (args == null || args.Length == 0) stringBuilder.Append(line);
+            else
+            {
+                try
+                {
+                    ProcessArguments(line, args);
+                }
+                catch (Exception e)
+                {
+                    throw new Exception($"Can not format a message {line}: " + e.Message, e);
+                }
+            }
+        }
+
         public void AppendLine(string line, params object[] args)
         {
             linesCount++;
-            // for (var i = 0; i < Indent; i++) stringBuilder.Append('\t');
-            if (Indent > 0) stringBuilder.Append('\t', Indent);
+            CheckIndent();
 
             if (args == null || args.Length == 0) stringBuilder.AppendLine(line);
             else
                 try
                 {
-                    var argsLength = args.Length;
-                    var tokens = line.Split('$');
-                    if (tokens.Length > argsLength + 1)
-                        throw new BGException("Incorrect usage of Format() method: number of tokens greater than number of arguments+1: $>$", tokens.Length, argsLength + 1);
-
-                    stringBuilder.Append(tokens[0]);
-                    for (var i = 1; i < tokens.Length; i++) stringBuilder.Append(args[i - 1]).Append(tokens[i]);
+                    ProcessArguments(line, args);
                     stringBuilder.AppendLine();
                 }
                 catch (Exception e)
                 {
-                    throw new Exception("Can not format a message: " + e.Message, e);
+                    throw new Exception($"Can not format a message {line}: " + e.Message, e);
                 }
+            lineStart = true;
+        }
+
+        private void ProcessArguments(string line, object[] args)
+        {
+            var argsLength = args.Length;
+            var tokens = line.Split('$');
+            if (tokens.Length > argsLength + 1)
+                throw new BGException("Incorrect usage of Format() method: number of tokens greater than number of arguments+1: $>$", tokens.Length,
+                    argsLength + 1);
+
+            stringBuilder.Append(tokens[0]);
+            for (var i = 1; i < tokens.Length; i++) stringBuilder.Append(args[i - 1]).Append(tokens[i]);
         }
 
 
@@ -60,6 +85,7 @@ namespace Origine.BGDatabase.Editor
         {
             linesCount++;
             stringBuilder.AppendLine();
+            lineStart = true;
         }
 
         public void Clear()
@@ -67,6 +93,7 @@ namespace Origine.BGDatabase.Editor
             stringBuilder?.Clear();
             linesCount = 0;
             Indent = 0;
+            lineStart = true;
         }
 
         public bool Has(string value)
@@ -76,8 +103,16 @@ namespace Origine.BGDatabase.Editor
             if (content == null) return false;
             return content.Contains(value);
         }
+        
+        private void CheckIndent()
+        {
+            if (!lineStart) return;
+            lineStart = false;
+            if (Indent > 0) stringBuilder.Append('\t', Indent);
+        }
 
-        public struct BracesHelper : IDisposable
+
+        public readonly struct BracesHelper : IDisposable
         {
             private readonly BuilderI codeGen;
 
@@ -99,6 +134,7 @@ namespace Origine.BGDatabase.Editor
         public interface BuilderI
         {
             int LinesCount { get; }
+            void Append(string line, params object[] args);
             void AppendLine(string line, params object[] args);
             void AppendLine();
             IDisposable Braces { get; }

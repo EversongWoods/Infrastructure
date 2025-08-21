@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldUnityScriptableObject.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -132,6 +132,23 @@ namespace Origine.BGDatabase
                     throw new BGException("Unknown version: $", version);
                 }
             }
+        }
+
+        /// <summary>
+        /// Can provided object be assigned as a value? 
+        /// </summary>
+        public bool CanBeAssigned(ScriptableObject value)
+        {
+            if (value == null) return true;
+            if (ScriptableObjectType == null) return true;
+
+            if (ScriptableObjectType != value.GetType())
+            {
+                if (!allowSubclasses) return false;
+                if (!value.GetType().IsSubclassOf(ScriptableObjectType)) return false;
+            }
+
+            return true;
         }
     }
 }

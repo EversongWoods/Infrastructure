@@ -1,17 +1,19 @@
 /*
 <copyright file="BGCalcSearchTreeProvider.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     public class BGCalcSearchTreeProvider : ScriptableObject, ISearchWindowProvider
     {
         public Func<SearchTreeEntry, SearchWindowContext, bool> OnSelect;

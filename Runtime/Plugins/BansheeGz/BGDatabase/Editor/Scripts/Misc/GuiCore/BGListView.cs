@@ -1,6 +1,6 @@
 /*
 <copyright file="BGListView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -24,6 +24,8 @@ namespace Origine.BGDatabase.Editor
         public Action<T, int> OnSelectAdvanced;
         protected Func<T, string> customNameProvider;
 
+        public Func<int> HeightProvider;
+
         public Func<T, string> CustomNameProvider
         {
             get => customNameProvider;
@@ -45,21 +47,22 @@ namespace Origine.BGDatabase.Editor
             get => selected;
             set
             {
-                var changed = !Equals(selected, value);
+                 var changed = !Equals(selected, value);
                 selected = value;
-                if (!changed || OnSelect == null) return;
+                if (!changed) return;
 
                 SelectionChanged?.Invoke();
-                OnSelect(selected);
+                OnSelect?.Invoke(selected);
                 if (ExitGuiOnSelect) GUIUtility.ExitGUI();
             }
         }
 
         protected readonly BGScrollView scrollView = new BGScrollView();
         private readonly BGView view;
-        private bool keyboardFocus;
+        // private bool keyboardFocus;
 
         protected float LabelHeight;
+        private readonly bool itemTypeIsSelectable = typeof(BGListViewItemSelectable).IsAssignableFrom(typeof(T));
 
         public BGListView(string name, Func<List<T>> provider)
         {
@@ -75,54 +78,108 @@ namespace Origine.BGDatabase.Editor
                 else
                 {
                     var processingMouseUp = @event.type == EventType.MouseDown;
-                    var mouseUpFetched = false;
-                    var newSelected = default(T);
-
-                    for (var i = 0; i < data.Count; i++)
-                    {
-                        var item = data[i];
-                        var isCurrent = selected != null && AreEqual(selected,  item);
-
-                        var guiStyle = isCurrent ? BGStyle.CellSelected : i % 2 == 0 ? BGStyle.Cell : BGStyle.Cell2;
-
-                        ItemUi(item, guiStyle, isCurrent);
-
-                        if (processingMouseUp)
-                            if (GUILayoutUtility.GetLastRect().Contains(@event.mousePosition))
-                            {
-                                mouseUpFetched = true;
-                                newSelected = item;
-                            }
-                    }
+                    ShowData(data, processingMouseUp, @event, out var newSelected, out var mouseUpFetched);
 
                     OnDataEnd();
 
-                    if (processingMouseUp) keyboardFocus = mouseUpFetched;
+                    // if (processingMouseUp) keyboardFocus = mouseUpFetched;
 
                     if (!Equals(newSelected, default(T))) Selected = newSelected;
                 }
 
-                if (keyboardFocus && Selected != null && @event.type == EventType.KeyDown && GUIUtility.keyboardControl == 0)
+                if (Selected != null && @event.type == EventType.KeyDown && GUIUtility.keyboardControl == 0 && data.Count > 1 
+                    && !(@event.control || @event.shift || @event.alt))
                     switch (@event.keyCode)
                     {
                         case KeyCode.UpArrow:
                         {
-                            var index = data.FindIndex(entity => AreEqual(entity,  Selected));
-                            if (index > 0) Selected = data[index - 1];
-                            else Selected = data[data.Count - 1];
+                            var index = data.FindIndex(entity => AreEqual(entity, Selected));
+                            if (!itemTypeIsSelectable) Selected = index > 0 ? data[index - 1] : data[data.Count - 1];
+                            else
+                            {
+                                var targetIndex = index > 0 ? index - 1 : data.Count - 1;
+                                while (targetIndex != index)
+                                {
+                                    if (((BGListViewItemSelectable)data[targetIndex]).CanBeSelected(data[targetIndex])) break;
+                                    targetIndex--;
+                                    if (targetIndex == -1) targetIndex = data.Count - 1;
+                                }
+
+                                if (targetIndex != index) Selected = data[targetIndex];
+                            }
 
                             break;
                         }
                         case KeyCode.DownArrow:
                         {
                             var index = data.FindIndex(entity => AreEqual(entity, Selected));
-                            if (index < data.Count - 1) Selected = data[index + 1];
-                            else Selected = data[0];
+                            if (!itemTypeIsSelectable) Selected = index < data.Count - 1 ? data[index + 1] : data[0];
+                            else
+                            {
+                                var targetIndex = index < data.Count - 1 ? index + 1 : 0;
+                                while (targetIndex != index)
+                                {
+                                    if (((BGListViewItemSelectable)data[targetIndex]).CanBeSelected(data[targetIndex])) break;
+                                    targetIndex++;
+                                    if (targetIndex == data.Count) targetIndex = 0;
+                                }
 
+                                if (targetIndex != index) Selected = data[targetIndex];
+                            }
+                            
                             break;
                         }
                     }
             });
+        }
+
+        protected Vector2 scrollViewPosition;
+
+        private void ShowData(List<T> data, bool processingMouseUp, Event @event, out T newSelected, out bool mouseUpFetched)
+        {
+            mouseUpFetched = false;
+            newSelected = default(T);
+
+            if (HeightProvider == null)
+            {
+                for (var i = 0; i < data.Count; i++)
+                {
+                    var item = data[i];
+                    ShowItem(processingMouseUp, @event, ref newSelected, ref mouseUpFetched, item, i);
+                }
+            }
+            else
+            {
+                //viewport
+                if (BGEditorUtility.EventIsLayout) scrollViewPosition = scrollView.Position;
+                var offset = scrollViewPosition.y < BGEditorUtility.MinRowHeight ? 0 : (int)Mathf.Floor(scrollViewPosition.y / BGEditorUtility.MinRowHeight);
+                var numberOfItems = (int)Mathf.Ceil(HeightProvider() / (float)BGEditorUtility.MinRowHeight);
+                var limit = offset + numberOfItems;
+                if (offset > 0) GUILayout.Space(offset * BGEditorUtility.MinRowHeight);
+                for (var i = offset; i < limit && i < data.Count; i++)
+                {
+                    var item = data[i];
+                    ShowItem(processingMouseUp, @event, ref newSelected, ref mouseUpFetched, item, i);
+                }
+
+                if (limit < data.Count) GUILayout.Space((data.Count - limit) * BGEditorUtility.MinRowHeight);
+            }
+        }
+
+        private void ShowItem(bool processingMouseUp, Event @event, ref T newSelected, ref bool mouseUpFetched, T item, int index)
+        {
+            var isCurrent = selected != null && AreEqual(selected, item);
+
+            var guiStyle = isCurrent ? BGStyle.CellSelected : (index & 1) == 0 ? BGStyle.Cell : BGStyle.Cell2;
+
+            ItemUi(item, guiStyle, isCurrent);
+
+            if (processingMouseUp && (!itemTypeIsSelectable || ((BGListViewItemSelectable)item).CanBeSelected(item)))
+                if (GUILayoutUtility.GetLastRect().Contains(@event.mousePosition))
+                {
+                    mouseUpFetched = true;
+                    newSelected = item;
+                }
         }
 
         private bool AreEqual(T selected, T item) => Equals(selected, item);
@@ -134,8 +191,8 @@ namespace Origine.BGDatabase.Editor
         protected virtual void ItemUi(T item, GUIStyle guiStyle, bool isCurrent)
         {
             var text = customNameProvider == null ? ((BGObjectWithNameI)item).Name : customNameProvider(item);
-            if (MaxWidth > 0) GUILayout.Label(text, guiStyle, GUILayout.Width(MaxWidth));
-            else GUILayout.Label(text, guiStyle);
+            if (MaxWidth > 0) GUILayout.Label(text, guiStyle, GUILayout.Width(MaxWidth), GUILayout.Height(BGEditorUtility.MinRowHeight));
+            else GUILayout.Label(text, guiStyle, GUILayout.Height(BGEditorUtility.MinRowHeight));
         }
 
         public BGListView(string name, Func<List<T>> provider, T selected) : this(name, provider)
@@ -164,7 +221,7 @@ namespace Origine.BGDatabase.Editor
                 //------------------- delete
                 if (OnDelete != null && GUILayout.Button("", BGStyle.ButtonDelete, BGEditorUtility.OptionsMinRect))
                 {
-                    BGEditorUtility.ExitIf(selected == null, "Please, select a row to remove");
+                    BGEditorUtility.ExitIf(selected == null, "Please select a row to remove");
                     OnDelete(selected);
                 }
 
@@ -184,14 +241,13 @@ namespace Origine.BGDatabase.Editor
         {
         }
 
-        public void ClearSelected()
-        {
-            selected = default;
-        }
+        public void ClearSelected() => selected = default;
 
-        public void InitSelected(T value)
+        public void InitSelected(T value) => selected = value;
+
+        public interface BGListViewItemSelectable
         {
-            selected = value;
+            bool CanBeSelected(T t);
         }
     }
 }

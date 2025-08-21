@@ -1,21 +1,23 @@
 /*
 <copyright file="BGFieldUnityAssetArrayA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+#if !BG_SA
 using Object = UnityEngine.Object;
+#endif
+
 
 namespace Origine.BGDatabase
 {
     /// <summary>
     /// Abstract field referencing unity asset array
     /// </summary>
-    public abstract partial class BGFieldUnityAssetArrayA<T> : BGFieldCachedA<T[], string>,
+    public abstract partial class BGFieldUnityAssetArrayA<T> : BGFieldCachedA<T[], string>, BGBinaryBulkLoaderClass,
         BGAssetLoaderA.WithLoaderI, BGStorableString, BGAddressablesAssetI where T : Object
     {
         //================================================================================================
@@ -162,21 +164,38 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
-            if (segment.Count == 0) Store[entityIndex] = null;
-            else Store[entityIndex] = Encoding.UTF8.GetString(segment.Array, segment.Offset, segment.Count);
+            if (segment.Count == 0) StoreItems[entityIndex] = null;
+            else StoreItems[entityIndex] = Encoding.UTF8.GetString(segment.Array, segment.Offset, segment.Count);
         }
-
+        
         /// <inheritdoc />
-        public override string ToString(int entityIndex)
+        public void FromBytes(BGBinaryBulkRequestClass request)
         {
-            return GetStoredValue(entityIndex);
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            var encoding = Encoding.UTF8;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                try
+                {
+                    StoreItems[cellRequest.EntityIndex] = encoding.GetString(array, cellRequest.Offset, cellRequest.Count);
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
+                }
+            }
         }
+        /// <inheritdoc />
+        public override string ToString(int entityIndex) => GetStoredValue(entityIndex);
 
         /// <inheritdoc />
         public override void FromString(int entityIndex, string value)
         {
-            if (string.IsNullOrEmpty(value)) Store[entityIndex] = null;
-            else Store[entityIndex] = value;
+            if (string.IsNullOrEmpty(value)) StoreItems[entityIndex] = null;
+            else StoreItems[entityIndex] = value;
         }
 
         //================================================================================================

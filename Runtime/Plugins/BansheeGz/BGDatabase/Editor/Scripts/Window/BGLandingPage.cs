@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLandingPage.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -18,7 +18,7 @@ namespace Origine.BGDatabase.Editor
             CreateNewPage
         }
 
-        private const int Width = 600;
+        private const int Width = 650;
         private const int Height = 300;
         private static StateEnum state;
         private static BGWizardTransition transition;
@@ -162,7 +162,8 @@ namespace Origine.BGDatabase.Editor
                 createNewPane.CreateNewGui(() =>
                 {
                     GUILayout.FlexibleSpace();
-                    if (wizardType != null) enableWizard = GUILayout.Toggle(enableWizard, "I want to import data from Excel/GoogleSheets (you can launch this wizard from data source page later)", BGStyle.Editor_Toggle);
+                    if (wizardType != null) enableWizard = GUILayout.Toggle(enableWizard, "Import data from Excel/GoogleSheets" +
+                                                                                          " (You can run this wizard later from 'Export/Import->Data source')", BGStyle.Editor_Toggle);
                     Button(enableWizard ? "Create and open data wizard >>" : "Create >>", () => pressed = true);
                     return pressed;
                 });
@@ -172,7 +173,7 @@ namespace Origine.BGDatabase.Editor
 
         private static void OpenWizard()
         {
-            //we use reflection cause lite package does not have a wizard class
+            //we use reflection because lite package does not have a wizard class
             // BGImportStructureWizard.Open(null, null);
             BGPrivate.Invoke(wizardType, "Open", new[] { typeof(BGDsExcel), typeof(BGDsGoogleSheets), typeof(bool) }, null, null, true);
         }
@@ -189,7 +190,7 @@ namespace Origine.BGDatabase.Editor
             Application.OpenURL(url);
         }
 
-        private static void Button(string message, Action action)
+        public static void Button(string message, Action action)
         {
             if (!GUILayout.Button(message, new GUIStyle(BGStyle.Button) { fontSize = 17 }, GUILayout.Height(40))) return;
             action();

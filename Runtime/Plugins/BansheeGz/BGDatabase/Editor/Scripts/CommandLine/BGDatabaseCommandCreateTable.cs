@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDatabaseCommandCreateTable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -38,6 +38,7 @@ namespace Origine.BGDatabase.Editor
             Type2Factory.Add(GetFieldType(typeof(BGFieldId)), (meta, fieldProto) => new BGFieldId(meta, fieldProto.Name));
             Type2Factory.Add(GetFieldType(typeof(BGFieldInt)), (meta, fieldProto) => new BGFieldInt(meta, fieldProto.Name));
             Type2Factory.Add(GetFieldType(typeof(BGFieldLong)), (meta, fieldProto) => new BGFieldLong(meta, fieldProto.Name));
+            Type2Factory.Add(GetFieldType(typeof(BGFieldDateTime)), (meta, fieldProto) => new BGFieldDateTime(meta, fieldProto.Name));
             Type2Factory.Add(GetFieldType(typeof(BGFieldQuaternion)), (meta, fieldProto) => new BGFieldQuaternion(meta, fieldProto.Name));
             Type2Factory.Add(GetFieldType(typeof(BGFieldRay)), (meta, fieldProto) => new BGFieldRay(meta, fieldProto.Name));
             Type2Factory.Add(GetFieldType(typeof(BGFieldRay2d)), (meta, fieldProto) => new BGFieldRay2d(meta, fieldProto.Name));

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoBinaryV6.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -33,7 +33,7 @@ namespace Origine.BGDatabase
             var version = binder.ReadInt();
             var repo = new BGRepo { BinaryFormatVersion = version };
 
-            if (dataBytes.Length < 21) return repo;
+            if (binder.Length < 21) return repo;
             if (binder.ReadId() != UniqueId) throw new Exception("Provided binary array is not a valid BGDatabase content!");
 
             //encryption
@@ -49,17 +49,14 @@ namespace Origine.BGDatabase
                     var encryptor = Activator.CreateInstance(encryptorClass) as BGEncryptor;
                     if (encryptor == null) throw new BGException("BGDatabase content is encrypted, can not create encryptor $- it does not implement BGEncryptor interface!", encryptorType);
 
-                    var decryptedData = encryptor.Decrypt(new ArraySegment<byte>(dataBytes, binder.Cursor, binder.Length - binder.Cursor), encryptorConfig);
+                    var decryptedData = encryptor.Decrypt(new ArraySegment<byte>(binder.Array, binder.Cursor, binder.Length - binder.Cursor), encryptorConfig);
                     binder = new BGBinaryReader(decryptedData);
                 }
                 else binder.ShiftCursor(-16);
             }
 
-
-            binder.ReadArray(() =>
-            {
-                repo.Addons.Add(BGAddon.FromBinary(binder));
-            });
+            var localBinder = binder;
+            binder.ReadArray(() => repo.Addons.Add(BGAddon.FromBinary(localBinder)));
 
             var settingsAddon = repo.Addons.Get<BGAddonSettings>();
             var multithreaded = false;
@@ -68,8 +65,8 @@ namespace Origine.BGDatabase
                 multithreaded = settingsAddon.MultiThreadedLoading;
 
                 if (settingsAddon.ZippedContent)
-                    //uncompress
-                    using (var deflateStream = new DeflateStream(new MemoryStream(dataBytes, binder.Cursor, dataBytes.Length - binder.Cursor), CompressionMode.Decompress))
+                    //decompress
+                    using (var deflateStream = new DeflateStream(new MemoryStream(binder.Array, binder.Cursor, binder.Length - binder.Cursor), CompressionMode.Decompress))
                     {
                         using (var outputStream = new MemoryStream())
                         {
@@ -79,23 +76,23 @@ namespace Origine.BGDatabase
                     }
             }
 
-            if (BGAddonLazyLoad.Enabled(repo)) repo.LazyLoader = new BGLazyLoaderRepo(() => ReadMetas(binder, repo, true, multithreaded));
-            else ReadMetas(binder, repo, false, multithreaded);
+            ReadMetas(binder, repo, multithreaded);
 
             return repo;
         }
 
-        private static void ReadMetas(BGBinaryReader binder, BGRepo repo, bool lazyLoadEnabled, bool multithreaded)
+        private static void ReadMetas(BGBinaryReader binder, BGRepo repo, bool multithreaded)
         {
             if (Application.platform == RuntimePlatform.WebGLPlayer) multithreaded = false;
 
             BGMultiThreadedLoader multiThreadedLoader = null;
-            if (!lazyLoadEnabled && multithreaded) multiThreadedLoader = new BGMultiThreadedLoader();
+            if (multithreaded) multiThreadedLoader = new BGMultiThreadedLoader();
 
+            var factoryContext = repo.Addons.Get<BGAddonCodeGen>()?.NewFactoryContext();
             binder.ReadArray(() =>
             {
                 //meta
-                var meta = BGMetaEntity.FromBinary(binder, repo);
+                var meta = BGMetaEntity.FromBinary(binder, repo, factoryContext);
 
                 //entities
                 var entityIds = binder.ReadByteArray();
@@ -111,7 +108,6 @@ namespace Origine.BGDatabase
                 }
 
                 //fields
-                var loader = lazyLoadEnabled ? new BGLazyLoaderMeta(meta, meta.EntitiesToList()) : null;
                 binder.ReadArray(() =>
                 {
                     var field = BGField.FromBinary(binder, meta);
@@ -121,12 +117,7 @@ namespace Origine.BGDatabase
                     var fieldValues = binder.ReadByteArray();
                     if (fieldValues.Count > 0)
                     {
-                        if (loader != null)
-                        {
-                            if (field.ConstantSize > 0) field.Loader = new BGLazyLoaderFieldConstantSize(field, fieldValues, loader);
-                            else field.Loader = new BGLazyLoaderFieldVariantSize(field, fieldValues, loader);
-                        }
-                        else if (multithreaded)
+                        if (multithreaded)
                             multiThreadedLoader.AddAction(() => ReadFieldValues(fieldValues, field, entitiesCount, multiThreadedLoader.AddException), !field.SupportMultiThreadedLoading);
                         else
                             ReadFieldValues(fieldValues, field, entitiesCount, e =>

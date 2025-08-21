@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListInt.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Field with list of ints value
     /// </summary>
     [FieldDescriptor(Name = "listInt", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListInt")]
-    public partial class BGFieldListInt : BGFieldCachedStructListA<int>
+    public partial class BGFieldListInt : BGFieldCachedStructListA<int>, BGFieldListIntContract
     {
         public const ushort CodeType = 17;
 
@@ -40,6 +40,8 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override int ValueFromBytes(ArraySegment<byte> segment) => BGFieldInt.ValueFromBytes(segment);
+
+        protected override int ValueFromBytes(byte[] array, int offset) => (array[offset + 3] << 24) | (array[offset + 2] << 16) | (array[offset + 1] << 8) | array[offset];
 
         /// <inheritdoc/>
         protected override string ValueToString(int value) => BGFieldInt.ValueToString(value);

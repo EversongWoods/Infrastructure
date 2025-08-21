@@ -1,6 +1,6 @@
 /*
 <copyright file="BGView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -25,17 +25,11 @@ namespace Origine.BGDatabase.Editor
 
         public class DefaultView : BGView
         {
-            private readonly Action action;
+            protected readonly Action action;
 
-            public DefaultView(Action action)
-            {
-                this.action = action;
-            }
+            public DefaultView(Action action) => this.action = action;
 
-            public override void Gui()
-            {
-                action();
-            }
+            public override void Gui() => action();
         }
     }
 }

@@ -1,9 +1,8 @@
 /*
 <copyright file="BGSyncRelationResolverByIdSTSV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
-
 
 namespace Origine.BGDatabase
 {
@@ -15,10 +14,10 @@ namespace Origine.BGDatabase
 
         protected override string ToExternalFormatInternal(string value)
         {
-            if (value.Length != 22) return value;
+            if (value.Length != 22 || !BGId.TryParse(value, out var toEntityId)) return value;
 
-            var toEntityId = new BGId(value);
-            return BGFieldRelationSingle.IdToString(toEntityId, backUpMeta[toEntityId]);
+            var backupEntity = backUpMeta[toEntityId];
+            return BGFieldRelationSingle.IdToString(toEntityId, backupEntity);
         }
     }
 }

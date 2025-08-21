@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldDoubleNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,9 +13,10 @@ namespace Origine.BGDatabase
     /// nullable double Field 
     /// </summary>
     [FieldDescriptor(Name = "double?", Folder = "Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerDoubleNullable")]
-    public partial class BGFieldDoubleNullable : BGFieldCachedStructNullableA<double>
+    public partial class BGFieldDoubleNullable : BGFieldCachedStructNullableA<double>, BGFieldDoubleNullableContract
     {
         public const ushort CodeType = 37;
+
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
 
@@ -40,6 +41,8 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override double ValueFromBytes(ArraySegment<byte> segment) => BGFieldDouble.ValueFromBytes(segment);
+
+        protected override double ValueFromBytes(byte[] array, int offset) => BitConverter.ToDouble(array, offset);
 
         /// <inheritdoc/>
         protected override string ValueToString(double value) => BGFieldDouble.ValueToString(value);

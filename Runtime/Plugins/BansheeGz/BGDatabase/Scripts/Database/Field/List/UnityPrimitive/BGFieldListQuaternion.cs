@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListQuaternion.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Field with list of quaternions value
     /// </summary>
     [FieldDescriptor(Name = "listQuaternion", Folder = "List/Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListQuaternion")]
-    public partial class BGFieldListQuaternion : BGFieldCachedStructListA<Quaternion>
+    public partial class BGFieldListQuaternion : BGFieldCachedStructListA<Quaternion>, BGFieldListQuaternionContract
     {
         public const ushort CodeType = 21;
 
@@ -41,7 +41,16 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override Quaternion ValueFromBytes(ArraySegment<byte> segment) => BGFieldQuaternion.ValueFromBytes(segment);
-
+        protected override Quaternion ValueFromBytes(byte[] array, int offset)
+        {
+            return new Quaternion
+            (
+                BitConverter.ToSingle(array, offset),
+                BitConverter.ToSingle(array, offset + 4),
+                BitConverter.ToSingle(array, offset + 8),
+                BitConverter.ToSingle(array, offset + 12)
+            );
+        }
         /// <inheritdoc/>
         protected override string ValueToString(Quaternion value) => BGFieldQuaternion.ValueToString(value);
 

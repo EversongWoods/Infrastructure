@@ -1,6 +1,6 @@
 /*
 <copyright file="BGKeyReference.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -63,7 +63,7 @@ namespace Origine.BGDatabase
             {
                 var metaConstraintId = MetaIdConstraint;
                 if (!metaConstraintId.IsEmpty && key.MetaId != metaConstraintId)
-                    throw new Exception("Can not assign a key, cause meta is wrong. IDs mismatch "
+                    throw new Exception("Can not assign the key because the meta is wrong. Meta IDs mismatch "
                                         + key.MetaId + "!=" + metaConstraintId);
                 metaId = key.MetaId.ToString();
                 keyId = key.Id.ToString();
@@ -74,10 +74,16 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Reset internal state
         /// </summary>
-        public void Reset()
+        public override void Reset()
         {
-            metaId = null;
+            base.Reset();
             keyId = null;
+            key = null;
+        }
+
+        public override void ClearDatabaseReferences()
+        {
+            base.ClearDatabaseReferences();
             key = null;
         }
 

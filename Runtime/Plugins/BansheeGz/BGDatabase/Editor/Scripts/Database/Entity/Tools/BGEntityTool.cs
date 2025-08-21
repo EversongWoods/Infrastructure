@@ -1,10 +1,11 @@
 /*
 <copyright file="BGEntityTool.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -27,6 +28,7 @@ namespace Origine.BGDatabase.Editor
         public abstract void Ui();
         public abstract void DoIt();
 
+        public virtual bool IsEnabled(BGMetaEntity meta) => true;
         public void Open(BGEntitySelection selection, BGMetaEntity meta, BGEntity owner, Vector2 mousePos)
         {
             var tool = (BGEntityTool)Activator.CreateInstance(GetType());
@@ -53,11 +55,31 @@ namespace Origine.BGDatabase.Editor
             if (window != null) window.Repaint();
         }
 
+        protected void ShowError(string message) => BGEditorUtility.HelpBox(message, MessageType.Error);
+
+        protected static void ShowField(BGMetaEntity meta, BGField field, Action<BGField> onFieldSelect, Predicate<BGField> filter, string fieldName = "Field", int labelWidth=120)
+        {
+            BGEditorUtility.Horizontal(() =>
+            {
+                if (!string.IsNullOrEmpty(fieldName)) BGEditorUtility.Label(fieldName, GUILayout.Width(120));
+                if (GUILayout.Button(field == null ? "None" : field.Name, field == null ? BGStyle.ButtonError : BGStyle.Button))
+                {
+                    var listView = new BGFBFieldsList(meta, field == null ? null : new BGDBField.FieldPath(field, null), filter);
+                    listView.OnSelect = f =>
+                    {
+                        onFieldSelect(f == null ? null : f.TargetField);
+                        listView.Close();
+                    };
+                    BGPopup.Popup("Choose a field", 400, BGEditorDataBinderFieldGo.DefaultListHeight, popup => listView.Gui(popup));
+                }
+            });
+        }
+
         private static void Body(BGEntityTool tool, Action afterProcess)
         {
             if (tool?.Meta == null || tool.Meta.IsDeleted)
             {
-                BGEditorUtility.HelpBox("Please reopen this window, cause the context was lost", MessageType.Error);
+                BGEditorUtility.HelpBox("Please reopen this window because the context was lost", MessageType.Error);
                 return;
             }
 
@@ -76,6 +98,7 @@ namespace Origine.BGDatabase.Editor
             GUILayout.FlexibleSpace();
         }
 
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         public class ToolsWindow : EditorWindow
         {
             private BGEntityTool tool;

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLoaderForRepoResources.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,7 +27,7 @@ namespace Origine.BGDatabase
             "Origine_database_default"
         };
 
-        public static string[] Pathes => pathes;
+        // public static string[] Pathes => pathes;
 
         /// <inheritdoc/>
         public override string Name => LoaderName;
@@ -56,7 +56,7 @@ namespace Origine.BGDatabase
                 {
                     if (textAssets.Length > 1)
                         throw new BGException("You have more than one file with name $ under Resources folder! " +
-                                              "Please, backup all these files and leave the only right one under Resources folder!", path);
+                                              "Please backup all these files and leave the only right one under Resources folder!", path);
                     data = textAssets[0];
                 }
             }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSettingsLocalization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -32,6 +32,12 @@ namespace Origine.BGDatabase.Editor
 
         public string AmazonKey;
         public string AmazonSecret;
+        
+        //ollama
+        public string OllamaUrl = "http://localhost:11434/api";
+        public string OllamaModel;
+        public int OllamaKeepAlive = 600;
+        public int OllamaSeed;
 
         public void BeforeSave()
         {

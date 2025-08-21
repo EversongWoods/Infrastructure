@@ -1,50 +1,44 @@
 /*
 <copyright file="BGExtensionClassesIndex.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
+using System;
 
 namespace Origine.BGDatabase.Editor
 {
     public class BGExtensionClassesIndex: BGCodeGenClass.Property
     {
-        public BGExtensionClassesIndex(BGIndex index)
+        private const string IndexNamePrefix = "_edeht3sdad33_";
+
+        public BGExtensionClassesIndex(BGIndex index, BGAddonCodeGen.InitializationStrategyEnum initStrategy)
         {
             IsPublic = true;
             IsStatic = true;
             var name = index.Name;
-            ProperyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(name);
+            ProperyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(name);
             Type = typeof(BGIndex).FullName;
 
-            var indexName = "_edeht3sdad33_" + name;
-            PreBuild = b =>
+            var indexName = GetIndexPrivateField(name);
+            PreBuild = b => b.AppendLine("private static $ $;", Type, indexName);
+            switch (initStrategy)
             {
-                b.AppendLine("private static $ $;", Type, indexName);
-            };
-            Getter = b =>
-            {
-                index.Id.ToULongKeys(out var key1, out var key2);
-                b.AppendLine("$ ?? ($ = BGCodeGenUtils.GetIndex($, new BGId($UL, $UL), () => $ = null));",
-                    indexName, indexName, BGExtensionClassesMeta.MetaPropertyName, key1, key2, indexName );
-
-                /*
-                b.AppendLine("if($ == null)", indexName);
-                using (b.Braces)
-                {
-                    b.AppendLine("$ = $.GetIndex(new BGId($UL,$UL));", indexName, BGExtensionClassesMeta.MetaPropertyName, key1, key2);
-                    b.AppendLine("void __Unloaded(BGObject f)");
-                    using (b.Braces)
+                case BGAddonCodeGen.InitializationStrategyEnum.OnDemand:
+                    Getter = b =>
                     {
-                        b.AppendLine("if($ != null) $.OnUnload -= __Unloaded;", indexName, indexName);
-                        b.AppendLine("$ = null;", indexName);
-                    }
-
-                    b.AppendLine("$.OnUnload += __Unloaded;", indexName);
-                }
-
-                b.AppendLine("return $;", indexName);
-            */
-            };
+                        index.Id.ToULongKeys(out var key1, out var key2);
+                        b.AppendLine("$ ?? ($ = BGCodeGenUtils.GetIndex($, new BGId($UL, $UL), () => $ = null));",
+                            indexName, indexName, BGExtensionClassesMeta.MetaPropertyName, key1, key2, indexName );
+                    };
+                    break;
+                case BGAddonCodeGen.InitializationStrategyEnum.Manual:
+                case BGAddonCodeGen.InitializationStrategyEnum.OnDatabaseLoad:
+                    Getter = b => b.AppendLine("return $;", indexName);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(initStrategy), initStrategy, null);
+            }
         }
 
         public static void AddGetMethods(BGExtensionClassesMeta classesMeta, BGExtensionClassesGenerator generator, BGIndex index)
@@ -55,7 +49,7 @@ namespace Origine.BGDatabase.Editor
             args[1] = new BGCodeGenClass.MethodArg("result",metaListClass){DefaultValue = "null"};
             
             var field = index.Field;
-            var fieldBuilder = BGExtensionClassesMeta.GetFieldBuilder(field.GetType(), field, generator.GetFieldName(field), generator);
+            var fieldBuilder = BGExtensionClassesMeta.GetFieldBuilder(field,  generator);
             var type = fieldBuilder is BGExtensionClassesField.CustomFieldTypeProvider provider
                 ? provider.GetFieldType()
                 : BGCodeGeneratorA.GetValueType(field.ValueType);
@@ -64,8 +58,14 @@ namespace Origine.BGDatabase.Editor
 
             classesMeta.Add(new BGCodeGenClass.Method("FindEntitiesByIndex" + index.Name, metaListClass, b =>
             {
-                b.AppendLine("return $.FindEntitiesByIndex$(result, indexOperator);", BGExtensionClassesFieldMeta.GetFieldPropertyName(index.Name), "<"+metaClass +">");
+                b.AppendLine("return $.FindEntitiesByIndex$(result, indexOperator);", GetIndexField(index.Name, generator.Addon.InitializationStrategy), "<"+metaClass +">");
             }, args) { isStatic = true });
         }
+
+        public static string GetIndexPrivateField(string name) => IndexNamePrefix + name;
+        public static string GetIndexField(string name, BGAddonCodeGen.InitializationStrategyEnum initStrategy) 
+            => initStrategy == BGAddonCodeGen.InitializationStrategyEnum.OnDemand
+                ? BGExtensionClassesFieldProperty.GetFieldPropertyName(name)
+                : GetIndexPrivateField(name);
     }
 }

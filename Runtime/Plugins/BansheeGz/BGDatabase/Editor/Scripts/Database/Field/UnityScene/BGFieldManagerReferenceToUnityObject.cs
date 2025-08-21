@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerReferenceToUnityObject.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,6 +21,7 @@ namespace Origine.BGDatabase.Editor
         // private static readonly BGFieldManagerUnityAssetA<BGWithId>.CacheForAsset cache = new BGFieldManagerUnityAssetA<BGWithId>.CacheForAsset(3);
         //not used- needed for cache
         // private static readonly BGAssetLoaderResources loader = new BGAssetLoaderResources();
+        public override bool CanReceiveKeyboardFocus => false;
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
@@ -36,7 +37,7 @@ namespace Origine.BGDatabase.Editor
             });
         }
 
-        public static void Edit<T>(BGFieldCachedA<T, BGId> typedField, BGEntity entity, BGFieldViewContext fieldContext, BGId storedValue, T value, string buttonText, Action ping)
+        public static void Edit<T>(BGFieldContract<T, BGId> typedField, BGEntity entity, BGFieldViewContext fieldContext, BGId storedValue, T value, string buttonText, Action ping)
         {
             var hasValue = !storedValue.IsEmpty;
             var omitButtons = false;
@@ -109,10 +110,7 @@ namespace Origine.BGDatabase.Editor
                     BGFieldManagerWithButtonA.GetButtonStyle(fieldContext.Last, true),
                     BGEditorUtility.GetOptions(BGEditorUtility.MinRowHeight, fieldContext.Height))
                 )
-                    BGEditorUtility.Confirm("Are you sure you want to clear ID value?", () =>
-                    {
-                        typedField.ClearValue(entity.Index);
-                    });
+                    BGEditorUtility.Confirm("Are you sure you want to clear ID value?", () => typedField.ClearValue(entity.Index));
 
 
             //Paste

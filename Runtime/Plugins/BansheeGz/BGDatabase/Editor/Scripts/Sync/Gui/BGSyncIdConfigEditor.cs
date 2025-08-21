@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncIdConfigEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,39 +30,38 @@ namespace Origine.BGDatabase.Editor
 
         public void Gui(BGSyncIdConfig config, bool enabled, Action<bool> setter)
         {
-            BGEditorUtility.TabPanel("Rows mapping config", () =>
+            BGEditorUtility.Toggle("Enable", enabled, setter);
+            BGEditorUtility.Horizontal(() =>
             {
-                BGEditorUtility.HelpBox("Rows mapping config allows to use different strategies for maintaining a link between database rows and Excel/GoogleSheets rows", MessageType.Info);
-                BGEditorUtility.Toggle("Enable", enabled, setter);
-                BGEditorUtility.Horizontal(() =>
+                BGEditorUtility.Label("Status: ");
+                if (!enabled || config == null) BGEditorUtility.Label("Disabled");
+                else
                 {
-                    BGEditorUtility.Label("Status: ");
-                    if (!enabled || config == null) BGEditorUtility.Label("Disabled");
-                    else
-                    {
-                        var error = config.GetError(BGRepo.I);
-                        if (error != null) GUILayout.Label("Error: " + error, BGStyle.Attention);
-                        else BGEditorUtility.Label("Ok! " + " (metas with custom settings=" + config.CountMetas + ")");
-                    }
-
-                    GUILayout.FlexibleSpace();
-                });
-                if (enabled)
-                {
-                    if (table == null) table = new IdConfigTable(this);
-                    table.config = config;
-                    table.Gui();
+                    var error = config.GetError(BGRepo.I);
+                    if (error != null) GUILayout.Label("Error: " + error, BGStyle.Attention);
+                    else BGEditorUtility.Label("Ok! " + " (metas with custom settings=" + config.CountMetas + ")");
                 }
+                BGEditorUtility.Label(new GUIContent(" [hover mouse over to view DESCRIPTION]", "Rows mapping config allows to use different strategies for maintaining a link between database rows and Excel/GoogleSheets rows"));
+                GUILayout.FlexibleSpace();
             });
+            if (!enabled) return;
+            
+            if (table == null)
+            {
+                table = new IdConfigTable(this);
+                if (forEditor)
+                {
+                    table.HeightProvider =  () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 6;
+                }
+            }
+            table.config = config;
+            table.Gui();
         }
 
         private static List<BGField> GetSupportedFields(BGMetaEntity meta)
         {
             var result = new List<BGField>();
-            meta.ForEachField(field =>
-            {
-                result.Add(field);
-            }, BGSyncIdConfig.IsSupported);
+            meta.ForEachField(field => result.Add(field), BGSyncIdConfig.IsSupported);
             return result;
         }
 
@@ -75,7 +74,7 @@ namespace Origine.BGDatabase.Editor
             public BGSyncIdConfig config;
             private readonly BGSyncIdConfigEditor editor;
 
-            public IdConfigTable(BGSyncIdConfigEditor editor) : base("Metas list", null)
+            public IdConfigTable(BGSyncIdConfigEditor editor) : base(null, null)
             {
                 this.editor = editor;
                 Provider = () => BGRepo.I.FindMetas();

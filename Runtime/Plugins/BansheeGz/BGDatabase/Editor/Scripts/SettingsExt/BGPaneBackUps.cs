@@ -1,9 +1,10 @@
 /*
 <copyright file="BGPaneBackUps.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -13,8 +14,8 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGPaneBackUps : BGSettingsViewA
     {
-        private readonly BackupTable table = new BackupTable();
-        private readonly string backUpFolder;
+        private BackupTable table;
+        private string backUpFolder;
 
         public override int Order => 2;
 
@@ -27,6 +28,8 @@ namespace Origine.BGDatabase.Editor
 
         public override void Gui()
         {
+            if (table == null) table = new BackupTable();
+            
             BGEditorUtility.Horizontal(() =>
             {
                 EditorGUILayout.TextField(
@@ -36,6 +39,8 @@ namespace Origine.BGDatabase.Editor
                 var exists = Directory.Exists(backUpFolder);
                 if (!exists) GUILayout.Label("Folder does not exist", BGStyle.Attention, GUILayout.Width(140));
 
+                if (BGEditorUtility.Button("Change", 70)) ShowCustomFolderMenu();
+                
                 using (BGUsingEditor.DisableGUI(!exists))
                 {
                     if (BGEditorUtility.Button("Show in explorer", 120)) EditorUtility.RevealInFinder(backUpFolder);
@@ -63,10 +68,41 @@ namespace Origine.BGDatabase.Editor
                         BGSettingsEditor.Model.BackUpDaily = Mathf.Clamp(newValue, BGBackups.MinDailyBackups, BGBackups.MaxDailyBackups);
                         BGSettingsEditor.FireChange();
                     });
+                BGEditorUtility.EditorToggle("Do not include settings", BGSettingsEditor.Model.DoNotIncludeSettings, b =>
+                {
+                    BGSettingsEditor.Model.DoNotIncludeSettings = b;
+                    BGSettingsEditor.FireChange();
+                });
             }
 
 
             table.Gui();
+        }
+
+        private void ShowCustomFolderMenu()
+        {
+            var menu = new GenericMenu();
+            menu.AddItem(new GUIContent("Set custom backup folder"), false, () =>
+            {
+                BGEditorUtility.OpenFolder("Select", null, s =>
+                {
+                    if (string.IsNullOrEmpty(s)) return;
+                    BGEditorUtility.CatchException(() =>
+                    {
+                        if (!Directory.Exists(s)) throw new Exception($"Folder {s} is not found");
+                        BGEditorPrefs.CustomBackupFolder = s;
+                        backUpFolder = BGBackups.BackUpFolderForProject;
+                        table.Refresh();
+                    });
+                }, false);
+            });
+            menu.AddItem(new GUIContent("Reset to default"), false, () =>
+            {
+                BGEditorPrefs.CustomBackupFolder = "";
+                backUpFolder = BGBackups.BackUpFolderForProject;
+                table.Refresh();
+            });
+            menu.ShowAsContext();
         }
 
 
@@ -83,33 +119,25 @@ namespace Origine.BGDatabase.Editor
                 Add(new Column("Date")
                 {
                     GetWidth = () => 100,
-                    Gui = (model, context) =>
-                    {
-                        GUILayout.Label(model.Date.ToShortDateString(), BGStyle.CellLB, context.Options);
-                    }
+                    Gui = (model, context) => { GUILayout.Label(model.Date.ToShortDateString(), BGStyle.CellLB, context.Options); }
                 });
-                Add(new Column("Number of files")
+                Add(new Column("Number of DB files")
                 {
-                    GetWidth = () => 100,
-                    Gui = (model, context) =>
-                    {
-                        GUILayout.Label("" + model.FilesCount, BGStyle.CellLB, context.Options);
-                    }
+                    GetWidth = () => 110,
+                    Gui = (model, context) => { GUILayout.Label("" + model.FilesCount, BGStyle.CellLB, context.Options); }
                 });
                 Add(new Column("Main file size")
                 {
                     GetWidth = () => 140,
-                    Gui = (model, context) =>
-                    {
-                        GUILayout.Label(string.Format("{0:n0}", model.MainFileSize), BGStyle.CellLB, context.Options);
-                    }
+                    Gui = (model, context) => { GUILayout.Label(string.Format("{0:n0}", model.MainFileSize), BGStyle.CellLB, context.Options); }
                 });
                 Add(new Column("Main file creation time")
                 {
                     GetWidth = () => 160,
                     Gui = (model, context) =>
                     {
-                        GUILayout.Label("" + model.MainFileCreated.ToShortDateString() + " " + model.MainFileCreated.ToShortTimeString(), BGStyle.CellLB, context.Options);
+                        GUILayout.Label("" + model.MainFileCreated.ToShortDateString() + " " + model.MainFileCreated.ToShortTimeString(), BGStyle.CellLB,
+                            context.Options);
                     }
                 });
                 Add(new Column("Instant?")
@@ -134,7 +162,8 @@ namespace Origine.BGDatabase.Editor
                     Gui = (model, context) =>
                     {
                         if (!GUILayout.Button("Open folder", BGStyle.CellButton, context.Options)) return;
-                        EditorUtility.RevealInFinder(model.MainFilePath);
+                        // EditorUtility.RevealInFinder(model.MainFilePath);
+                        EditorUtility.OpenWithDefaultApp(model.Folder);
                     }
                 });
                 Provider = () => pager.Filter(models);

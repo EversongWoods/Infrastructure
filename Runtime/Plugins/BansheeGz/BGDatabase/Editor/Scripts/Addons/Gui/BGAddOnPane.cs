@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddOnPane.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -40,7 +40,8 @@ namespace Origine.BGDatabase.Editor
                 {
                     BGEditorUtility.HelpBox(Description, MessageType.Info);
                     var help = HelpUrl;
-                    if (help != null && BGEditorUtility.Button("Help", 100)) Application.OpenURL(help);
+                    if (help != null && BGEditorUtility.Button(new GUIContent("Help", "Open add-on docs in your browser "), 100)) 
+                        Application.OpenURL(help);
                 });
 
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGScrollView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -137,10 +137,8 @@ namespace Origine.BGDatabase.Editor
             GUILayout.EndScrollView();
         }
 
-        private void BeginScroll(bool alwaysShowHorizontal, bool alwaysShowVertical, params GUILayoutOption[] options)
-        {
+        private void BeginScroll(bool alwaysShowHorizontal, bool alwaysShowVertical, params GUILayoutOption[] options) =>
             BeginScroll(alwaysShowHorizontal, alwaysShowVertical, ref position, () => OnChange?.Invoke(), options);
-        }
 
         public static void BeginScroll(bool alwaysShowHorizontal, bool alwaysShowVertical, ref Vector2 position, Action OnChange, params GUILayoutOption[] options)
         {
@@ -163,10 +161,7 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        public static void EndScroll()
-        {
-            GUILayout.EndScrollView();
-        }
+        public static void EndScroll() => GUILayout.EndScrollView();
 
         public class DefaultScrollView : BGView
         {
@@ -175,6 +170,8 @@ namespace Origine.BGDatabase.Editor
             private readonly bool alwaysShowHorizontal;
             private readonly bool alwaysShowVertical;
 
+            public Vector2 Position => scrollView.Position;
+
             public DefaultScrollView(Action onGui, bool alwaysShowHorizontal = true, bool alwaysShowVertical = true)
             {
                 this.onGui = onGui;
@@ -182,10 +179,7 @@ namespace Origine.BGDatabase.Editor
                 this.alwaysShowVertical = alwaysShowVertical;
             }
 
-            public override void Gui()
-            {
-                scrollView.Gui(onGui, alwaysShowHorizontal, alwaysShowVertical);
-            }
+            public override void Gui() => scrollView.Gui(onGui, alwaysShowHorizontal, alwaysShowVertical);
         }
     }
 }

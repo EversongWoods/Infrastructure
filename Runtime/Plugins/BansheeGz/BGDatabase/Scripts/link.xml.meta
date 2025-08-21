@@ -1,8 +1,15 @@
 fileFormatVersion: 2
-guid: 0021fc8a356af114e8bf8c95bc6a7836
+guid: 23b6cb4f65fff40c08a8b43ce7971b6a
 timeCreated: 1519318316
 licenseType: Store
 TextScriptImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 114740
+  packageName: BG Localization
+  packageVersion: 1.9.1
+  assetPath: Assets/Origine/BGDatabase/Scripts/link.xml
+  uploadId: 778977

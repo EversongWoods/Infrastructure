@@ -1,27 +1,22 @@
 /*
 <copyright file="BGId.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
-using Newtonsoft.Json;
-
-using Origine.BGDatabase;
-
 using System;
+using System.Buffers.Binary;
 
-namespace Origine
+namespace Origine.BGDatabase
 {
     /// <summary>
     /// Id is 16 bytes, based on Guid generation, used to uniquely identify some object 
     /// </summary>
-    public struct BGId : IEquatable<BGId>, IComparable<BGId>
+    public readonly partial struct BGId : IEquatable<BGId>, IComparable<BGId>
     {
         public static readonly BGId Empty = new BGId();
 
-        [JsonProperty]
         private readonly ulong key1;
-        [JsonProperty]
         private readonly ulong key2;
 
         /// <summary>
@@ -34,7 +29,7 @@ namespace Origine
         /// </summary>
         public static BGId Parse(string value)
         {
-            if (value == null || value.Length != 22) return Empty;
+            if (value?.Length != 22) return Empty;
             try
             {
                 return new BGId(value);
@@ -51,7 +46,7 @@ namespace Origine
         public static bool TryParse(string value, out BGId id)
         {
             id = Empty;
-            if (value == null || value.Length != 22) return false;
+            if (value?.Length != 22) return false;
             try
             {
                 id = new BGId(value);
@@ -66,7 +61,6 @@ namespace Origine
         /// <summary>
         /// is id is empty
         /// </summary>
-        [JsonIgnore]
         public bool IsEmpty => (key1 | key2) == 0;
 
         /// <summary>
@@ -74,14 +68,31 @@ namespace Origine
         /// </summary>
         public BGId(string value)
         {
-            if (value == null) throw new ArgumentNullException("value");
+            if (value == null) throw new ArgumentNullException(nameof(value));
             if (value.Length != 22) throw new FormatException("Invalid BGID: value should be 22 symbols long, invalid value is inside brackets [" + value + "]");
 
             try
             {
+               
+                /*
+                //old implementation
                 var bytes = Convert.FromBase64String(value + "==");
-                key1 = (ulong)ToInt64(bytes, 0);
-                key2 = (ulong)ToInt64(bytes, 8);
+                key1 =  (ulong)((uint)(bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24))
+                                | ((long)(bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24)) << 32));
+                key2 =  (ulong)((uint)(bytes[8] | (bytes[9] << 8) | (bytes[10] << 16) | (bytes[11] << 24))
+                                | ((long)(bytes[12] | (bytes[13] << 8) | (bytes[14] << 16) | (bytes[15] << 24)) << 32));
+                                */
+            
+                Span<char> base64Span = stackalloc char[24];
+                value.AsSpan().CopyTo(base64Span);
+                base64Span[22] = '=';
+                base64Span[23] = '=';
+
+                Span<byte> decoded = stackalloc byte[16];
+                if (!Convert.TryFromBase64Chars(base64Span, decoded, out var bytesWritten) || bytesWritten != 16) throw new FormatException("Invalid BGID: Base64 decoding failed");
+
+                key1 = BinaryPrimitives.ReadUInt64LittleEndian(decoded);
+                key2 = BinaryPrimitives.ReadUInt64LittleEndian(decoded.Slice(8));
             }
             catch
             {
@@ -94,11 +105,16 @@ namespace Origine
         /// </summary>
         public BGId(byte[] value)
         {
-            if (value == null) throw new ArgumentNullException("value");
+            if (value == null) throw new ArgumentNullException(nameof(value));
             if (value.Length != 16) throw new FormatException("Invalid BGID: value should be 16 bytes long");
 
-            key1 = (ulong)ToInt64(value, 0);
-            key2 = (ulong)ToInt64(value, 8);
+            // key1 = (ulong)ToInt64(value, 0);
+            // key2 = (ulong)ToInt64(value, 8);
+            //this is micro-optimization
+            key1 = (ulong)((uint)(value[0] | (value[1] << 8) | (value[2] << 16) | (value[3] << 24))
+                           | ((long)(value[4] | (value[5] << 8) | (value[6] << 16) | (value[7] << 24)) << 32));
+            key2 = (ulong)((uint)(value[8] | (value[9] << 8) | (value[10] << 16) | (value[11] << 24))
+                           | ((long)(value[12] | (value[13] << 8) | (value[14] << 16) | (value[15] << 24)) << 32));
         }
 
         /// <summary>
@@ -106,9 +122,16 @@ namespace Origine
         /// </summary>
         public BGId(byte[] value, int startIndex)
         {
-            if (value == null) throw new ArgumentNullException("value");
-            key1 = (ulong)ToInt64(value, startIndex);
-            key2 = (ulong)ToInt64(value, startIndex + 8);
+            if (value == null) throw new ArgumentNullException(nameof(value));
+            if (startIndex + 16 > value.Length) throw new FormatException($"Invalid BGID: startIndex + 16 < value.Length, startIndex={startIndex}, value.Length={value.Length}");
+
+            // key1 = (ulong)ToInt64(value, startIndex);
+            // key2 = (ulong)ToInt64(value, startIndex + 8);
+            //this is micro-optimization
+            key1 = (ulong)((uint)(value[startIndex] | (value[startIndex + 1] << 8) | (value[startIndex + 2] << 16) | (value[startIndex + 3] << 24))
+                           | ((long)(value[startIndex + 4] | (value[startIndex + 5] << 8) | (value[startIndex + 6] << 16) | (value[startIndex + 7] << 24)) << 32));
+            key2 = (ulong)((uint)(value[startIndex + 8] | (value[startIndex + 9] << 8) | (value[startIndex + 10] << 16) | (value[startIndex + 11] << 24))
+                           | ((long)(value[startIndex + 12] | (value[startIndex + 13] << 8) | (value[startIndex + 14] << 16) | (value[startIndex + 15] << 24)) << 32));
         }
 
         /// <summary>
@@ -129,13 +152,20 @@ namespace Origine
             this.key2 = (ulong)key2;
         }
 
+        /// <summary>
+        /// construct id using Guid value  
+        /// </summary>
+        public BGId(Guid value) : this(value.ToByteArray())
+        {
+        }
+
         //from byte array to long 
         private static long ToInt64(byte[] value, int offset)
         {
-            if (offset > value.Length - 8) throw new FormatException("start index more than value.Length -8" + offset + ">=" + value.Length);
+            if (offset > value.Length - 8) throw new FormatException("start index more than value.Length - 8" + offset + ">=" + value.Length);
 
-            return (long)(uint)((int)value[offset] | ((int)value[offset + 1] << 8) | ((int)value[offset + 2] << 16) | ((int)value[offset + 3] << 24))
-                   | ((long)((int)value[offset + 4] | ((int)value[offset + 5] << 8) | ((int)value[offset + 6] << 16) | ((int)value[offset + 7] << 24)) << 32);
+            return (uint)(value[offset] | (value[offset + 1] << 8) | (value[offset + 2] << 16) | (value[offset + 3] << 24))
+                   | ((long)(value[offset + 4] | (value[offset + 5] << 8) | (value[offset + 6] << 16) | (value[offset + 7] << 24)) << 32);
         }
 
         /// <inheritdoc />
@@ -150,14 +180,6 @@ namespace Origine
         public static bool operator ==(BGId a, BGId b) => a.key1 == b.key1 && a.key2 == b.key2;
 
         public static bool operator !=(BGId a, BGId b) => !(a == b);
-
-        public static implicit operator string(BGId value) => value.ToString();
-
-        public static implicit operator BGId(string value) => Parse(value);
-
-        public static implicit operator BGWithId(BGId value) => BGWithId.Get(value);
-
-        public static implicit operator BGId(BGWithId value) => value.Id;
 
         /// <summary>
         /// Convert id to 22 symbols Base64-encoded string  
@@ -202,12 +224,7 @@ namespace Origine
             key2 = (long)this.key2;
         }
 
-        /// <summary>
-        /// Serialize ulong value to byte array at specified coordinates
-        /// </summary>
-        /// <param name="result"></param>
-        /// <param name="offset"></param>
-        /// <param name="data"></param>
+        // Serialize ulong value to byte array at specified coordinates
         private static void ToBytes(byte[] result, int offset, ulong data)
         {
             result[offset] = (byte)data;
@@ -218,6 +235,37 @@ namespace Origine
             result[offset + 5] = (byte)(data >> 40);
             result[offset + 6] = (byte)(data >> 48);
             result[offset + 7] = (byte)(data >> 56);
+        }
+
+        /// <summary>
+        /// Serialize id value to 2 long values 
+        /// </summary>
+        public Guid ToGuid() => new Guid(ToByteArray());
+
+        public static implicit operator string(BGId value) => value.ToString();
+
+        public static implicit operator BGId(string value) => Parse(value);
+
+        public static implicit operator BGWithId(BGId value) => BGWithId.Get(value);
+
+        public static implicit operator BGId(BGWithId value) => value.Id;
+
+        public bool IsEqual(long key1, long key2) => this.key1 == (ulong)key1 && this.key2 == (ulong)key2;
+        public bool IsEqual(ulong key1, ulong key2) => this.key1 == key1 && this.key2 == key2;
+        
+        //slow as hell
+        public bool IsEqual(string value)
+        {
+            if (value?.Length != 22) return false;
+
+            Span<byte> bytes = stackalloc byte[16];
+            BinaryPrimitives.WriteUInt64LittleEndian(bytes, key1);
+            BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(8), key2);
+
+            Span<char> base64Chars = stackalloc char[24];
+            if (!Convert.TryToBase64Chars(bytes, base64Chars, out var charsWritten) || charsWritten != 24) return false;
+
+            return ((ReadOnlySpan<char>)base64Chars.Slice(0, 22)).SequenceEqual(value);
         }
 
         public int CompareTo(BGId other)

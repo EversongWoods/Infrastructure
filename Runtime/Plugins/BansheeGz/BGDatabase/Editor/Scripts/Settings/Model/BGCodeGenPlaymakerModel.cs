@@ -1,28 +1,32 @@
 /*
 <copyright file="BGCodeGenPlaymakerModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public partial class BGCodeGenPlaymakerModel : BGCodeGenModel
     {
         public string SourceFile;
         public string ActionCategory = "Origine";
 
-        public bool GenerateGetById;
-        public bool GenerateSetById;
-        public bool GenerateGetByIndex;
-        public bool GenerateSetByIndex;
-        public bool GenerateGetByName;
-        public bool GenerateSetByName;
-        public bool GenerateCount;
-        public bool GenerateCreate;
-        public bool GenerateDelete;
+        public bool UseAddonClasses;
+        
+        public bool GenerateGetById = true;
+        public bool GenerateSetById = true;
+        public bool GenerateGetByIndex = true;
+        public bool GenerateSetByIndex = true;
+        public bool GenerateGetByName = true;
+        public bool GenerateSetByName = true;
+        public bool GenerateCount = true;
+        public bool GenerateCreate = true;
+        public bool GenerateDelete = true;
 
         // ----------------------------- get by id
         public string CCGetByIdOnEnterStart;

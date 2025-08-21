@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaPartitionModelLocalized.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -52,7 +52,7 @@ namespace Origine.BGDatabase
                 if (!(relation is BGFieldLocalizedI localizedI)) continue;
                 var ownerMeta = ((BGField)localizedI).Meta;
                 var ownerMetaPartition = modelProvider(ownerMeta);
-                ;
+                
                 if (ownerMetaPartition == null) continue;
                 relations.Add(new BGMetaPartitionLocalizedItem
                 {

@@ -1,12 +1,12 @@
 /*
 <copyright file="BGFieldManagerListA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
-using System.Text;
+using UnityEditor;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
@@ -184,7 +184,7 @@ namespace Origine.BGDatabase.Editor
 
             public bool Comply(BGEntity entity, BGFieldCachedListA<T> field) => this.field == field && this.entity == entity;
 
-            public void Gui(BGPopup popup)
+            public void Gui(EditorWindow popup)
             {
                 //not sure if this code is needed
                 var val = field[entity.Index];

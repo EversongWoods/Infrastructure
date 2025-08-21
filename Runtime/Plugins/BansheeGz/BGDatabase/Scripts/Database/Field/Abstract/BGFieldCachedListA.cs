@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedListA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -82,10 +82,11 @@ namespace Origine.BGDatabase
         /// <summary>
         /// makes sure field has empty value for entity with id entityId
         /// </summary>
-        public static List<T> EnsureValueCleared(BGFieldCachedListA<T> field, int entityIndex)
+        public static List<T> EnsureValueCleared(BGFieldCachedListA<T> field, int entityIndex, int capacity = 0)
         {
             var list = EnsureValue(field, entityIndex);
             list.Clear();
+            if (capacity != 0) list.Capacity = capacity;
             return list;
         }
     }

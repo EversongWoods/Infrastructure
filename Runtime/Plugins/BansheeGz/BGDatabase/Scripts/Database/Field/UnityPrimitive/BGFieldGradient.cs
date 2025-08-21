@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldGradient.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,6 +21,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
+        // THIS CLASS DOES NOT SUPPORT MULTI-THREADED loading
         //safe-to-use in multi-threaded environment
         private static readonly BGBinaryReader reader = new BGBinaryReader(null);
         //safe-to-use in multi-threaded environment

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitCellSetValue.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -35,7 +35,7 @@ namespace Origine.BGDatabase
         protected override void Run(BGCalcFlowI flow)
         {
             var cell = GetCell(flow);
-            if (cell == null) throw new Exception("Can not retrieve field value, cause the cell is not set!");
+            if (cell == null) throw new Exception("Can not retrieve a field value because the cell is not set!");
             var value = flow.GetValue(b);
             cell.Set(value);
             flow.SetValue(c, cell);

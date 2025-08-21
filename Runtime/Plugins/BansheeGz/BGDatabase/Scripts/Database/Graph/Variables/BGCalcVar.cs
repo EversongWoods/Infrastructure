@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcVar.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -83,10 +83,7 @@ namespace Origine.BGDatabase
         }
 
         //====================================== Equal
-        protected bool Equals(BGCalcVar other)
-        {
-            return id.Equals(other.id);
-        }
+        protected bool Equals(BGCalcVar other) => base.Equals(other) && id.Equals(other.id); 
 
         public override bool Equals(object obj)
         {
@@ -115,14 +112,8 @@ namespace Origine.BGDatabase
         }
 
         //====================================== Static
-        public static BGCalcVar Create(BGCalcVarsOwnerI owner, string name, BGCalcTypeCode code)
-        {
-            return Create(owner, BGId.NewId, name, code);
-        }
+        public static BGCalcVar Create(BGCalcVarsOwnerI owner, string name, BGCalcTypeCode code) => Create(owner, BGId.NewId, name, code);
 
-        public static BGCalcVar Create(BGCalcVarsOwnerI owner, BGId id, string name, BGCalcTypeCode code)
-        {
-            return new BGCalcVar(owner, id, name, code);
-        }
+        public static BGCalcVar Create(BGCalcVarsOwnerI owner, BGId id, string name, BGCalcTypeCode code) => new BGCalcVar(owner, id, name, code);
     }
 }

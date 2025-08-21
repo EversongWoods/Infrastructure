@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReferenceSingleA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -26,17 +26,19 @@ namespace Origine.BGDatabase
         {
             get
             {
-                var value = GetStoredValue(entityIndex);
+                //micro-optimization code copied from base class
+                if (entityIndex >= StoreCount) ThrowIndexOutOfBoundOnRead(this, entityIndex);
+                var value = StoreItems[entityIndex];
                 if (value.IsEmpty) return null;
                 return GetById(value);
             }
             set
             {
-                var oldValue = Store[entityIndex];
+                var oldValue = StoreGet(entityIndex);
                 var hasValue = !oldValue.IsEmpty;
                 if (value == null)
                 {
-                    Store[entityIndex] = BGId.Empty;
+                    StoreSet(entityIndex, BGId.Empty);
                     if (events.On && hasValue) FireStoredValueChanged(Meta[entityIndex], oldValue, BGId.Empty);
                 }
                 else
@@ -45,7 +47,7 @@ namespace Origine.BGDatabase
                     if (referenceId.IsEmpty)
                     {
                         if (!hasValue) return;
-                        Store[entityIndex] = BGId.Empty;
+                        StoreSet(entityIndex, BGId.Empty);
                         FireStoredValueChanged(Meta[entityIndex], referenceId, BGId.Empty);
                     }
                     else

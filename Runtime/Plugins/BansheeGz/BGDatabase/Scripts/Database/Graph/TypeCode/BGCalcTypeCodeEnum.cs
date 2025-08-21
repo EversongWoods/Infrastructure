@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcTypeCodeEnum.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -84,7 +84,7 @@ namespace Origine.BGDatabase
         public override void ValueToBytes(BGBinaryWriter writer, object value)
         {
             var enumType = EnumType;
-            if (enumType == null) throw new Exception("Can not serialize enum field, cause enum type with name " + enumTypeAsString + " can not be found!");
+            if (enumType == null) throw new Exception("Can not serialize enum field because enum type with name " + enumTypeAsString + " can not be found!");
             var code = Type.GetTypeCode(enumType.GetEnumUnderlyingType());
             writer.AddByte((byte)code);
             switch (code)
@@ -122,7 +122,7 @@ namespace Origine.BGDatabase
         public override object ValueFromBytes(BGBinaryReader reader)
         {
             var enumType = EnumType;
-            if (enumType == null) throw new Exception("Can not deserialize enum field, cause enum type with name " + enumTypeAsString + " can not be found!");
+            if (enumType == null) throw new Exception("Can not deserialize enum field because enum type with name " + enumTypeAsString + " can not be found!");
             var code = reader.ReadByte();
             object value;
             switch ((TypeCode)code)
@@ -162,7 +162,7 @@ namespace Origine.BGDatabase
         public override string ValueToString(object value)
         {
             var enumType = EnumType;
-            if (enumType == null) throw new Exception("Can not serialize enum field, cause enum type with name " + enumTypeAsString + " can not be found!");
+            if (enumType == null) throw new Exception("Can not serialize enum field because enum type with name " + enumTypeAsString + " can not be found!");
             var json = new JsonValue
             {
                 code = (byte)Type.GetTypeCode(enumType.GetEnumUnderlyingType())

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcPortView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -73,10 +73,18 @@ namespace Origine.BGDatabase.Editor
                 //open nodes browser
                 var nodeSearchProvider = BGCalcSearchTreeProvider.Get(nodeView.Graph.Context);
                 nodeSearchProvider.OnSelect = OnSelect;
+                var tempGraph = BGCalcGraph.NewGraph(BGCalcTypeCodeRegistry.Int);
+                
+                var myVars = nodeView.Graph.Graph.GetVars(false);
+                if (myVars?.Count > 0)
+                {
+                    for (var i = 0; i < myVars.Count; i++) myVars.GetVar(i).CloneTo(tempGraph, true);
+                }
+                
                 nodeSearchProvider.Filter = definition =>
                 {
                     var unit = definition.Create();
-                    Port.Unit.Graph.Init(unit);
+                    tempGraph.Init(unit);
                     return GetAutoConnectionPort(unit) != null;
                 };
                 SearchWindow.Open(new SearchWindowContext(position + EditorWindow.focusedWindow.position.position), nodeSearchProvider);

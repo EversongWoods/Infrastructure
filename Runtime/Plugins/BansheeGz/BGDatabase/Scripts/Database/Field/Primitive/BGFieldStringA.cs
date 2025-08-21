@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldStringA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// <summary>
     /// abstract string Field 
     /// </summary>
-    public abstract partial class BGFieldStringA : BGFieldCachedClassA<string>
+    public abstract partial class BGFieldStringA : BGFieldCachedClassA<string>, BGFieldStringAContract
     {
         /// <inheritdoc/>
         public override bool CanBeUsedAsKey => true;
@@ -29,15 +29,13 @@ namespace Origine.BGDatabase
         //================================================================================================
         //                                              Value
         //================================================================================================
-        /// <inheritdoc/>
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGField<string>)fromField;
-            Store[index] = otherField[fromEntityIndex];
+            request.Copy(this, () =>
+            {
+                StoreSet(request.ToEntityIndex, ((BGField<string>)request.FromField)[request.FromEntityIndex]);
+            });
         }
 
         /// <inheritdoc/>
@@ -51,10 +49,10 @@ namespace Origine.BGDatabase
                     if (string.Equals(oldValue, value)) return;
                     var entity = Meta[entityIndex];
                     FireBeforeValueChanged(entity, oldValue, value);
-                    Store[entityIndex] = value;
+                    StoreSet(entityIndex, value);
                     FireValueChanged(entity, oldValue, value);
                 }
-                else Store[entityIndex] = value;
+                else StoreSet(entityIndex, value);
             }
         }
 
@@ -62,15 +60,13 @@ namespace Origine.BGDatabase
         public override void ForEachValue(Action<int> action)
         {
             //this is copy/paste from Store.ForEachValue to get rid of empty strings
-            var count = Store.Count;
+            var count = StoreCount;
             for (var i = 0; i < count; i++)
             {
-                var item = Store[i];
+                var item = StoreItems[i];
                 if (string.IsNullOrEmpty(item)) continue;
                 action(i);
             }
-
-            Store.Loader?.ForEachNotLoaded(action);
         }
 
         //================================================================================================
@@ -81,6 +77,27 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public virtual void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            var encoding = Encoding.UTF8;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                try
+                {
+                    StoreItems[cellRequest.EntityIndex] = encoding.GetString(array, cellRequest.Offset, cellRequest.Count);
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
+                }
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);
@@ -99,6 +116,6 @@ namespace Origine.BGDatabase
 
         public static string ValueToString(string value) => value ?? "";
 
-        public static string ValueFromString(string value) => value;
+        public static string ValueFromString(string value) => string.IsNullOrEmpty(value) ? null : value;
     }
 }

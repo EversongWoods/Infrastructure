@@ -1,10 +1,11 @@
 /*
 <copyright file="BGPartitionSaveProcessor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -20,13 +21,16 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGPartitionSaveModel Save(BGPartitionSaveContext context)
         {
-            if (Application.isEditor && Application.isPlaying) throw new BGException("Saving runtime changes with partitions addon enabled is not supported, cause it may lead to unexpected results");
+            if (Application.isEditor && Application.isPlaying)
+                throw new BGException("Saving runtime changes with partitions addon enabled is not supported because it may lead to unexpected results. " +
+                                      "You can disable partition addon temporarily in partition addon's settings after exiting play mode");
 
             // var partitionFilter = context.partitionFilter;
             var partitions = context.partitions;
             var basicPath = context.basicPath;
             var provider = context.provider;
             var partitionAddon = context.partitionAddon;
+            partitionAddon.CheckConfig();
 
 
             //original repo
@@ -35,24 +39,35 @@ namespace Origine.BGDatabase
             //main repo
             var mainRepo = new BGRepo(originalRepo);
             mainRepo.Addons.AddFrom(originalRepo.Addons);
+            var format = BGAddonSettings.GetFormat(mainRepo);
 
-            //partitions
-            var partitionContexts = new BGPartitionWrapper[partitions.PartitionsCount];
-            for (var i = 0; i < partitionContexts.Length; i++)
+            //horizontal partitions
+            BGPartitionWrapper[] partitionContexts = null;
+            if (partitions != null)
             {
-                var partition = partitions.Partitions[i];
-                // if (partitionFilter != null && !partitionFilter(partition)) continue;
-                partitionContexts[i] = new BGPartitionWrapper(partition);
+                partitionContexts = new BGPartitionWrapper[partitions.PartitionsCount];
+                for (var i = 0; i < partitionContexts.Length; i++)
+                {
+                    var partition = partitions.Partitions[i];
+                    // if (partitionFilter != null && !partitionFilter(partition)) continue;
+                    var partitionWrapper = new BGPartitionWrapper(partition);
+                    if (format == BGAddonSettings.FormatEnum.Json) partitionWrapper.Repo.Addons.Add(new BGAddonSettings() { Format = BGAddonSettings.FormatEnum.Json });
+                    partitionContexts[i] = partitionWrapper;
+                }
             }
+
+            //vertical partitioning
+            var verticalProvider = partitionAddon.EnabledVertical && !context.verticalDisabled ? new BGPartitionSaveVerticalProvider(originalRepo, partitionAddon) : null;
 
             //process
             originalRepo.ForEachMeta(meta =>
             {
-                var mainMeta = mainRepo.GetMeta(meta.Id);
+                var mainMeta = verticalProvider?.GetMeta(meta.Id) ?? mainRepo.GetMeta(meta.Id);
 
                 var metaModel = provider.Get(meta);
-                if (metaModel == null) CopyRows(meta, mainMeta);
-                else
+
+                if (metaModel == null || partitions==null) CopyRows(meta, mainMeta);
+                else 
                     //partitioned
                     meta.ForEachEntity(entity =>
                     {
@@ -78,23 +93,44 @@ namespace Origine.BGDatabase
             var result = new BGPartitionSaveModel();
             result.Add(basicPath, mainRepo.Save());
 
-
             var folder = Path.GetDirectoryName(basicPath);
             var basicPathNoExt = Path.GetFileNameWithoutExtension(basicPath);
-            partitions.ForEach(partition =>
+            partitions?.ForEach(partition =>
             {
                 var saveContext = partitionContexts[partition.Entity.Index];
                 if (saveContext == null) return;
 
-
-                // var filePathNoExt = BGPartitionModelDefault.ToFilePath(basicPathNoExt, partition.Entity.Id)
-                var filePathNoExt = basicPathNoExt + "_p_" + BGAddonPartition.ToFilePath(partition.Entity.Id);
+                // var filePathNoExt = basicPathNoExt + '_' + BGAddonPartition.PartitionFilePathKey + '_' + BGAddonPartition.ToFilePath(partition.Entity.Id);
+                var filePathNoExt = BGAddonPartition.GetPartitionPath(basicPathNoExt, partition.Entity, path => CheckName(partition.Entity, path));
+                
                 // var filePath = Path.ChangeExtension(filePathNoExt, "bytes");
                 var filePath = filePathNoExt;
                 if (folder != null) filePath = Path.Combine(folder, filePath);
                 result.Add(filePath, saveContext.Repo.Save());
             });
+
+            verticalProvider?.ForEachRepo((partition, repo) =>
+            {
+                // var filePath = basicPathNoExt + '_' + BGAddonPartition.PartitionVerticalFilePathKey + '_' + BGAddonPartition.ToFilePath(partition.Id);
+                var filePath =  BGAddonPartition.GetPartitionPath(basicPathNoExt, partition, path => CheckName(partition, path));
+                
+                if (folder != null) filePath = Path.Combine(folder, filePath);
+                result.Add(filePath, repo.Save());
+            });
+
             return result;
+        }
+
+        private void CheckName(BGEntity entity, string path)
+        {
+            foreach (var aChar in path)
+            {
+                if (!char.IsLetter(aChar) && !char.IsDigit(aChar) && aChar != '_')
+                {
+                    throw new Exception($"Can not save partition {entity.Name}: field {BGAddonPartition.FileNameField} has invalid value={path}. " 
+                                        + $"This field can contain letters, digits and _ symbols only");
+                }
+            }
         }
 
 

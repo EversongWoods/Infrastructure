@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerUnityObject.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,29 +17,18 @@ namespace Origine.BGDatabase.Editor
         //for complex objects only
         private static readonly BGUnityObjectCache complexCache = new BGUnityObjectCache();
 
-        public override string SupportedFileFormats => "*";
+        public override string SupportedFileFormats => "";
 
+        //used for field config editing only!
+        private BGFieldUnityObject lastConfigField;
         private string assetType;
-
+        private readonly BGEditorUtility.ResetControl resetControl = new BGEditorUtility.ResetControl();
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
             //copy paste from base class
             var assetField = (BGFieldUnityObject)field;
 
-            BGAssetLoaderManagerA loaderManager;
-            switch (assetField.AssetLoader)
-            {
-                case BGAssetLoaderResources _:
-                    loaderManager = resourcesManager;
-                    break;
-                case BGAssetLoaderAddressables _:
-                    loaderManager = addressablesManager;
-                    break;
-                default:
-                    loaderManager = BGAssetLoaderManagerA.GetManager(assetField.AssetLoader.GetType());
-                    break;
-            }
-
+            var loaderManager = BGAssetLoaderManagerA.GetShared(assetField.AssetLoader);
             loaderManager.BeforeEdit(assetField.AssetLoader);
 
             var path = assetField.GetStoredValue(entity.Index);
@@ -88,10 +77,7 @@ namespace Origine.BGDatabase.Editor
 
 
             //drag n drop
-            BGEditorUtility.DragArea<Object>(buttonRect, obj =>
-            {
-                OnDragValue(context, assetField, entity, obj, loaderManager);
-            });
+            BGEditorUtility.DragArea<Object>(buttonRect, obj => { OnDragValue(context, assetField, entity, obj, loaderManager); });
 
 
             if (!buttonPressed) return;
@@ -103,7 +89,7 @@ namespace Origine.BGDatabase.Editor
             if (valueWithAttributes == null || valueWithAttributes.obj == null || valueWithAttributes.parentObject == null)
             {
                 //standard small popup
-                Popup(context, entity, assetField, null, path, loaderManager);
+                Popup(context, entity, assetField, valueWithAttributes?.obj, path, loaderManager);
             }
             else ShowComplexPopup(assetField, loaderManager, entity, context, valueWithAttributes.location.AssetPath, valueWithAttributes.location.SubAssetPath);
         }
@@ -121,8 +107,8 @@ namespace Origine.BGDatabase.Editor
 
         protected override void OnDragValue(BGEntityViewContext context, BGFieldUnityAssetA<Object> field, BGEntity entity, Object obj, BGAssetLoaderManagerA loaderManager)
         {
-            if (obj is SceneAsset) BGEditorUtility.Exit("Unity scenes are not supported, cause they are not Unity assets!");
-            
+            if (obj is SceneAsset) BGEditorUtility.Exit("Unity scenes are not supported because they are not Unity assets!");
+
             var assetField = (BGFieldUnityObject)field;
 
             //single value
@@ -208,18 +194,16 @@ namespace Origine.BGDatabase.Editor
             var storedValue = assetField.GetStoredValue(entity.Index);
             var valueWithAttributes = LoadWithAttributes(loaderManager, assetField.AssetLoader, storedValue);
             var transferFocus = new BGTableFocusController.TransferFocus();
-            BGUnityObjectChooser.Show(assignableObjects, assetPath, currentValue, popup =>
-            {
-                PopupGui(context, assetField, entity, valueWithAttributes?.obj, storedValue, loaderManager, popup, transferFocus);
-            }, selectedObject =>
-            {
-                var assetLocation = new BGFieldUnityObject.AssetLocation(BGFieldUnityObject.AssetLocationEnum.Complex, assetPath, selectedObject.name);
-                var fullPath = assetLocation.FullPath;
-                assetField.SetStoredValue(entity.Index, fullPath);
+            BGUnityObjectChooser.Show(assignableObjects, assetPath, currentValue,
+                popup => { PopupGui(context, assetField, entity, valueWithAttributes?.obj, storedValue, loaderManager, popup, transferFocus); }, selectedObject =>
+                {
+                    var assetLocation = new BGFieldUnityObject.AssetLocation(BGFieldUnityObject.AssetLocationEnum.Complex, assetPath, selectedObject.name);
+                    var fullPath = assetLocation.FullPath;
+                    assetField.SetStoredValue(entity.Index, fullPath);
 
-                context.SetLastUpdatedFieldId(assetField.Id);
-                CheckIfAvailable(loaderManager, assetField.AssetLoader, fullPath, assetField);
-            });
+                    context.SetLastUpdatedFieldId(assetField.Id);
+                    CheckIfAvailable(loaderManager, assetField.AssetLoader, fullPath, assetField);
+                });
         }
 
         public override Object Load(BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, string path)
@@ -312,13 +296,17 @@ namespace Origine.BGDatabase.Editor
         protected override void OnConfigEdit(BGFieldUnityAssetA<Object> typed)
         {
             var typedField = (BGFieldUnityObject)typed;
-            if (assetType == null) assetType = typedField.AssetType == null ? "" : typedField.AssetType.FullName;
+            if (lastConfigField != typedField)
+            {
+                lastConfigField = typedField;
+                assetType = lastConfigField.AssetType == null ? "" : lastConfigField.AssetType.FullName;
+            }
 
-
+            resetControl.OnGui();
+            
             BGEditorUtility.Horizontal(() =>
             {
-                assetType = EditorGUILayout.TextField(new GUIContent("Asset type:", "Type constraint for field values. Must derive from UnityEngine.Object"),
-                    assetType, BGStyle.Editor_textField);
+                ShowAssetType(resetControl, assetType, s => assetType = s);
 
                 if (!BGEditorUtility.Button("Change", 60)) return;
 
@@ -327,6 +315,7 @@ namespace Origine.BGDatabase.Editor
                 {
                     var type = BGUtil.GetType(assetType);
                     if (!BGEditorUtility.CatchException(() => CheckType(type, assetType))) typedField.AssetType = type;
+                    else return;
                 }
 
                 BGEditorUtility.ExitOk("Changed successfully");
@@ -338,22 +327,40 @@ namespace Origine.BGDatabase.Editor
                 typedField.AllowSubclasses, BGStyle.Editor_Toggle);
         }
 
-        private static void CheckType(Type type, string typeName)
+        public static void CheckType(Type type, string typeName)
         {
             if (type == null) throw new BGException("Can not find type $", typeName);
             if (!type.IsSubclassOf(typeof(Object))) throw new BGException("Type $ is not a subclass of UnityEngine.Object type!", typeName);
         }
 
-        public override AddHandler GetAddHandler()
+        public override AddHandler GetAddHandler() => new AddHandlerAssetObject();
+
+        internal static void ShowAssetType(BGEditorUtility.ResetControl resetControl, string value, Action<string> setter)
         {
-            return new AddHandlerAssetObject();
+                using (BGUsingEditor.LabelWidth(130)) BGEditorUtility.TextField(
+                    new GUIContent("Asset type (optional)", "Type constraint for field values. Must derive from UnityEngine.Object"), value, setter);
+                if (!BGEditorUtility.Button("Select", 60)) return;
+
+                BGFieldManagerUnityObjectRuntimeClasses.Show(type =>
+                {
+                    setter(type.FullName);
+                    resetControl?.RequestReset();
+                }, value);
+                /*
+                BGEditorUtility.GetRuntimeTypesMenu(type => type.IsClass && !type.IsAbstract && typeof(Object).IsAssignableFrom(type),
+                    type => value == type.FullName, type =>
+                    {
+                        setter(type.FullName);
+                        resetControl?.RequestReset();
+                    }).ShowAsContext();
+        */
         }
 
         private class AddHandlerAssetObject : AddHandlerAsset
         {
             private string typeName;
             private bool allowSubclasses;
-
+            private readonly BGEditorUtility.ResetControl resetControl = new BGEditorUtility.ResetControl();
             protected override void Reset()
             {
                 base.Reset();
@@ -363,9 +370,14 @@ namespace Origine.BGDatabase.Editor
             public override void OnGui(BGMetaEntity meta, Type fieldType)
             {
                 base.OnGui(meta, fieldType);
+                resetControl.OnGui();
                 using (BGUsingEditor.LabelWidth(130))
                 {
-                    BGEditorUtility.TextField("Asset type (optional)", typeName, s => typeName = s);
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        ShowAssetType(resetControl, typeName, s => typeName = s);
+                    });
+
                     using (BGUsingEditor.DisableGUI(string.IsNullOrEmpty(typeName)))
                     {
                         BGEditorUtility.Toggle("Allow subclasses", allowSubclasses, b => allowSubclasses = b);

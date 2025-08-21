@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncJson.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -29,17 +29,67 @@ namespace Origine.BGDatabase.Editor
 
         public override void RunExport(BGLogger logger)
         {
-            BGJson.Export(BGRepo.I, DataSource.RealPath);
+            if (!DataSource.IsExportAllowed) throw new BGException("Data source for [$] job does not allow to run export!", Model.Name);
+            var statusContext = new BGEditorJobStatusContext(BGEditorJobStatusContext.OperationTypeEnum.Export, BGEditorJobStatusContext.PlatformTypeEnum.Json,
+                Model.SyncName, Model.SettingsEntity);
+            BGEditorJobStatusManager.OnStarted(statusContext);
+            string error = null;
+            try
+            {
+                BGJson.Export(BGRepo.I, DataSource.RealPath, new BGJson.ExportRequest
+                {
+                    skipData = false,
+                    removeSensitive = false,
+                    format = DataSource.Format,
+                    mode = DataSource.Mode,
+                    metaFilter = DataSource
+                });
 
-            BGEditorJobStatusManager.OnFinished(new BGEditorJobStatusContext(BGEditorJobStatusContext.OperationTypeEnum.Export, BGEditorJobStatusContext.PlatformTypeEnum.Json, Model.SyncName));
+                BGEditorJobStatusManager.OnFinished(statusContext);
+            }
+            catch (Exception e)
+            {
+                error = e.Message ?? "Unknown error";
+                throw;
+            }
+            finally
+            {
+                BGEditorJobStatusManager.OnCompleted(new BGEditorJobCompletedContext(statusContext, error));
+            }
         }
 
         public override void RunImport(BGLogger logger)
         {
+            if (!DataSource.IsImportAllowed) throw new BGException("Data source for [$] job does not allow to run import!", Model.Name);
             BGEditorUtility.Throw(!File.Exists(((BGDsFileBased)DataSourceModel.DataSource).RealPath), "File, specified in datasource, does not exist");
-            BGJson.Import(logger, BGRepo.I, DataSource.RealPath);
 
-            BGEditorJobStatusManager.OnFinished(new BGEditorJobStatusContext(BGEditorJobStatusContext.OperationTypeEnum.Import, BGEditorJobStatusContext.PlatformTypeEnum.Json, Model.SyncName));
+            var statusContext = new BGEditorJobStatusContext(BGEditorJobStatusContext.OperationTypeEnum.Import, BGEditorJobStatusContext.PlatformTypeEnum.Json,
+                Model.SyncName, Model.SettingsEntity);
+            BGEditorJobStatusManager.OnStarted(statusContext);
+            string error = null;
+            try
+            {
+                BGJson.Import(BGRepo.I, DataSource.RealPath, new BGJson.ImportRequest
+                {
+                    logger = logger,
+                    skipData = false,
+                    removeSensitive = false,
+                    format = DataSource.Format,
+                    mode = DataSource.Mode,
+                    metaFilter = DataSource
+                });
+
+                BGEditorJobStatusManager.OnFinished(statusContext);
+            }
+            catch (Exception e)
+            {
+                error = e.Message ?? "Unknown error";
+                throw;
+            }
+            finally
+            {
+                BGEditorJobStatusManager.OnCompleted(new BGEditorJobCompletedContext(statusContext, error));
+            }
         }
 
         public override void Open()

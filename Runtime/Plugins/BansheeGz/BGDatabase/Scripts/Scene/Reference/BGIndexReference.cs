@@ -1,6 +1,6 @@
 /*
 <copyright file="BGIndexReference.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -62,7 +62,7 @@ namespace Origine.BGDatabase
             {
                 var metaConstraintId = MetaIdConstraint;
                 if (!metaConstraintId.IsEmpty && index.MetaId != metaConstraintId)
-                    throw new Exception("Can not assign an index, cause meta is wrong. IDs mismatch "
+                    throw new Exception("Can not assign the index because the meta is wrong. Meta IDs mismatch "
                                         + index.MetaId + "!=" + metaConstraintId);
                 metaId = index.MetaId.ToString();
                 indexId = index.Id.ToString();
@@ -73,10 +73,16 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Reset internal state
         /// </summary>
-        public void Reset()
+        public override void Reset()
         {
-            metaId = null;
+            base.Reset();
             indexId = null;
+            index = null;
+        }
+
+        public override void ClearDatabaseReferences()
+        {
+            base.ClearDatabaseReferences();
             index = null;
         }
 

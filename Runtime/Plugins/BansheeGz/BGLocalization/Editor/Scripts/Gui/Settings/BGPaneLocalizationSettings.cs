@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneLocalizationSettings.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -84,32 +84,32 @@ namespace Origine.BGDatabase.Editor
 
                 BatchNotAllowed = true;
                 SettingsNotAllowed = true;
-
-                OnAdd = () =>
-                {
-                    var transferFocus = new BGTableFocusController.TransferFocus();
-                    BGPopup.Popup("Add locale", 400, 120, popup =>
-                    {
-                        transferFocus.Start();
-                        newLocale = EditorGUILayout.TextField("New locale", newLocale, BGStyle.Editor_textField);
-                        transferFocus.End();
-                        BGEditorUtility.Horizontal(() =>
-                        {
-                            GUILayout.FlexibleSpace();
-                            if (BGEditorUtility.Button("Create"))
-                            {
-                                if (!BGEditorUtility.CatchException(() => BGRepo.I.Addons.Get<BGAddonLocalization>().Add(newLocale)))
-                                {
-                                    popup.Close();
-                                    repaintRequest();
-                                }
-                            }
-                        });
-                    });
-                };
             }
 
-            protected override void OnHeaderDraw()
+            public override void AddEntity()
+            {
+                var transferFocus = new BGTableFocusController.TransferFocus();
+                BGPopup.Popup("Add locale", 300, 80, popup =>
+                {
+                    transferFocus.Start();
+                    newLocale = EditorGUILayout.TextField("Locale name (8 chars max)", newLocale, BGStyle.Editor_textField);
+                    transferFocus.End();
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        GUILayout.FlexibleSpace();
+                        if (BGEditorUtility.Button("Create"))
+                        {
+                            if (!BGEditorUtility.CatchException(() => BGRepo.I.Addons.Get<BGAddonLocalization>().Add(newLocale)))
+                            {
+                                popup.Close();
+                                repaintRequest();
+                            }
+                        }
+                    });
+                });
+            }
+
+            public override void OnHeaderDraw()
             {
                 GUILayout.Label("Manage your locales here", new GUIStyle(BGStyle.Attention) { fontSize = 11 }, GUILayout.Height(BGEditorUtility.TableHeaderHeight));
                 if (currentField == null) return;
@@ -140,26 +140,29 @@ namespace Origine.BGDatabase.Editor
                 });
             }
 
-            protected override BGEntity NewEntity() => throw new NotImplementedException();
+            public override BGEntity NewEntity() => throw new NotImplementedException();
 
-            protected override void OnHeaderClick(int index)
+            public override void OnHeaderClick(int index)
             {
             }
 
-            protected override void AddColumns()
+            public override void AddColumns()
             {
-                Clear();
+                Renderer.Clear();
+                
                 // Id
-                Add(new ColumnId("Id", o => o.Id)
+                Renderer.Add(new BGTableEntitiesColumn(Meta, new BGTableView<BGEntity>.ColumnId("Id", o => o.Id)
                 {
                     GetWidth = () => BGSettingsEditor.Model.GetColumnWidthId(Meta.Id),
                     SetWidth = i => BGSettingsEditor.Model.SetColumnWidthId(Meta.Id, i)
-                });
+                }));
 
-                AddFieldsColumns(null);
+                var list = new List<BGTableEntitiesColumn>();
+                new BGColumnsProvider(this, GetColumn).AddFieldsColumns(list);
+                foreach (var column in list) Renderer.Add(column);
 
                 // Del service column
-                Add(new ColumnWithButton("D", () => BGStyle.ButtonDelete, entity => "", entity =>
+                Renderer.Add(new BGTableEntitiesColumn(Meta, new BGTableView<BGEntity>.ColumnWithButton("D", () => BGStyle.ButtonDelete, entity => "", entity =>
                 {
                     BGEditorUtility.Confirm("Deleting locale [" + entity.Name + "] will delete ALL localization data for this locale! Are you sure?", () =>
                     {
@@ -172,15 +175,15 @@ namespace Origine.BGDatabase.Editor
                 {
                     IsServiceColumn = true,
                     GetWidth = () => BGEditorUtility.MinRowHeight
-                });
+                }));
             }
 
-            protected override Column GetColumn(BGField field, BGFieldManagerA editor)
+            private BGTableView<BGEntity>.Column GetColumn(BGField field, BGFieldManagerA editor)
             {
                 switch (field)
                 {
                     case BGFieldEntityName _:
-                        return new DisabledNameColumn(Context, field, editor, EntitySelection, dataProtectionUi){rowHighLighter = rowHighLighter};
+                        return new DisabledNameColumn(Context, field, editor, EntitySelection, DataProtectionUi, new BGKeyboardNavigationHolder(null)){rowHighLighter = rowHighLighter};
                     /* && !string.Equals("name", field.Name)*/
                     case BGFieldString _:
                     {
@@ -190,7 +193,7 @@ namespace Origine.BGDatabase.Editor
                             var fieldName = service.LanguageFieldName;
                             if (!string.Equals(field.Name, fieldName)) continue;
 
-                            var column = new ColumnWithButton(field.Name, () => BGStyle.CellButton, entity => entity.Get<string>(field), entity =>
+                            var column = new BGTableView<BGEntity>.ColumnWithButton(field.Name, () => BGStyle.CellButton, entity => entity.Get<string>(field), entity =>
                             {
                                 var error = service.Error;
                                 BGEditorUtility.ExitIf(!string.IsNullOrEmpty(error), service.Name + " is not set properly: error=" + error);
@@ -198,7 +201,11 @@ namespace Origine.BGDatabase.Editor
                                 BGPopup.Popup("", 400, 100, popup =>
                                 {
                                     var languages = service.Languages;
-                                    if (languages.Count == 0) BGEditorUtility.Label(service.ExecutionError != null ? "Error:" + service.ExecutionError : "Languages are loading...");
+                                    if (languages.Count == 0)
+                                    {
+                                        BGEditorUtility.Label(service.ExecutionError != null ? "Error:" + service.ExecutionError : "Languages are loading, please wait...");
+                                        popup.Repaint();
+                                    }
                                     else
                                     {
                                         languagesList.Clear();
@@ -249,7 +256,7 @@ namespace Origine.BGDatabase.Editor
                                 });
                             });
 
-                            AssignColumnWidthHandlers(column, Meta, field.Id);
+                            BGColumnsProvider.AssignColumnWidthHandlers(column, Meta, field.Id);
                             return column;
                         }
 
@@ -257,7 +264,7 @@ namespace Origine.BGDatabase.Editor
                     }
                 }
 
-                return base.GetColumn(field, editor);
+                return null;
             }
 
             private static GUIContent GetLanguageMenuItem(BGTranslationServiceA.Language language)
@@ -272,10 +279,11 @@ namespace Origine.BGDatabase.Editor
                 return new GUIContent(folder + "/" + language.code + " : " + language.language);
             }
 
-            private class DisabledNameColumn : FieldColumn
+            private class DisabledNameColumn : BGColumnField
             {
-                public DisabledNameColumn(BGEntityViewContext Context, BGField field, BGFieldManagerA editor, BGEntitySelection selection, BGDataProtectionUI protectionUi)
-                    : base(Context, field, editor, selection, protectionUi, null)
+                public DisabledNameColumn(BGEntityViewContext Context, BGField field, BGFieldManagerA editor, BGEntitySelection selection, BGDataProtectionUI protectionUi, 
+                    BGKeyboardNavigationHolder keyboardNavigationProvider)
+                    : base(Context, field, editor, selection, protectionUi, null, keyboardNavigationProvider)
                 {
                 }
 

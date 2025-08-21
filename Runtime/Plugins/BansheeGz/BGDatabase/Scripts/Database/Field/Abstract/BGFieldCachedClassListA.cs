@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedClassListA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -34,33 +34,31 @@ namespace Origine.BGDatabase
                 var oldValue = this[entityIndex];
                 var entity = Meta[entityIndex];
                 FireBeforeValueChanged(entity, oldValue, value);
-                Store[entityIndex] = value;
+                StoreSet(entityIndex, value);
                 FireValueChanged(entity, oldValue, value);
             }
         }
 
         /// <inheritdoc />
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGFieldCachedClassListA<T>)fromField;
-            var otherValue = otherField[fromEntityIndex];
-            if (otherValue == null) ClearValueNoEvent(index);
-            else
+            request.Copy(this, () =>
             {
-                var result = new List<T>();
-                var valueClonable = typeof(ICloneable).IsAssignableFrom(typeof(T));
-                if (valueClonable)
-                    foreach (var val in otherValue)
-                        result.Add((T)((ICloneable)val).Clone());
+                var otherValue = ((BGFieldCachedClassListA<T>)request.FromField)[request.FromEntityIndex];
+                if (otherValue == null || otherValue.Count == 0) ClearValueNoEvent(request.ToEntityIndex);
                 else
-                    foreach (var val in otherValue)
-                        result.Add(BGUtil.Clone(val));
-                Store[index] = result;
-            }
+                {
+                    var result = new List<T>();
+                    var valueClonable = typeof(ICloneable).IsAssignableFrom(typeof(T));
+                    if (valueClonable)
+                        foreach (var val in otherValue)
+                            result.Add((T)((ICloneable)val).Clone());
+                    else
+                        foreach (var val in otherValue)
+                            result.Add(BGUtil.Clone(val));
+                    StoreSet(request.ToEntityIndex, result);
+                }
+            });
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerCodedA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,6 +12,8 @@ namespace Origine.BGDatabase.Editor
 {
     public abstract class BGFieldManagerCodedA<T> : BGFieldManagerA
     {
+        public override bool CanReceiveKeyboardFocus => false;
+
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
             var storable = (BGStorable<BGFieldCodedValue>)field;
@@ -85,9 +87,11 @@ namespace Origine.BGDatabase.Editor
             {
                 var typed = (BGFieldCodedA<T>)field;
                 var delegateTypeName = typed.DelegateClass;
+                var resetControl = new BGEditorUtility.ResetControl();
                 BGPopup.Popup("Edit settings", 500, 80, popup =>
                 {
-                    BGEditorUtility.TextField("Delegate full type name", delegateTypeName, s =>
+                    resetControl.OnGui();
+                    ShowImplementationType(typeof(BGCodedFieldDelegateI<T>), resetControl, () => delegateTypeName, s =>
                     {
                         delegateTypeName = s;
                         typed.DelegateClass = delegateTypeName;
@@ -111,6 +115,7 @@ namespace Origine.BGDatabase.Editor
         {
             private readonly Action<BGMetaEntity, string, Type> newField;
             private string delegateTypeName;
+            public readonly BGEditorUtility.ResetControl resetControl = new BGEditorUtility.ResetControl();
 
             public AddHandlerCoded(Action<BGMetaEntity, string, Type> newField)
             {
@@ -119,10 +124,8 @@ namespace Origine.BGDatabase.Editor
 
             public override void OnGui(BGMetaEntity meta, Type fieldType)
             {
-                using (BGUsingEditor.LabelWidth(160))
-                {
-                    BGEditorUtility.TextField(new GUIContent("Full delegate class name", "Full delegate class name (including namespace)"), delegateTypeName, s => delegateTypeName = s);
-                }
+                resetControl.OnGui();
+                ShowImplementationType(typeof(BGCodedFieldDelegateI<T>), resetControl, () => delegateTypeName, s => delegateTypeName = s);
             }
 
             public override void AddField(BGMetaEntity meta, string name, Type fieldType)
@@ -140,5 +143,29 @@ namespace Origine.BGDatabase.Editor
                 newField(meta, name, delegateType);
             }
         }
+        
+        private static void ShowImplementationType(Type implementationInterface, BGEditorUtility.ResetControl resetControl, Func<string> getValue, Action<string> setValue)
+        {
+            BGEditorUtility.Horizontal(() =>
+            {
+                using (BGUsingEditor.LabelWidth(160))
+                {
+                    BGEditorUtility.TextField(new GUIContent("Delegate full type name", "Full C# delegate type name (including namespace)"), getValue(), setValue);
+                }
+
+                if (!BGEditorUtility.Button("Select", 60)) return;
+
+                var menu = BGEditorUtility.GetRuntimeTypesMenu(type => type.IsClass && !type.IsAbstract && implementationInterface.IsAssignableFrom(type),
+                    type => getValue() == type.FullName, type =>
+                    {
+                        setValue(type.FullName);
+                        resetControl?.RequestReset();
+                    });
+
+                if (menu.GetItemCount() == 0) BGEditorUtility.ShowInfo($"No implementation of BGCodedFieldDelegateI<{implementationInterface.GetGenericArguments()[0].Name}> interface was found in the project");
+                else menu.ShowAsContext();
+            });
+        }
+
     }
 }

@@ -472,6 +472,9 @@ namespace Origine.BGDatabase
         }
         internal static string Escape(string aText)
         {
+            //Origine CHANGE
+            if (aText == null) return "";
+            
             var sb = EscapeBuilder;
             sb.Length = 0;
             if (sb.Capacity < aText.Length + aText.Length / 10)

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDatabasePreloaderGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -216,7 +216,7 @@ namespace Origine.BGDatabase
         }
 
         public bool IsUsedByRelations(BGMetaEntity meta) => ReferencedMetas.Contains(meta.Id);
-        public bool IsUsedByNestedMeta(BGField field) => field.Meta is BGMetaNested metaNested && metaNested.OwnerRelationId == field.Id;
+        public bool IsUsedByNestedMeta(BGField field) => field.Meta is BGMetaNestedContract metaNested && metaNested.OwnerRelationId == field.Id;
 
         public PreloaderMetaSetting GetMetaSetting(BGId metaId) => MetaId2settings.TryGetValue(metaId, out var result) ? result : null;
 

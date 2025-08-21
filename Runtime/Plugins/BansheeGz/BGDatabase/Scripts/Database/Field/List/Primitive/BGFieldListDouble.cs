@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListDouble.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Field with list of doubles values
     /// </summary>
     [FieldDescriptor(Name = "listDouble", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListDouble")]
-    public partial class BGFieldListDouble : BGFieldCachedStructListA<double>
+    public partial class BGFieldListDouble : BGFieldCachedStructListA<double>, BGFieldListDoubleContract
     {
         public const ushort CodeType = 14;
 
@@ -40,6 +40,7 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override double ValueFromBytes(ArraySegment<byte> segment) => BGFieldDouble.ValueFromBytes(segment);
+        protected override double ValueFromBytes(byte[] array, int offset) => BitConverter.ToDouble(array, offset);
 
         /// <inheritdoc/>
         protected override string ValueToString(double value) => BGFieldDouble.ValueToString(value);

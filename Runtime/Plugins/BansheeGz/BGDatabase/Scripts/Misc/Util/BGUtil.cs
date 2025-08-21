@@ -1,15 +1,20 @@
 /*
 <copyright file="BGUtil.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
+#if !BG_SA
+using Object = UnityEngine.Object;
 using Debug = UnityEngine.Debug;
+#endif
+
 
 namespace Origine.BGDatabase
 {
@@ -60,18 +65,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Get a type by its name
         /// </summary>
-        public static Type GetType(string typeName)
-        {
-            return GetType(typeName, null);
-        }
+        public static Type GetType(string typeName) => GetType(typeName, null);
 
         /// <summary>
         /// Get a type by its name 
         /// </summary>
-        public static Type GetType(string typeName, bool publicOnly)
-        {
-            return GetType(typeName, publicOnly ? t => t.IsPublic || t.IsNestedPublic : (Predicate<Type>)null);
-        }
+        public static Type GetType(string typeName, bool publicOnly) => GetType(typeName, publicOnly ? t => t.IsPublic || t.IsNestedPublic : (Predicate<Type>)null);
 
         /// <summary>
         /// Get a type by its name and filter
@@ -154,18 +153,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// is collection empty
         /// </summary>
-        public static bool IsEmpty<T>(ICollection<T> list)
-        {
-            return list == null || list.Count == 0;
-        }
+        public static bool IsEmpty<T>(ICollection<T> list) => list == null || list.Count == 0;
 
         /// <summary>
         /// is list empty
         /// </summary>
-        public static bool IsEmpty<T>(T[] list)
-        {
-            return list == null || list.Length == 0;
-        }
+        public static bool IsEmpty<T>(T[] list) => list == null || list.Length == 0;
 
         /// <summary>
         /// make sure the list is exists/added to the dictionary
@@ -217,10 +210,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Get the value from dictionary if it's not null
         /// </summary>
-        public static TV GetNullable<TK, TV>(Dictionary<TK, TV> key2Value, TK key)
-        {
-            return key2Value == null ? default : Get(key2Value, key);
-        }
+        public static TV GetNullable<TK, TV>(Dictionary<TK, TV> key2Value, TK key) => key2Value == null ? default : Get(key2Value, key);
 
         /// <summary>
         /// Iterate the list
@@ -286,10 +276,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Is provided type a list?
         /// </summary>
-        public static bool IsList(Type type)
-        {
-            return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>);
-        }
+        public static bool IsList(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>);
 
         /// <summary>
         /// Convert ArraySegment to byte array
@@ -325,10 +312,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Convert string to enum value
         /// </summary>
-        public static T ToEnum<T>(string data) where T : struct
-        {
-            return (T)Enum.ToObject(typeof(T), ToInt(data));
-        }
+        public static T ToEnum<T>(string data) where T : struct => (T)Enum.ToObject(typeof(T), ToInt(data));
 
         //================================================================================================
         //                                              Format
@@ -377,21 +361,18 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Does provided type has T attribute 
         /// </summary>
-        public static bool HasAttribute<T>(Type type, bool inherit)
-        {
-            return type.IsDefined(typeof(T), inherit);
-        }
+        public static bool HasAttribute<T>(Type type, bool inherit) => type.IsDefined(typeof(T), inherit);
 
         /// <summary>
         /// Get all types, using predicate as a filter action 
         /// </summary>
-        public static List<Type> GetTypes(Predicate<Type> filter = null)
+        public static List<Type> GetTypes(Predicate<Type> filter = null, bool filterOutSystemAssemblies = true)
         {
             var result = new List<Type>();
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();
             foreach (var assembly in assemblies)
             {
-                if (IsSystem(assembly)) continue;
+                if (filterOutSystemAssemblies && IsSystem(assembly)) continue;
 
                 Type[] types;
                 try
@@ -433,7 +414,7 @@ namespace Origine.BGDatabase
 //                || assemblyFullName.StartsWith("I18N")
 //                || assemblyFullName.StartsWith("nunit.framework")
 //                || assemblyFullName.StartsWith("ICSharpCode.SharpZipLib")
-            ) return true;
+               ) return true;
 
             return false;
         }
@@ -476,7 +457,7 @@ namespace Origine.BGDatabase
         }
 
         /*
-    private static readonly List<long> measures = new List<long>();  
+    private static readonly List<long> measures = new List<long>();
     public static long Measure(string operation, int times, Action action)
     {
         var watch = Stopwatch.StartNew();
@@ -496,7 +477,7 @@ namespace Origine.BGDatabase
             Debug.Log(operation +'=' + overall);
             measures.Clear();
         }
-        
+
         return result;
     }
     */
@@ -552,7 +533,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Calls field.FromCustomString if CustomStringFormatSupported is true and field.FromString otherwise
         /// </summary>
-        public static void FromString(BGField field, int entityIndex, string value)
+        public static void FromString(BGFieldContract field, int entityIndex, string value)
         {
             if (field.CustomStringFormatSupported) field.FromCustomString(entityIndex, value);
             else field.FromString(entityIndex, value);
@@ -561,10 +542,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Calls field.ToCustomString if CustomStringFormatSupported is true and field.ToString otherwise
         /// </summary>
-        public static string ToString(BGField field, int entityIndex)
-        {
-            return field.CustomStringFormatSupported ? field.ToCustomString(entityIndex) : field.ToString(entityIndex);
-        }
+        public static string ToString(BGFieldContract field, int entityIndex) => field.CustomStringFormatSupported ? field.ToCustomString(entityIndex) : field.ToString(entityIndex);
 
         /// <summary>
         /// Finds safe duplicate meta name (it should be unique within repo)
@@ -661,5 +639,54 @@ namespace Origine.BGDatabase
         }
 
         public static bool IsPrefab(GameObject go) => go.scene.rootCount == 0;
+
+        /// <summary>
+        /// Save the database. This method works only inside Unity Editor!
+        /// Do not remove it, it's used by reflection
+        /// </summary>
+        public static void SaveDatabaseInUnityEditor()
+        {
+            try
+            {
+                var typeName = "Origine.BGDatabase.Editor.BGRepoSaver";
+                var repoSaverType = GetType(typeName);
+                if (repoSaverType == null) throw new Exception($"Can not save database: {typeName} type is not found!");
+                var methodName = "SaveAndMarkAsSaved";
+                var method = repoSaverType.GetMethod(methodName);
+                if (method == null) throw new Exception($"Can not save database: method {methodName} method is not found at type {typeName}!");
+                method.Invoke(null, null);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
+
+        public static string CheckNameForNewMetaObject(string newName)
+        {
+            if (newName == null) return "Name can not be empty";
+            if (BGMetaObject.ReservedWordsForNewObjects.Contains(newName))
+                return $"This name [{newName}] is reserved for system needs. Please choose another name.";
+            return null;
+        }
+
+        public static void CheckNameForNewMetaObjectWithException(string newName)
+        {
+            var error = CheckNameForNewMetaObject(newName);
+            if (!string.IsNullOrEmpty(error)) throw new Exception(error);
+        }
+
+        public static void SetAsset<T>(BGFieldUnityAssetA<T> field, int entityIndex, T value) where T : Object
+        {
+            const string typeName = "Origine.BGDatabase.Editor.BGEditorAssemblyExtensions";
+            var type = BGUtil.GetType(typeName);
+            if (type == null) throw new Exception($"Can not find {typeName} type!");
+            var methodInfo = type.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                .Single(x => x.Name == "SetAsset" && x.IsGenericMethodDefinition && x.GetParameters().Length == 3);
+            if (methodInfo == null) throw new Exception($"Can not find SetAsset method!");
+            var method = methodInfo.MakeGenericMethod(new Type[] { typeof(T) });
+            if (method == null) throw new Exception($"Can not create SetAsset method for generic type {typeof(T).FullName}!");
+            method.Invoke(null, new object[] { field, entityIndex, value });
+        }
     }
 }

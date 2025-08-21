@@ -1,6 +1,6 @@
 /*
-<copyright file="BGEntityFilterPresetsPopup.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+<copyright file="BGEntityFilterPresetsTableGui.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -28,7 +28,7 @@ namespace Origine.BGDatabase.Editor
         {
             var active = presets.Current;
             if (!BGEditorUtility.Button(active == null ? "[Select preset]" : active.DisplayName, 100)) return;
-            // BGEditorUtility.ExitIf(presets.Count == 0, "You did not created any preset yet. Please, create at least one preset first");
+            // BGEditorUtility.ExitIf(presets.Count == 0, "You did not created any preset yet. Please create at least one preset first");
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("[No preset]"), active == null, () =>
             {

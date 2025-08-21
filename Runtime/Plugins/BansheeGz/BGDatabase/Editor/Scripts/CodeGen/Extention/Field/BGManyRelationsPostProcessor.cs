@@ -1,6 +1,6 @@
 /*
 <copyright file="BGManyRelationsPostProcessor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,11 +30,11 @@ namespace Origine.BGDatabase.Editor
                             var relatedMetaClass = generator.GetMetaClass(relatedMetas[0]);
                             switch (relation)
                             {
-                                case BGFieldManyRelationsSingle single:
-                                    ModifyExistingSingleProperty(single, property, relatedMetaClass);
+                                case BGFieldManyRelationsSingleContract single:
+                                    ModifyExistingSingleProperty(generator, single, property, relatedMetaClass);
                                     break;
                                 case BGFieldManyRelationsMultiple multiple:
-                                    ModifyExistingMultiProperty(multiple, property, relatedMetaClass);
+                                    ModifyExistingMultiProperty(generator, multiple, property, relatedMetaClass);
                                     break;
                             }
 
@@ -86,24 +86,24 @@ namespace Origine.BGDatabase.Editor
                             var property = GetProperty(generator, builder, field);
                             switch (relation)
                             {
-                                case BGFieldManyRelationsSingle single:
-                                    ModifyExistingSingleProperty(single, property, codeGenInterface.InterfaceName);
+                                case BGFieldManyRelationsSingleContract relationsSingle:
+                                    ModifyExistingSingleProperty(generator, relationsSingle, property, codeGenInterface.InterfaceName);
                                     break;
                                 case BGFieldManyRelationsMultiple multiple:
-                                    ModifyExistingMultiProperty(multiple, property, codeGenInterface.InterfaceName);
+                                    ModifyExistingMultiProperty(generator, multiple, property, codeGenInterface.InterfaceName);
                                     break;
                             }
 
                             break;
                         }
                     }
-                }, field => field is BGManyTablesRelationI && !(field is BGFieldViewRelationSingle || field is BGFieldViewRelationMultiple));
+                }, field => field is BGManyTablesRelationI && !(field is BGFieldViewRelationSingleContract || field is BGFieldViewRelationMultiple));
             });
         }
 
-        private static void ModifyExistingSingleProperty(BGFieldManyRelationsSingle single, BGCodeGenClass.Property property, string type)
+        private static void ModifyExistingSingleProperty(BGExtensionClassesGenerator generator, BGFieldManyRelationsSingleContract field, BGCodeGenClass.Property property, string type)
         {
-            var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(property.ProperyName);
+            var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldName(generator.GetFieldName((BGField)field), generator.Addon.InitializationStrategy);
             property.Type = type;
             property.Getter = b =>
             {
@@ -115,11 +115,15 @@ namespace Origine.BGDatabase.Editor
             };
         }
 
-        private static void ModifyExistingMultiProperty(BGFieldManyRelationsMultiple multiple, BGCodeGenClass.Property property, string type)
+        private static void ModifyExistingMultiProperty(BGExtensionClassesGenerator generator, BGFieldManyRelationsMultiple multiple, BGCodeGenClass.Property property, string type)
         {
-            var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(property.ProperyName);
+            var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldName(generator.GetFieldName(multiple), generator.Addon.InitializationStrategy);
             property.Type = BGCodeGenClass.GenericList(type);
-            property.Getter = b => BGExtensionClassesFieldRelationMultiple.ConvertToList(b, fieldPropertyName, type);
+            property.Getter = b =>
+            {
+                b.Append("return ");
+                BGExtensionClassesFieldRelationMultiple.ConvertToList(b, fieldPropertyName, type);
+            };
             property.Setter = b => BGExtensionClassesFieldRelationMultiple.ConvertFromList(b, type, fieldPropertyName);
         }
 

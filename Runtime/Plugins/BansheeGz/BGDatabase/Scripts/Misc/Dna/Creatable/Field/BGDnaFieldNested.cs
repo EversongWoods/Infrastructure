@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDnaFieldNested.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,7 +27,7 @@ namespace Origine.BGDatabase
 
             NestedDnaMeta.Meta = nestedField.NestedMeta;
             NestedDnaMeta.Meta.Addon = addon;
-            ((BGMetaNested)NestedDnaMeta.Meta).OwnerRelation.Addon = addon;
+            ((BGMetaNestedContract)NestedDnaMeta.Meta).OwnerRelation.Addon = addon;
 
             foreach (var field in NestedDnaMeta.Fields) ((BGDnaCreatable.CreatableI)field).Create(null, addon);
 

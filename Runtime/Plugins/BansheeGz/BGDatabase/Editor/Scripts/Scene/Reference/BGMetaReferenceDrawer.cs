@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaReferenceDrawer.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,10 +14,7 @@ namespace Origine.BGDatabase.Editor
     [CustomPropertyDrawer(typeof(BGMetaReference))]
     public class BGMetaReferenceDrawer : PropertyDrawer
     {
-        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
-        {
-            ShowMeta(position, property, label, null);
-        }
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) => ShowMeta(position, property, label, null);
 
         protected BGMetaEntity ShowMeta(Rect metaRect, SerializedProperty property, GUIContent label, Action onChange)
         {
@@ -29,34 +26,24 @@ namespace Origine.BGDatabase.Editor
             metaRect = EditorGUI.PrefixLabel(metaRect, label);
             if (GUI.Button(metaRect, meta == null ? "[None]" : meta.Name, meta == null ? BGStyle.ButtonError : BGStyle.Button))
             {
-                var menu = new GenericMenu();
-                menu.AddItem(new GUIContent("[None]"), meta == null, () =>
+                var listView = new BGFBMetasList(meta);
+                listView.OnSelect = newMeta =>
                 {
-                    Undo.RecordObject(property.serializedObject.targetObject, "");
-                    metaProp.stringValue = null;
+                    Undo.RecordObject(property.serializedObject.targetObject, "meta change");
+                    if (newMeta == null) metaProp.stringValue = null;
+                    else metaProp.stringValue = newMeta.Id.ToString();
                     onChange?.Invoke();
                     property.serializedObject.ApplyModifiedProperties();
-                });
-                BGRepo.I.ForEachMeta(m =>
-                {
-                    menu.AddItem(new GUIContent(m.Name), Equals(m, meta), () =>
-                    {
-                        Undo.RecordObject(property.serializedObject.targetObject, "");
-                        metaProp.stringValue = m.Id.ToString();
-                        onChange?.Invoke();
-                        property.serializedObject.ApplyModifiedProperties();
-                    });
-                });
-                menu.ShowAsContext();
+                    listView.Close();
+                    GUIUtility.ExitGUI();
+                };
+                BGPopup.Popup("Choose a meta", 400, BGEditorDataBinderFieldGo.DefaultListHeight, popup => listView.Gui(popup));
             }
 
             return meta;
         }
 
-        protected static BGId GetId(string idStr)
-        {
-            return BGId.Parse(idStr);
-        }
+        protected static BGId GetId(string idStr) => BGId.Parse(idStr);
 
         protected static bool ExtractMeta(Rect position, SerializedProperty property, ref BGMetaEntity meta)
         {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGStoreField.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,14 +12,8 @@ namespace Origine.BGDatabase
     /// <summary>
     /// Storage for field data 
     /// </summary>
-    public partial class BGStoreField<T> : BGArrayStore<T>
+    public partial class BGStoreField<T> : BGArrayStore<T>, BGStoreFieldI<T>
     {
-        /// <summary>
-        /// used lazy loader
-        /// </summary>
-        public BGLazyLoaderFieldI Loader { get; set; }
-
-
         /// <summary>
         /// get value by entity id
         /// </summary>
@@ -27,13 +21,11 @@ namespace Origine.BGDatabase
         {
             get
             {
-                if (Loader != null && !Loader.LoaderMeta.IsLoaded(index)) Loader.LoaderMeta.Load(index);
                 if (index >= Count) throw new Exception("Index is out of bounds, greater or equal to maxIndex, " + index + ">=" + Count);
                 return Items[index];
             }
             set
             {
-                if (Loader != null && !Loader.LoaderMeta.IsLoaded(index)) Loader.LoaderMeta.Load(index);
                 if (index >= Count) throw new Exception("Index is out of bounds, greater or equal to maxIndex, " + index + ">=" + Count);
                 Items[index] = value;
             }
@@ -53,8 +45,6 @@ namespace Origine.BGDatabase
                 if (comparer.Equals(item, defaultValue)) continue;
                 action(i);
             }
-
-            Loader?.ForEachNotLoaded(action);
         }
 
         /// <summary>
@@ -62,12 +52,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public void ForEachKeyValue(Action<int, T> action)
         {
-            if (Loader != null)
-            {
-                Loader.LoaderMeta.LoadAll();
-                Loader = null;
-            }
-
             var count = Count;
             for (var i = 0; i < count; i++) action(i, Items[i]);
         }
@@ -77,12 +61,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public T[] CopyRawValues()
         {
-            if (Loader != null)
-            {
-                Loader.LoaderMeta.LoadAll();
-                Loader = null;
-            }
-
             var copy = new T[Count];
             Array.Copy(Items, copy, Count);
             return copy;

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListGuid.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Field with list of Guids values
     /// </summary>
     [FieldDescriptor(Name = "listGuid", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListGuid")]
-    public partial class BGFieldListGuid : BGFieldCachedStructListA<Guid>
+    public partial class BGFieldListGuid : BGFieldCachedStructListA<Guid>, BGFieldListGuidContract
     {
         public const ushort CodeType = 16;
 
@@ -40,7 +40,12 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override Guid ValueFromBytes(ArraySegment<byte> segment) => BGFieldGuid.ValueFromBytes(segment);
-
+        protected override Guid ValueFromBytes(byte[] array, int offset)
+        {
+            var tempArray = new byte[BGFieldGuid.SizeOfTheValue];
+            Buffer.BlockCopy(array, offset, tempArray, 0, BGFieldGuid.SizeOfTheValue);
+            return new Guid(tempArray);
+        }
         /// <inheritdoc/>
         protected override string ValueToString(Guid value) => BGFieldGuid.ValueToString(value);
 

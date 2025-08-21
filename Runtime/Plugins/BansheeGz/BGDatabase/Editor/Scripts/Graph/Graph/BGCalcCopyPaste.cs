@@ -1,15 +1,13 @@
 /*
 <copyright file="BGCalcCopyPaste.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
-
 using UnityEditor.Experimental.GraphView;
-
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
@@ -31,12 +29,6 @@ namespace Origine.BGDatabase.Editor
 
             // var myGraph = graphView.Graph;
             var otherGraph = BGCalcGraph.NewGraph(null);
-
-            foreach (var var in graphView.Graph.GetVars(true).Variables)
-            {
-                var container = otherGraph.GetVars(true);
-                container.AddVar(var);
-            }
 
             var my2Other = new List<Tuple<BGCalcUnitI, BGCalcUnitI>>();
 

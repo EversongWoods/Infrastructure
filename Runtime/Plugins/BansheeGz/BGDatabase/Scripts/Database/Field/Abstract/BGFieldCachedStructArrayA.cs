@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedStructArrayA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -41,29 +41,27 @@ namespace Origine.BGDatabase
                     if (BGUtil.ArraysValuesEqual(value, oldValue)) return;
                     var entity = Meta[entityIndex];
                     FireBeforeValueChanged(entity, oldValue, value);
-                    Store[entityIndex] = value;
+                    StoreSet(entityIndex, value);
                     FireValueChanged(entity, oldValue, value);
                 }
-                else Store[entityIndex] = value;
+                else StoreSet(entityIndex, value);
             }
         }
 
         /// <inheritdoc />
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGFieldCachedStructArrayA<T>)fromField;
-            var otherValue = otherField[fromEntityIndex];
-            if (otherValue == null || otherValue.Length == 0) ClearValueNoEvent(index);
-            else
+            request.Copy(this, () =>
             {
-                var result = new T[otherValue.Length];
-                Array.Copy(otherValue, result, otherValue.Length);
-                Store[index] = result;
-            }
+                var otherValue = ((BGFieldCachedStructArrayA<T>)request.FromField)[request.FromEntityIndex];
+                if (otherValue == null || otherValue.Length == 0) ClearValueNoEvent(request.ToEntityIndex);
+                else
+                {
+                    var result = new T[otherValue.Length];
+                    Array.Copy(otherValue, result, otherValue.Length);
+                    StoreSet(request.ToEntityIndex, result);
+                }
+            });
         }
     }
 }

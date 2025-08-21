@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcValueOutput.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -90,11 +90,11 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
-        protected override bool Equals(BGCalcPort other)
+        public override bool IsEqual(BGCalcPortI other)
         {
             if (other == this) return true;
+            if (!base.IsEqual(other)) return false;
             if (!(other is BGCalcValueOutput valueOutput)) return false;
-            if (!base.Equals(other)) return false;
             var otherConnectedPorts = valueOutput.connectedPorts;
             if (!ListEqual(connectedPorts, otherConnectedPorts)) return false;
             return true;

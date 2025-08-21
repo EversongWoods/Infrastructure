@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitChangeType.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -31,6 +31,7 @@ namespace Origine.BGDatabase
             ValueOutput(BGCalcTypeCodeRegistry.Short, "as short", "f", flow => ChangeType(flow, System.TypeCode.Int16));
             ValueOutput(BGCalcTypeCodeRegistry.SByte, "as sbyte", "g", flow => ChangeType(flow, System.TypeCode.SByte));
             ValueOutput(BGCalcTypeCodeRegistry.UShort, "as ushort", "h", flow => ChangeType(flow, System.TypeCode.UInt16));
+            ValueOutput(BGCalcTypeCodeRegistry.Long, "as long", "i", flow => ChangeType(flow, System.TypeCode.Int64));
         }
 
         private object ChangeType(BGCalcFlowI flow, TypeCode typeCode) => Convert.ChangeType(flow.GetValue<object>(a), typeCode);

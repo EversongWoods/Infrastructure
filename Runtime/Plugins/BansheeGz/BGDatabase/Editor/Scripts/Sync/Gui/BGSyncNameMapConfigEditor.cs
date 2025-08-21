@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncNameMapConfigEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -24,30 +24,35 @@ namespace Origine.BGDatabase.Editor
 
         public void Gui(BGSyncNameMapConfig mapConfig, bool enabled, Action<bool> setter)
         {
-            BGEditorUtility.TabPanel("Names mapping config", () =>
+            BGEditorUtility.Toggle("Enable", enabled, setter);
+            BGEditorUtility.Horizontal(() =>
             {
-                BGEditorUtility.HelpBox("Names mapping config allows to map database tables/fields names to Excel/GoogleSheet sheets names/headers values", MessageType.Info);
-                BGEditorUtility.Toggle("Enable", enabled, setter);
-                BGEditorUtility.Horizontal(() =>
+                BGEditorUtility.Label("Status: ");
+                if (!enabled || mapConfig == null) BGEditorUtility.Label("Disabled");
+                else
                 {
-                    BGEditorUtility.Label("Status: ");
-                    if (!enabled || mapConfig == null) BGEditorUtility.Label("Disabled");
-                    else
-                    {
-                        var error = mapConfig.GetError(BGRepo.I);
-                        if (error != null) GUILayout.Label("Error: " + error, BGStyle.Attention);
-                        else BGEditorUtility.Label("Ok! " + " (metas=" + mapConfig.CountMetas + ", fields=" + mapConfig.CountFields + ")");
-                    }
-
-                    GUILayout.FlexibleSpace();
-                });
-                if (enabled)
-                {
-                    if (metaTree == null) metaTree = new MetaTreeNameMapConfig(mapConfig, this);
-                    else metaTree.mapConfig = mapConfig;
-                    metaTree.Gui();
+                    var error = mapConfig.GetError(BGRepo.I);
+                    if (error != null) GUILayout.Label("Error: " + error, BGStyle.Attention);
+                    else BGEditorUtility.Label("Ok! " + " (metas=" + mapConfig.CountMetas + ", fields=" + mapConfig.CountFields + ")");
                 }
+                BGEditorUtility.Label(new GUIContent(" [hover mouse over to view DESCRIPTION]", "Names mapping config allows to map database tables/fields names to Excel/GoogleSheet sheets names/headers values"));
+
+                GUILayout.FlexibleSpace();
             });
+            if (enabled)
+            {
+                if (metaTree == null)
+                {
+                    metaTree = new MetaTreeNameMapConfig(mapConfig, this);
+                    if (forEditor)
+                    {
+                        metaTree.UseScrollView = true;
+                        metaTree.HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 6;
+                    }
+                }
+                else metaTree.mapConfig = mapConfig;
+                metaTree.Gui();
+            }
         }
 
         private class MetaTreeNameMapConfig : BGTreeViewMeta
@@ -78,7 +83,7 @@ namespace Origine.BGDatabase.Editor
                             GUIUtility.ExitGUI();
                         }
 
-                        if (GUI.Button(new Rect(lastRect) { x = lastRect.x + 90, width = 80, height = 16, y = lastRect.y + 2 }, "Collapse All", BGStyle.Button))
+                        if (GUI.Button(new Rect(lastRect) { x = lastRect.x + 90, width = 82, height = 16, y = lastRect.y + 2 }, "Collapse All", BGStyle.Button))
                         {
                             foreach (var root in Roots) root.Collapsed = true;
                             GUIUtility.ExitGUI();
@@ -141,7 +146,7 @@ namespace Origine.BGDatabase.Editor
             private void Name(BGSyncNameMapConfig.NameMap metaSettings, int width, Func<BGSyncNameMapConfig.NameMap> newAction)
             {
                 var name = metaSettings != null ? metaSettings.Name ?? "" : "";
-                var newName = GUILayout.TextField(name, string.IsNullOrEmpty(name) ? BGStyle.CellNoValue : BGStyle.Cell, GUILayout.Width(width), BGEditorUtility.MinRowHeightOption);
+                var newName = GUILayout.TextField(name ?? "", string.IsNullOrEmpty(name) ? BGStyle.CellNoValue : BGStyle.Cell, GUILayout.Width(width), BGEditorUtility.MinRowHeightOption);
                 if (string.Equals(name, newName)) return;
 
                 if (string.IsNullOrEmpty(newName))

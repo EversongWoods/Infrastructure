@@ -1,15 +1,17 @@
 /*
 <copyright file="BGFilterFunction.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public partial class BGFilterFunction : BGFilterFunctionA, ISerializationCallbackReceiver
     {
@@ -100,16 +102,13 @@ namespace Origine.BGDatabase.Editor
             FieldIdString = other.fieldId.ToString();
             if (other.Operator != null)
             {
-                BGFilterOperatorA.Create(other.Operator.GetType());
+                // BGFilterOperatorA.Create(other.Operator.GetType());
                 @operator = BGFilterOperatorA.Create(other.Operator.GetType());
                 @operator.ConfigFromString(other.Operator.ConfigToString());
             }
         }
 
-        public List<BGEntity> Filter(List<BGEntity> entities)
-        {
-            return Operator.Filter(entities, this);
-        }
+        public List<BGEntity> Filter(List<BGEntity> entities) => Operator.Filter(entities, this);
 
 
         public void OnBeforeSerialize()
@@ -138,9 +137,6 @@ namespace Origine.BGDatabase.Editor
                 }
         }
 
-        public override string ToString()
-        {
-            return Error ?? Field.Name + " " + (Operator == null ? "[no operator]" : Operator.ToString(this));
-        }
+        public override string ToString() => Error ?? Field.Name + " " + (Operator == null ? "[no operator]" : Operator.ToString(this));
     }
 }

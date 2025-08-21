@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldValidatorName.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,7 +11,7 @@ namespace Origine.BGDatabase
     /// <summary>
     /// validator for name field
     /// </summary>
-    [ValidatorAttribute(Target = typeof(BGFieldEntityName))]
+    [Validator(Target = typeof(BGFieldEntityName))]
     public class BGFieldValidatorName : BGFieldValidator
     {
         public override void Validate(BGEntity entity, Func<BGValidationLog[]> logsProvider)

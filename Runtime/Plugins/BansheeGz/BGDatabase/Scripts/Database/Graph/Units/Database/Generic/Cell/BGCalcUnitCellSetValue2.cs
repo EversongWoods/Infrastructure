@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitCellSetValue2.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -38,11 +38,11 @@ namespace Origine.BGDatabase
         protected override void Run(BGCalcFlowI flow)
         {
             var entity = GetEntity(flow);
-            if (entity == null) throw new Exception("Can not retrieve field value, cause the entity is not set!");
+            if (entity == null) throw new Exception("Can not retrieve a field value because the entity is not set!");
             var field = GetField(flow);
-            if (field == null) throw new Exception("Can not retrieve field value, cause the field is not set!");
-            if (field.ReadOnly) throw new Exception($"Can not set cell value, cause field {field.FullName} is readonly!");
-            if (field.MetaId != entity.MetaId) throw new Exception("Can not retrieve field value, cause entity and field belong to different tables!");
+            if (field == null) throw new Exception("Can not retrieve a field value because the field is not set!");
+            if (field.ReadOnly) throw new Exception($"Can not set a cell value because the field {field.FullName} is readonly!");
+            if (field.MetaId != entity.MetaId) throw new Exception("Can not retrieve a field value because the entity and the field belong to different tables!");
             field.SetValue(entity.Index, flow.GetValue(c));
             flow.SetValue(d, new BGCalcCell(field, entity));
         }

@@ -1,10 +1,11 @@
 /*
 <copyright file="BGButtonEffect.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using UnityEditor;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
@@ -29,7 +30,7 @@ namespace Origine.BGDatabase.Editor
         };
 
         private const float FadeInPeriod = .3f;
-        private const float ShowPeriod = .4f;
+        private const float ShowPeriod = 1f;
         private const float FadeOutPeriod = .3f;
 
         private const float FadeInAndShowPeriod = FadeInPeriod + ShowPeriod;
@@ -37,17 +38,18 @@ namespace Origine.BGDatabase.Editor
 
         private static Texture2D Texture => BGEditorUtility.Texture1X1(ref texture, () => new Color(0f, 0.5f, 0.57f));
 
-        private readonly BGRepoWindow window;
+        private readonly EditorWindow window;
         private readonly float started;
         private readonly int id;
 
         private State state = State.FadeIn;
 
-        public BGButtonEffect(BGRepoWindow window, int id)
+        public BGButtonEffect(EditorWindow window, int id)
         {
             this.window = window;
             this.id = id;
             started = Time.realtimeSinceStartup;
+            window.Repaint();
         }
 
         public void Process(ref BGButtonEffect effect, int id, Rect position)

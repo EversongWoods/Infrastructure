@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerEnumAbstract.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,7 +15,7 @@ namespace Origine.BGDatabase.Editor
     {
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
-            var enumField = (BGFieldEnumA<T>)field;
+            var enumField = (BGFieldEnumAContract<T>)field;
 
             var flagged = BGUtil.HasAttribute<FlagsAttribute>(enumField.EnumType, true);
             if (flagged) ShowFlagged(enumField, entity, fieldContext);
@@ -31,7 +31,7 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        private void ShowFlagged(BGFieldEnumA<T> enumField, BGEntity entity, BGFieldViewContext fieldContext)
+        private void ShowFlagged(BGFieldEnumAContract<T> enumField, BGEntity entity, BGFieldViewContext fieldContext)
         {
             var defaultEnum = (Enum)Enum.Parse(enumField.EnumType, "0");
             var array = Enum.GetValues(enumField.EnumType);
@@ -75,7 +75,7 @@ namespace Origine.BGDatabase.Editor
                 {
                     switch (enumField)
                     {
-                        case BGFieldEnumA<int> enumInt:
+                        case BGFieldEnumContract enumInt:
                         {
                             foreach (var @enum in enums)
                             {
@@ -87,7 +87,7 @@ namespace Origine.BGDatabase.Editor
 
                             break;
                         }
-                        case BGFieldEnumA<short> enumShort:
+                        case BGFieldEnumShortContract enumShort:
                         {
                             foreach (var @enum in enums)
                             {
@@ -99,7 +99,7 @@ namespace Origine.BGDatabase.Editor
 
                             break;
                         }
-                        case BGFieldEnumA<byte> enumShort:
+                        case BGFieldEnumByteContract enumShort:
                         {
                             foreach (var @enum in enums)
                             {
@@ -138,19 +138,21 @@ namespace Origine.BGDatabase.Editor
         {
             return field =>
             {
-                var typed = (BGFieldEnumA<T>)field;
+                var typed = (BGFieldEnumAContract)field;
                 var enumTypeName = typed.EnumType.FullName;
+                var resetControl = new BGEditorUtility.ResetControl();
                 BGPopup.Popup("Edit settings", 500, 200, popup =>
                 {
-                    BGEditorUtility.TextField("Enum full type name", enumTypeName, s => enumTypeName = s);
+                    resetControl.OnGui();
+                    ShowEnumTypeName(typed.UnderlyingType, resetControl,() => enumTypeName, s => enumTypeName = s);
 
                     if (!BGEditorUtility.Button("Change enum type", 120)) return;
 
-                    BGEditorUtility.ExitIf(string.IsNullOrEmpty(enumTypeName), "Please, enter new enum type");
-                    BGEditorUtility.ExitIf(string.Equals(enumTypeName, typed.EnumType.FullName), "Enum type already set to $", enumTypeName);
+                    popup.CloseIf(string.IsNullOrEmpty(enumTypeName), "Please enter new enum type");
+                    popup.CloseIf(string.Equals(enumTypeName, typed.EnumType.FullName), "Enum type already set to $", enumTypeName);
                     var newType = BGUtil.GetType(enumTypeName);
                     var error = BGFieldEnumA<T>.GetErrorForEnumType(newType, typed.UnderlyingType);
-                    BGEditorUtility.ExitIf(!string.IsNullOrEmpty(error), error);
+                    popup.CloseIf(!string.IsNullOrEmpty(error), error);
 
                     try
                     {
@@ -168,17 +170,15 @@ namespace Origine.BGDatabase.Editor
 
         protected abstract void NewField(BGMetaEntity meta, string name, Type enumType);
 
-        public override AddHandler GetAddHandler()
-        {
-            return new AddHandlerEnum(NewField, typeof(T));
-        }
+        public override AddHandler GetAddHandler() => new AddHandlerEnum(NewField, typeof(T));
 
         internal class AddHandlerEnum : AddHandler
         {
-            private readonly Action<BGMetaEntity, string, Type> newField;
+            protected Action<BGMetaEntity, string, Type> newField;
             private readonly Type underlyingType;
 
             private string enumTypeName;
+            private readonly BGEditorUtility.ResetControl resetControl = new BGEditorUtility.ResetControl();
 
             public AddHandlerEnum(Action<BGMetaEntity, string, Type> newField, Type underlyingType)
             {
@@ -188,10 +188,8 @@ namespace Origine.BGDatabase.Editor
 
             public override void OnGui(BGMetaEntity meta, Type fieldType)
             {
-                using (BGUsingEditor.LabelWidth(130))
-                {
-                    BGEditorUtility.TextField(new GUIContent("Full Enum type name", "Full enum type name (including namespace)"), enumTypeName, s => enumTypeName = s);
-                }
+                resetControl.OnGui();
+                ShowEnumTypeName(underlyingType, resetControl, () => enumTypeName, s => enumTypeName = s);
             }
 
             public override void AddField(BGMetaEntity meta, string name, Type fieldType)
@@ -204,6 +202,26 @@ namespace Origine.BGDatabase.Editor
                 if (!string.IsNullOrEmpty(error)) throw new BGException(error);
                 newField(meta, name, enumType);
             }
+        }
+
+        private static void ShowEnumTypeName(Type underlyingType, BGEditorUtility.ResetControl resetControl, Func<string> getValue, Action<string> setValue)
+        {
+            BGEditorUtility.Horizontal(() =>
+            {
+                using (BGUsingEditor.LabelWidth(130))
+                {
+                    BGEditorUtility.TextField(new GUIContent("Full Enum type name", "Full enum type name (including namespace)"), getValue(), setValue);
+                }
+
+                if (!BGEditorUtility.Button("Select", 60)) return;
+
+                BGEditorUtility.GetRuntimeTypesMenu(type => type.IsEnum && underlyingType == Enum.GetUnderlyingType(type),
+                    type => getValue() == type.FullName, type =>
+                    {
+                        setValue(type.FullName);
+                        resetControl?.RequestReset();
+                    }).ShowAsContext();
+            });
         }
     }
 }

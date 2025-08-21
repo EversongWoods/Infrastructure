@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -52,7 +52,7 @@ namespace Origine.BGDatabase
             var unitPorts = unit.FindPorts(null);
             if (unitPorts?.Count > 0)
             {
-                if (unitPorts.Count > byte.MaxValue) throw new Exception($"Can not serialize graph, cause the number of ports={unitPorts.Count} in {unit.Title} exceeds maximum {byte.MaxValue}");
+                if (unitPorts.Count > byte.MaxValue) throw new Exception($"Can not serialize the graph because the number of ports={unitPorts.Count} in {unit.Title} exceeds maximum {byte.MaxValue}");
                 ports = new List<BGCalcUnitPortModel>();
                 foreach (var port in unitPorts)
                 {

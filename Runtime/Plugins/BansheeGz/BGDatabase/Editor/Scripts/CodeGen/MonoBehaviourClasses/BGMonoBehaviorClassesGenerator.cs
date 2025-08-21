@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMonoBehaviorClassesGenerator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,6 +17,17 @@ namespace Origine.BGDatabase.Editor
         //================================================================================================
         //                                              Fields
         //================================================================================================
+        private BGAddonCodeGen codeGenAddon;
+
+        public BGAddonCodeGen CodeGenAddon
+        {
+            get
+            {
+                if (codeGenAddon != null) return codeGenAddon;
+                codeGenAddon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
+                return codeGenAddon;
+            }
+        }
 
         public override BGCodeGenModel Settings => BGSettingsEditor.Model.CodeGenMonoBehaviorClasses;
 
@@ -25,34 +36,30 @@ namespace Origine.BGDatabase.Editor
 
         public bool IsReadonly(BGField field) => Readonly || field.ReadonlyFinal;
 
-        //================================================================================================
-        //                                              Protected
-        //================================================================================================
-
         public override string Name => "MonoBehaviour classes generator";
 
         public override void CheckInputErrors(bool batch, bool checkCrossErrors)
         {
             BGEditorUtility.Throw(!Directory.Exists(MonoSettings.SourceFolder), "Folder for source files does not exist");
-            BGEditorUtility.Throw(MonoSettings.UseAddonClasses && !BGRepo.I.Addons.Has<BGAddonCodeGen>(),
-                "Use addon classes is turned on, however addon is disabled. Turn Use addon classes off or enable CodeGen addon and generate addon classes");
+            BGEditorUtility.Throw(MonoSettings.UseAddonClasses && CodeGenAddon == null,
+                "Use addon classes is turned on, however addon is disabled. Turn 'Use addon classes' parameter off or enable CodeGen addon and generate addon's classes");
             if (MonoSettings.UseAddonClasses && !batch) CheckAddonClasses();
             base.CheckInputErrors(batch, checkCrossErrors);
 
             if (checkCrossErrors)
             {
-                var addon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
-                if (addon != null && !string.IsNullOrEmpty(addon.GeneratorClass))
+                if (CodeGenAddon != null && !string.IsNullOrEmpty(CodeGenAddon.GeneratorClass))
                 {
                     var ecGenerator = new BGExtensionClassesGenerator();
-                    BGExtensionClassesGenerator.CheckPrefixesEqual(batch, ecGenerator, MonoSettings.ClassesNamePrefix, addon.ClassesNamePrefix);
+                    BGExtensionClassesGenerator.CheckPrefixesEqual(batch, ecGenerator, MonoSettings.ClassesNamePrefix, CodeGenAddon.ClassesNamePrefix);
                 }
             }
         }
-
+        //================================================================================================
+        //                                              Methods
+        //================================================================================================
         private void CheckAddonClasses()
         {
-            var codeGenAddon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
             BGRepo.I.ForEachMeta(meta =>
             {
                 meta.ForEachField(field =>
@@ -61,20 +68,20 @@ namespace Origine.BGDatabase.Editor
                     {
                         case BGRelationI relation:
                         {
-                            var metaType = codeGenAddon.GetMetaTypeWithPackage(relation.RelatedMeta.Name);
+                            var metaType = CodeGenAddon.GetMetaTypeWithPackage(relation.RelatedMeta.Name);
                             BGEditorUtility.Throw(BGUtil.GetType(metaType, true) == null, "You turned 'Use addon classes' parameter on, however generated addon class " + metaType +
                                                                                           " can not be found." +
-                                                                                          "Please, turn off 'Use addon classes' parameter or generate addon classes first (Addons->CodeGen) ");
+                                                                                          "Please turn off 'Use addon classes' parameter or generate addon classes first (Addons->CodeGen) ");
                             break;
                         }
                         case BGManyTablesRelationI manyTablesRelationI:
                             var metas = manyTablesRelationI.RelatedMetas;
                             foreach (var metaEntity in metas)
                             {
-                                var metaType = codeGenAddon.GetMetaTypeWithPackage(metaEntity.Name);
+                                var metaType = CodeGenAddon.GetMetaTypeWithPackage(metaEntity.Name);
                                 BGEditorUtility.Throw(BGUtil.GetType(metaType, true) == null, "You turned 'Use addon classes' parameter on, however generated addon class " + metaType +
                                                                                               " can not be found." +
-                                                                                              "Please, turn off 'Use addon classes' parameter or generate addon classes first (Addons->CodeGen) ");
+                                                                                              "Please turn off 'Use addon classes' parameter or generate addon classes first (Addons->CodeGen) ");
                             }
 
                             break;
@@ -90,7 +97,7 @@ namespace Origine.BGDatabase.Editor
             var onlyChanged = MonoSettings.OnlyChanged;
             BGRepo.I.ForEachMeta(meta =>
             {
-                var builder = GetMetaBuilder(meta);
+                var builder = GetMetaBuilder(meta, CodeGenAddon);
                 if (MonoSettings.EnableOdin) builder.Extends = BGCodeGenMonoBehaviourModel.OdinClass;
                 PostProcess(processor => processor.PostMonoClass(meta, builder));
                 var path = Path.ChangeExtension(Path.Combine(MonoSettings.SourceFolder, builder.ClassName), ".cs");
@@ -103,13 +110,17 @@ namespace Origine.BGDatabase.Editor
             if (!isBatch) BGCodeGeneratorIContext.ReImport(paths);
         }
 
+        public bool TryGetCodeGenOptimization(BGField field, out BGExtensionClassesOptimizationFactory.FieldOptimization result)
+        {
+            result = null;
+            if (!MonoSettings.UseAddonClasses) return false;
+            result = BGExtensionClassesOptimizationFactory.GetFieldOptimization(CodeGenAddon, field);
+            return result!=null;
+        }
         //================================================================================================
         //                                              Meta
         //================================================================================================
-        protected BGCodeGenClass GetMetaBuilder(BGMetaEntity meta)
-        {
-            return new BGMonoBehaviorMeta(this, meta);
-        }
+        protected BGCodeGenClass GetMetaBuilder(BGMetaEntity meta, BGAddonCodeGen addon) => new BGMonoBehaviorMeta(this, meta, addon);
 
         //================================================================================================
         //                                              Helper classes

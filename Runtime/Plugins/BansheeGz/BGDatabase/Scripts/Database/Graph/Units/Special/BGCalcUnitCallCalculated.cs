@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitCallCalculated.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -124,21 +124,21 @@ namespace Origine.BGDatabase
         {
             var cellVar = GetVar(CellVarId);
             var cell = (BGCalcCell)cellVar.Value;
-            if (cell == null) throw new Exception("Can not execute calculated cell, cause the cell value was not set!");
+            if (cell == null) throw new Exception("Can not execute a calculated cell because the cell value was not set!");
             var field = cell.Field;
-            if (field == null) throw new Exception("Can not execute calculated cell, cause the field is null!");
-            if (!(field is BGFieldCalcI calcI)) throw new Exception("Can not execute calculated cell, cause the field is not a calculated field!");
+            if (field == null) throw new Exception("Can not execute a calculated cell because the field is null!");
+            if (!(field is BGFieldCalcI calcI)) throw new Exception("Can not execute a calculated cell because the field is not a calculated field!");
 
             if (flow.Context.GraphType != BGCalcGraphTypeEnum.Action && field is BGFieldCalcAction)
                 throw new Exception("Action calculated field can only be called from another Action calculated field!");
 
-            if (!(field is BGStorable<BGFieldCalcValue> storable)) throw new Exception("Can not execute calculated cell, cause the field is not a BGStorable<BGFieldCalcValue> field!");
+            if (!(field is BGStorable<BGFieldCalcValue> storable)) throw new Exception("Can not execute calculated cell because the field is not a BGStorable<BGFieldCalcValue> field!");
             var entity = cell.Entity;
-            if (entity == null) throw new Exception("Can not execute calculated cell, cause the entity is null!");
+            if (entity == null) throw new Exception("Can not execute a calculated cell because the entity is null!");
             var graph = CellGraph(storable, calcI, entity, out var varsOverrides);
-            if (graph == null) throw new Exception("Can not execute calculated cell, cause the graph is null!");
+            if (graph == null) throw new Exception("Can not execute a calculated cell because the graph is null!");
 
-            if (flow.Level >= 16) throw new Exception("Can not execute calculated cell, cause the maximum nested level=16 is exceeded (seems like recursive call)!");
+            if (flow.Level >= 16) throw new Exception("Can not execute a calculated cell because the maximum nested level=16 is exceeded (seems like recursive call)!");
 
             var subContext = BGCalcFlowContext.Get();
             try

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLoaderForRepoStreamingAssets.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -9,7 +9,7 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
-using Object = UnityEngine.Object;
+// using Object = UnityEngine.Object;
 
 namespace Origine.BGDatabase
 {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDataBinderDatabaseGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -8,7 +8,9 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
+#if !BG_SA
 using Object = UnityEngine.Object;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -55,7 +57,7 @@ namespace Origine.BGDatabase
         //========================================= Binds
         protected override void FirstBind()
         {
-            if (last != null) Debug.Log("WARNING! BGDataBinderDatabaseGo: you have more than 1 instance of BGDataBinderDatabaseGo in your scene. This is not optimal, cause 1 is enough");
+            if (last != null) Debug.Log("WARNING! BGDataBinderDatabaseGo: you have more than 1 instance of BGDataBinderDatabaseGo in your scene. This is not optimal because one instance is enough");
             last = this;
 
             if (!liveUpdate) Bind();
@@ -86,6 +88,7 @@ namespace Origine.BGDatabase
         protected override void OnDestroy()
         {
             RemoveListeners();
+            bindersMB?.Clear();
         }
 
         //========================================= Listeners
@@ -185,7 +188,7 @@ namespace Origine.BGDatabase
             public abstract Object[] Find(Type type);
 
             //log debug message
-            protected static void Log(string message) => print("BGDataBinderDatabaseGo [debugMode=on]: " + message);
+            protected static void Log(string message) => Debug.Log("BGDataBinderDatabaseGo [debugMode=on]: " + message);
         }
 
 
@@ -223,7 +226,7 @@ namespace Origine.BGDatabase
             {
                 if (!BGRepo.Ok)
                 {
-                    Debug.LogError("BGDataBinderDatabaseGo: Can not bind, cause database is not loaded. Error: " + BGRepo.DefaultRepoErrorOnLoad);
+                    Debug.LogError("BGDataBinderDatabaseGo: Can not bind because the database is not loaded. Error: " + BGRepo.DefaultRepoErrorOnLoad);
                     return;
                 }
 

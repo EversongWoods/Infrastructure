@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEnumTable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -52,7 +52,7 @@ namespace Origine.BGDatabase.Editor
                 }
                 else if (values != null)
                 {
-                    values.Remove(@enum);
+                    values.RemoveAll(e => Equals(e, @enum));
                     setter(values.Count == 0 ? null : values);
                 }
             })

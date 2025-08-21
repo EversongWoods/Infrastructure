@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcValueInput.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -184,13 +184,20 @@ namespace Origine.BGDatabase
         //===========================================================================================================
         //                                        Vars
         //===========================================================================================================
-        protected override bool Equals(BGCalcPort other)
+        public override bool IsEqual(BGCalcPortI other)
         {
             if (other == this) return true;
+            if (!base.IsEqual(other)) return false;
             if (!(other is BGCalcValueInput otherTyped)) return false;
-            if (!base.Equals(otherTyped)) return false;
             if (typeCode != null && typeCode.SupportDefaultValue && !typeCode.AreEqual(defaultValue, otherTyped.defaultValue)) return false;
-            if (connectedPort != null && !Equals(connectedPort, otherTyped.connectedPort)) return false;
+            if (connectedPort != null && otherTyped.connectedPort == null) return false;
+            if (connectedPort == null && otherTyped.connectedPort != null) return false;
+            // if (connectedPort != null && otherTyped.connectedPort != null && connectedPort.Id != otherTyped.connectedPort.Id) return false;
+            if (connectedPort != null)
+            {
+                if(!connectedPort.IsEqual(otherTyped.connectedPort)) return false;
+            }
+            else if (otherTyped.connectedPort != null) return false;
             return true;
         }
     }

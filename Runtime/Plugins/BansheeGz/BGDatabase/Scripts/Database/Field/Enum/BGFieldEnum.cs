@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldEnum.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// enum Field with int underlying type 
     /// </summary>
     [FieldDescriptor(Name = "enum", Folder = "Enum", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerEnum")]
-    public class BGFieldEnum : BGFieldEnumA<int>
+    public class BGFieldEnum : BGFieldEnumA<int>, BGFieldEnumContract
     {
         public const ushort CodeType = 9;
         /// <inheritdoc/>
@@ -60,10 +60,22 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
-            if (segment.Count != BGFieldInt.SizeOfTheValue) return;
-            SetStoredValue(entityIndex, BGFieldInt.ValueFromBytes(segment));
+            if (segment.Count != BGFieldInt.SizeOfTheValue) ClearValueNoEvent(entityIndex);
+            else SetStoredValue(entityIndex, BGFieldInt.ValueFromBytes(segment));
         }
 
+        /// <inheritdoc />
+        public override void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++)
+            {
+                var startIndex = offset + (BGFieldInt.SizeOfTheValue * i);
+                StoreItems[i] = (array[startIndex + 3] << 24) | (array[startIndex + 2] << 16) | (array[startIndex + 1] << 8) | array[startIndex];
+            }
+        }
         //================================================================================================
         //                                              Utilities
         //================================================================================================

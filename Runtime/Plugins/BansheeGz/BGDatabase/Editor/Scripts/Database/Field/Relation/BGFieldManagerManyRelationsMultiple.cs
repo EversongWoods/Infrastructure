@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerManyRelationsMultiple.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -31,7 +31,8 @@ namespace Origine.BGDatabase.Editor
                 relatedNames += meta.Name;
             }
 
-            return "Related: " + relatedNames + " allowDuplicates: " + manyTablesRelationSingle.AllowDuplicates;
+            return "Related: " + relatedNames + " allowDuplicates: " + manyTablesRelationSingle.AllowDuplicates
+                   + " ReverseListOrderIsIgnored: " + manyTablesRelationSingle.IsReversedListOrderIgnored;
         }
 
         protected override void EditSettingsGui(BGManyTablesRelationI relation)
@@ -59,7 +60,8 @@ namespace Origine.BGDatabase.Editor
             var relation = (BGFieldManyRelationsMultiple)field;
             var relatedList = relation[entity.Index];
             var hasValue = !BGUtil.IsEmpty(relatedList);
-            var message = BGEditorUtility.GetButtonText(relatedList, BGEditorUtility.GetEntityName);
+            if (!BGFieldManagerWithButtonA.GetTextFromTextProvider(ButtonTextProvider, field, entity, out var message))
+                message = BGEditorUtility.GetButtonText(relatedList, BGEditorUtility.GetEntityName);
             if (!GUILayout.Button(new GUIContent(message, message), BGFieldManagerWithButtonA.GetButtonStyle(fieldContext.Last, hasValue), fieldContext.Options)) return;
 
             context.SetLastEditRequestEntityId(entity.Id, field.Id);
@@ -114,6 +116,7 @@ namespace Origine.BGDatabase.Editor
                             popup.Close();
                             return true;
                         }
+
                         return false;
                     };
 
@@ -145,6 +148,7 @@ namespace Origine.BGDatabase.Editor
                                         popup.Close();
                                         return;
                                     }
+
                                     var oldValue = relation[entity.Index] ?? new List<BGEntity>();
                                     oldValue.Add(e);
                                     relation[entity.Index] = oldValue;
@@ -176,10 +180,7 @@ namespace Origine.BGDatabase.Editor
         }
 
 
-        public override AddHandler GetAddHandler()
-        {
-            return new AddHandlerRelationMultiple(this);
-        }
+        public override AddHandler GetAddHandler() => new AddHandlerRelationMultiple(this);
 
         private class AddHandlerRelationMultiple : AddHandlerRelation
         {
@@ -208,7 +209,7 @@ namespace Origine.BGDatabase.Editor
             public RelationSplitPane(DefaultView leftView, DefaultView rightView) : base(leftView, rightView)
             {
                 SetLeftWidth(LeftSectionWidth);
-                HeightGetter = () =>  BGSettingsEditor.Model.MRHeightProp;
+                HeightGetter = () => BGSettingsEditor.Model.MRHeightProp;
             }
         }
     }

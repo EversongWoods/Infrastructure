@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneDsFileBased.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -34,7 +34,7 @@ namespace Origine.BGDatabase.Editor
                     BGSettingsEditor.FireChange();
                 });
 
-                if (BGEditorUtility.Button("Choose A file", 90))
+                if (BGEditorUtility.Button("Choose a file", 92))
                 {
                     string folder = null;
                     string fileName = null;
@@ -98,8 +98,7 @@ namespace Origine.BGDatabase.Editor
                         var pathRooted = Path.IsPathRooted(ds.Path);
                         var path1 = Path.GetFullPath(ds.RealPath);
                         var path2 = Path.GetFullPath(Application.dataPath);
-                        if (pathRooted) ds.Path = path1.Substring(path2.Length + 1);
-                        else ds.Path = ds.RealPath;
+                        ds.Path = pathRooted ? path1.Substring(path2.Length + 1) : ds.RealPath;
 
                         BGSettingsEditor.FireChange();
                     }
@@ -107,7 +106,9 @@ namespace Origine.BGDatabase.Editor
 
                 using (BGUsingEditor.DisableGUI(!pathIsSet || !File.Exists(ds.RealPath)))
                 {
-                    if (BGEditorUtility.Button("Open in editor", 100)) Application.OpenURL(ds.RealPath);
+                    if (BGEditorUtility.Button(new GUIContent("Open in editor", "Open in your file application"), 100)) 
+                        Application.OpenURL(ds.RealPath);
+                    
                     if (OpenDataWizard != null && BGEditorUtility.Button(new GUIContent("Open data structure wizard",
                         "Data structure wizard allow to transfer tables/fields (and optionally rows) from Excel file or GoogleSheets spreadsheet to database"
                     ), 180)) BGEditorUtility.Confirm("This wizard for transferring structure (table/fields). For transferring data(rows) use jobs instead", OpenDataWizard);

@@ -1,12 +1,13 @@
 /*
 <copyright file="BGOath2WindowRedirect.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using UnityEditor;
@@ -14,6 +15,7 @@ using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     //some code is copied from https://github.com/googlesamples/oauth-apps-for-windows/blob/master/OAuthDesktopApp/OAuthDesktopApp/MainWindow.xaml.cs
     internal class BGOath2WindowRedirect : EditorWindow
     {
@@ -64,7 +66,7 @@ namespace Origine.BGDatabase.Editor
             {
                 if (tokenAction == null)
                 {
-                    BGEditorUtility.HelpBox("Please, re-open this window cause the context was lost", MessageType.Error);
+                    BGEditorUtility.HelpBox("Please re-open this window because the context was lost", MessageType.Error);
                     return;
                 }
                 
@@ -83,7 +85,7 @@ namespace Origine.BGDatabase.Editor
                     manualToken = EditorGUILayout.TextField("Code: ", manualToken, BGStyle.Editor_textField);
                     if (GUILayout.Button("Go!", BGStyle.Button))
                     {
-                        BGEditorUtility.ExitIf(string.IsNullOrEmpty(manualToken), "Please, copy the value from the browser and paste here");
+                        BGEditorUtility.ExitIf(string.IsNullOrEmpty(manualToken), "Please copy the value from the browser and paste here");
                         tokenAction(manualToken, lastHttpPort);
                         Close();
                     }
@@ -149,7 +151,7 @@ namespace Origine.BGDatabase.Editor
                         }
                         var request = context.Request;
                         var response = context.Response;
-                        var buffer = Encoding.UTF8.GetBytes("<html><body style='color:green;font-size:xx-large;'>Please, close this page and return to Unity Editor.</body></html>");
+                        var buffer = Encoding.UTF8.GetBytes("<html><body style='color:green;font-size:xx-large;'>Please close this page and return to Unity Editor.</body></html>");
                         response.ContentLength64 = buffer.Length;
                         var responseOutput = response.OutputStream;
                         responseOutput.Write(buffer, 0, buffer.Length);

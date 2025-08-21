@@ -1,12 +1,15 @@
 /*
 <copyright file="BGAssetLoaderAssetBundle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
-using Object = UnityEngine.Object;
+// using Object = UnityEngine.Object;
+#if !BG_SA
+using ABundle = UnityEngine.AssetBundle;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -37,7 +40,7 @@ namespace Origine.BGDatabase
         {
             get
             {
-                var bundles = UnityEngine.AssetBundle.GetAllLoadedAssetBundles();
+                var bundles = ABundle.GetAllLoadedAssetBundles();
                 if (bundles == null) return null;
 
                 AssetBundle targetBundle = null;

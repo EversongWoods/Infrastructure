@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoDnaGenerator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -49,7 +49,7 @@ namespace Origine.BGDatabase.Editor
 
         protected override void GenerateInternal(BGCodeGeneratorIContext context)
         {
-            var classes = new BGCodeGenClasses(Settings.Package, new[] { "System", "System.Collections.Generic", "System.Threading.Tasks", "Origine" , "Origine.BGDatabase"  });
+            var classes = new BGCodeGenClasses(Settings.Package, new[] { "System", "System.Collections.Generic", "Origine.BGDatabase" });
             classes.AddPragmaWarning(0414);
             classes.AddClass(GetRepoBuilder());
             BGRepo.I.ForEachMeta(meta => classes.AddClass(GetMetaBuilder(meta)));

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaManagerA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -32,15 +32,12 @@ namespace Origine.BGDatabase.Editor
         {
             get
             {
-                if (topLevelMetas.Count == 0) topLevelMetas.AddRange(BGMetaEntity.MetaTypes.FindAll(type => !BGUtil.GetAttribute<BGMetaEntity.MetaDescriptor>(type).SkipInList));
+                if (topLevelMetas.Count == 0) topLevelMetas.AddRange(BGMetaEntity.MetaTypes.FindAll(type => !BGUtil.GetAttribute<BGMetaEntity.MetaDescriptor>(type, true).SkipInList));
                 return topLevelMetas;
             }
         }
 
-        public static bool IsTopLevel(BGMetaEntity meta)
-        {
-            return TopLevelMetas.Contains(meta.GetType());
-        }
+        public static bool IsTopLevel(BGMetaEntity meta) => !(meta is BGMetaNestedContract);
 
         public static BGMetaManagerA GetManager(Type metaType)
         {
@@ -99,6 +96,7 @@ namespace Origine.BGDatabase.Editor
 
         public class MetaStructureChanged : Exception
         {
+            public BGMetaEntity SelectedMeta;
         }
 
         public abstract class EntityChoser
@@ -141,11 +139,15 @@ namespace Origine.BGDatabase.Editor
 
                 if (meta == null)
                 {
-                    if (GUILayout.Button("Clear value", BGStyle.Button))
+                    BGEditorUtility.Horizontal(() =>
                     {
-                        setter(null);
-                        popup.Close();
-                    }
+                        GUILayout.FlexibleSpace();
+                        if (GUILayout.Button("Clear value", BGStyle.Button))
+                        {
+                            setter(null);
+                            popup.Close();
+                        }
+                    });
 
                     tree.Gui();
                 }

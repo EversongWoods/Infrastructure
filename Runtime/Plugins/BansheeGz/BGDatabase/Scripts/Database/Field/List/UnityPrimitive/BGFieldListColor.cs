@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListColor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Field with list of Colors value
     /// </summary>
     [FieldDescriptor(Name = "listColor", Folder = "List/Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListColor")]
-    public partial class BGFieldListColor : BGFieldCachedStructListA<Color>
+    public partial class BGFieldListColor : BGFieldCachedStructListA<Color>, BGFieldListColorContract
     {
         public const ushort CodeType = 20;
 
@@ -41,6 +41,17 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override Color ValueFromBytes(ArraySegment<byte> segment) => BGFieldColor.ValueFromBytes(segment);
+
+        protected override Color ValueFromBytes(byte[] array, int offset)
+        {
+            return new Color
+            (
+                BitConverter.ToSingle(array, offset),
+                BitConverter.ToSingle(array, offset + 4),
+                BitConverter.ToSingle(array, offset + 8),
+                BitConverter.ToSingle(array, offset + 12)
+            );
+        }
 
         /// <inheritdoc/>
         protected override string ValueToString(Color value) => BGFieldColor.ValueToString(value);

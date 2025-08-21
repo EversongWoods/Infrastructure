@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldRay2d.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// ray2d Field 
     /// </summary>
     [FieldDescriptor(Name = "ray2d", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerRay2d")]
-    public partial class BGFieldRay2d : BGFieldCachedStructA<Ray2D>
+    public partial class BGFieldRay2d : BGFieldCachedStructA<Ray2D>, BGFieldRay2dContract
     {
         public const ushort CodeType = 66;
         
@@ -88,6 +88,38 @@ namespace Origine.BGDatabase
                 direction.y = BGFieldFloat.ValueFromBytes(new ArraySegment<byte>(array, offset + 12, 4));
 
                 this[entityIndex] = new Ray2D(origin, direction);
+            }
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (Size * i);
+                    var origin = Vector2.zero;
+                    origin.x = BitConverter.ToSingle(array, startIndex);
+                    origin.y = BitConverter.ToSingle(array, startIndex + 4);
+
+                    var direction = Vector2.zero;
+                    direction.x = BitConverter.ToSingle(array, startIndex + 8);
+                    direction.y = BitConverter.ToSingle(array, startIndex + 12);
+
+                    StoreItems[i] = new Ray2D
+                    {
+                        origin = origin,
+                        direction = direction
+                    };
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (Size * i), Size));
             }
         }
 

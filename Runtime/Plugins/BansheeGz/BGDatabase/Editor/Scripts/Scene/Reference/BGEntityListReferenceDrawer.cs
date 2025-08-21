@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntityListReferenceDrawer.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -64,7 +64,7 @@ namespace Origine.BGDatabase.Editor
                         MemberInfo field = null;
                         GetTargetObjectOfProperty(property, ref field);
                         var attributes = field.GetCustomAttributes(typeof(BGAttributeReferenceListAllowDuplicates), false);
-                        var allowMultiple = attributes != null && attributes.Length > 0;
+                        var allowMultiple = /*attributes != null &&*/ attributes.Length > 0;
 
 
                         //included
@@ -82,23 +82,23 @@ namespace Origine.BGDatabase.Editor
 
                         //not included
                         var manager = BGMetaManagerA.GetManager(meta.GetType());
-                        var choser = manager.GetEntityChoser(meta);
-                        choser.ClearValueDisabled = true;
-                        choser.Filter = e =>
+                        var chooser = manager.GetEntityChoser(meta);
+                        chooser.ClearValueDisabled = true;
+                        chooser.Filter = e =>
                         {
                             if (allowMultiple) return true;
                             var includedEntities = entityList;
-                            return includedEntities == null || !includedEntities.Contains(e);
+                            return /*includedEntities == null ||*/ !includedEntities.Contains(e);
                         };
-                        choser.OnSelect = e =>
+                        chooser.OnSelect = e =>
                         {
                             if (e == null || !allowMultiple && entityList.Contains(e)) return;
                             entityList.Add(e);
                             Set(entityProp, entityList);
-                            choser.Selected = null;
+                            chooser.Selected = null;
                             GUIUtility.ExitGUI();
                         };
-                        var scrollPane = new BGScrollView.DefaultScrollView(choser.Gui, false, false);
+                        var scrollPane = new BGScrollView.DefaultScrollView(chooser.Gui, false, false);
 
                         BGFieldManagerRelationMultiple.RelationSplitPane splitPane = null;
 

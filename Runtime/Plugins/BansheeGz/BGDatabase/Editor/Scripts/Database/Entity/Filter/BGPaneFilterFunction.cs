@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneFilterFunction.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,8 +12,6 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGPaneFilterFunction : BGPaneFilterFunctionA
     {
-        private List<BGField> fields = new List<BGField>();
-
         private GUIStyle errorStyle;
 
         private readonly BGFilterFunction function;
@@ -44,26 +42,30 @@ namespace Origine.BGDatabase.Editor
 
 
                 var meta = BGRepo.I.GetMeta(function.Root.MetaId);
+                var field = meta.GetField(function.FieldId, false);
+
                 using (BGUsingEditor.LabelWidth(80))
                 {
+                    //field
                     BGEditorUtility.Horizontal(() =>
                     {
-                        meta.FindFields(fields);
-
-                        var fieldIndex = fields.FindIndex(f => f.Id == function.FieldId) + 1;
-                        var fieldNames = fields.ConvertAll(f => f.Name);
-                        fieldNames.Insert(0, "None");
-                        var newIndex = EditorGUILayout.Popup("Field", fieldIndex, fieldNames.ToArray(), BGStyle.Editor_MiniPopup);
-
-                        if (newIndex != fieldIndex)
+                        BGEditorUtility.Label("Field", 80);
+                        if (GUILayout.Button(field == null ? "None" : field.Name, field == null ? BGStyle.ButtonError : BGStyle.Button))
                         {
-                            if (newIndex == 0) function.FieldId = BGId.Empty;
-                            else
+                            var listView = new BGFBFieldsList(meta, field == null ? null : new BGDBField.FieldPath(field, null));
+                            listView.OnSelect = f =>
                             {
-                                var newField = fields[newIndex - 1];
-                                function.FieldId = newField.Id;
-                                if (function.Operator != null && !function.Operator.Support(newField)) function.Operator = null;
-                            }
+                                if (f == null) function.FieldId = BGId.Empty;
+                                else
+                                {
+                                    var newField = f.TargetField;
+                                    function.FieldId = newField.Id;
+                                    if (function.Operator != null && !function.Operator.Support(newField)) function.Operator = null;
+                                }
+
+                                listView.Close();
+                            };
+                            BGPopup.Popup("Choose a field", 400, BGEditorDataBinderFieldGo.DefaultListHeight, popup => listView.Gui(popup));
                         }
                     });
 

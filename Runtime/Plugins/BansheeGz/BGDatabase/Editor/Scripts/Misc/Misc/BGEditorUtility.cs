@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEditorUtility.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,6 +11,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -19,10 +20,48 @@ namespace Origine.BGDatabase.Editor
     public static partial class BGEditorUtility
     {
         private const float Tolerance = 0.00001f;
-        public const int MinRowHeight = 22;
+        private static int unityVersion;
+
+        public static int UnityVersion
+        {
+            get
+            {
+                if (unityVersion != 0) return unityVersion;
+                unityVersion = 2023;
+                try
+                {
+                    var version = Application.unityVersion;
+                    var dotIndex = version.IndexOf('.');
+                    if (dotIndex > 0) version = version.Substring(0, dotIndex);
+                    unityVersion = int.Parse(version);
+                }
+                catch (Exception e)
+                {
+                    //ignore
+                }
+
+                return unityVersion;
+            }
+        }
+
+        private static int minRowHeight;
+
+        public static int MinRowHeight
+        {
+            get
+            {
+                if (minRowHeight != 0) return minRowHeight;
+                minRowHeight = UnityVersion >= 2023 ? 24 : 22;
+                return minRowHeight;
+            }
+        }
+
         public const int TableHeaderHeight = 18;
 
         public static readonly GUILayoutOption[] OptionsMinRect = GetOptions(MinRowHeight, MinRowHeight);
+
+        public const int ToolbarHeight = 22;
+        public static readonly GUILayoutOption[] OptionsToolBarButton = GetOptions(ToolbarHeight, ToolbarHeight);
 
         public static bool EventIsRepaint => Event.current.type == EventType.Repaint;
 
@@ -268,11 +307,12 @@ namespace Origine.BGDatabase.Editor
         }
 
         [Obsolete("Use Exit instead")]
-        public static void ShowError(string message, params object[] parameters) => EditorUtility.DisplayDialog("Error", BGUtil.Format(message, parameters), "ok");
+        public static void ShowError(string message, params object[] parameters) =>
+            EditorUtility.DisplayDialog("Error", BGUtil.Format(message, parameters), "ok");
 
         public static bool Confirm(string text) => EditorUtility.DisplayDialog("Confirmation", text, "Ok", "Cancel");
 
-        [Obsolete("Use ExitOk/If instead")]
+        // [Obsolete("Use ExitOk/If instead")]
         public static bool ShowInfo(string text, bool condition = true)
         {
             if (!condition) return false;
@@ -285,7 +325,7 @@ namespace Origine.BGDatabase.Editor
         //                                              Exceptions
         //================================================================================================
 
-        public static bool CatchException(Action action, Action exceptionAction = null, Func<Exception, string> errorMessage = null)
+        public static bool CatchException(Action action, Action exceptionAction = null, Func<Exception, string> errorMessage = null, bool printException = true)
         {
             try
             {
@@ -298,13 +338,13 @@ namespace Origine.BGDatabase.Editor
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
+                if (printException) Debug.LogException(e);
                 var eMessage = errorMessage == null
                     ? e is TargetInvocationException && e.InnerException != null
                         ? e.InnerException.Message
                         : e.Message
                     : errorMessage(e);
-                EditorUtility.DisplayDialog("Error", eMessage, "ok");
+                EditorUtility.DisplayDialog("ERROR", eMessage, "ok");
                 exceptionAction?.Invoke();
                 return true;
             }
@@ -334,10 +374,12 @@ namespace Origine.BGDatabase.Editor
         public static Rect GetEditorMainWindowPos()
         {
             var containerWinType = GetAllDerivedTypes(typeof(ScriptableObject)).FirstOrDefault(t => t.Name == "ContainerWindow");
-            if (containerWinType == null) throw new MissingMemberException("Can't find internal type ContainerWindow. Maybe something has changed inside Unity");
+            if (containerWinType == null)
+                throw new MissingMemberException("Can't find internal type ContainerWindow. Maybe something has changed inside Unity");
             var showModeField = containerWinType.GetField("m_ShowMode", BindingFlags.NonPublic | BindingFlags.Instance);
             var positionProperty = containerWinType.GetProperty("position", BindingFlags.Public | BindingFlags.Instance);
-            if (showModeField == null || positionProperty == null) throw new MissingFieldException("Can't find internal fields 'm_ShowMode' or 'position'. Maybe something has changed inside Unity");
+            if (showModeField == null || positionProperty == null)
+                throw new MissingFieldException("Can't find internal fields 'm_ShowMode' or 'position'. Maybe something has changed inside Unity");
             var windows = Resources.FindObjectsOfTypeAll(containerWinType);
 
             foreach (var win in windows)
@@ -380,7 +422,8 @@ namespace Origine.BGDatabase.Editor
         {
             var result = new List<Type>();
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-            foreach (var assembly in assemblies) result.AddRange(assembly.GetTypes().Where(type => interfaceType.IsAssignableFrom(type) && type.IsClass && !type.IsAbstract));
+            foreach (var assembly in assemblies)
+                result.AddRange(assembly.GetTypes().Where(type => interfaceType.IsAssignableFrom(type) && type.IsClass && !type.IsAbstract));
             return result;
         }
 
@@ -441,7 +484,21 @@ namespace Origine.BGDatabase.Editor
 
         public static void IntField(int value, Action<int> callback, params GUILayoutOption[] options)
         {
-            var newValue = EditorGUILayout.IntField(value, options);
+            var newValue = EditorGUILayout.IntField(value, BGStyle.Editor_textField, options);
+            if (value == newValue) return;
+            callback(newValue);
+        }
+
+        public static void IntField(string message, int value, Action<int> callback, params GUILayoutOption[] options)
+        {
+            var newValue = EditorGUILayout.IntField(message, value, BGStyle.Editor_textField, options);
+            if (value == newValue) return;
+            callback(newValue);
+        }
+
+        public static void IntField(GUIContent message, int value, Action<int> callback, params GUILayoutOption[] options)
+        {
+            var newValue = EditorGUILayout.IntField(message, value, BGStyle.Editor_textField, options);
             if (value == newValue) return;
             callback(newValue);
         }
@@ -453,9 +510,16 @@ namespace Origine.BGDatabase.Editor
             callback(newValue);
         }
 
+        public static void IntFieldDelayed(string message, int value, GUIStyle style, Action<int> callback, params GUILayoutOption[] options)
+        {
+            var newValue = EditorGUILayout.DelayedIntField(message, value, style, options);
+            if (value == newValue) return;
+            callback(newValue);
+        }
+
         public static void LongField(int value, Action<long> callback)
         {
-            var newValue = EditorGUILayout.DelayedTextField("" + value);
+            var newValue = EditorGUILayout.DelayedTextField("" + value, BGStyle.Editor_textField);
             if (!string.Equals(newValue, "" + value))
                 try
                 {
@@ -595,11 +659,22 @@ namespace Origine.BGDatabase.Editor
 
         public static void Label(string label, params GUILayoutOption[] @params) => GUILayout.Label(label, BGStyle.Editor_label, @params);
 
+        public static void LabelWithStyle(string label, GUIStyle style, params GUILayoutOption[] @params) =>
+            GUILayout.Label(label, style ?? BGStyle.Editor_label, @params);
+
         public static void Label(GUIContent label, int width) => Label(label, GUILayout.Width(width));
 
         public static void Label(GUIContent label) => Label(label, null);
 
         public static void Label(GUIContent label, params GUILayoutOption[] @params) => GUILayout.Label(label, BGStyle.Editor_label, @params);
+
+        public static void EnumPopup<T>(GUIContent guiContent, T value, Action<T> setter) //where T:Enum
+        {
+            var newValue = (T)(object)EditorGUILayout.EnumPopup(guiContent, (Enum)(object)value, BGStyle.Editor_MiniPopup);
+            if (Equals(newValue, value)) return;
+            setter(newValue);
+        }
+
         //================================================================================================
         //                                              Managers
         //================================================================================================
@@ -610,7 +685,8 @@ namespace Origine.BGDatabase.Editor
             {
                 var descriptor = GetAttribute<TA>(type);
                 if (Log(descriptor == null, "There is no descriptor attribute for type $. Skipping..", type.FullName)) return;
-                if (Log(string.IsNullOrEmpty(descriptor.ManagerType), "Descriptor does not have info about manager for type $. Skipping..", type.FullName)) return;
+                if (Log(string.IsNullOrEmpty(descriptor.ManagerType), "Descriptor does not have info about manager for type $. Skipping..",
+                        type.FullName)) return;
 
                 T manager;
                 try
@@ -668,6 +744,18 @@ namespace Origine.BGDatabase.Editor
             return Path.Combine(Application.dataPath, path);
         }
 
+        public static void OpenFolder(string message, string initPath, Action<string> setValue, bool exitGui = true)
+        {
+            var path = EditorUtility.OpenFolderPanel(message, initPath ?? Application.dataPath, null);
+
+            if (string.IsNullOrEmpty(path)) ExitGui();
+
+            ExitIf(!Directory.Exists(path), $"Folder {path} does not exist");
+
+            setValue(path);
+            if (exitGui) ExitGui();
+        }
+
         public static void OpenFolderInProject(string message, string initPath, Action<string> setValue)
         {
             var path = EditorUtility.OpenFolderPanel(message, initPath ?? Application.dataPath, null);
@@ -675,7 +763,7 @@ namespace Origine.BGDatabase.Editor
             if (string.IsNullOrEmpty(path)) ExitGui();
 
             ExitIf(!path.StartsWith(Application.dataPath), "File's folder should be inside of project folder");
-            ExitIf(!Directory.Exists(path), "Folder for source file does not exist");
+            ExitIf(!Directory.Exists(path), $"Folder {path} does not exist");
 
             path = GetRelativePath(path);
 
@@ -855,7 +943,7 @@ namespace Origine.BGDatabase.Editor
             return texture;
         }
 
-        public static void RunWithProgressBar(Action action, Action finished, Action success, Action<Exception, string> failure, BGRepoWindow window)
+        public static void RunWithProgressBar(Action action, Action finished, Action success, Action<Exception, string> failure, BGWindowWithAttenuation window)
         {
             if (window != null) window.Attenuate = true;
 
@@ -870,13 +958,16 @@ namespace Origine.BGDatabase.Editor
                         //let the window redraw
                         break;
                     case 1:
-                        EditorUtility.DisplayProgressBar("Please, wait", "", .1f);
+                        EditorUtility.DisplayProgressBar("Please wait", "", .1f);
                         break;
                     case 2:
                     {
                         Exception exception = null;
 
-                        try { action(); }
+                        try
+                        {
+                            action();
+                        }
                         catch (ExitGUIException)
                         {
                             //ignore
@@ -893,7 +984,10 @@ namespace Origine.BGDatabase.Editor
                             EditorApplication.update -= ActionFunction;
                         }
 
-                        try { finished?.Invoke(); }
+                        try
+                        {
+                            finished?.Invoke();
+                        }
                         catch (ExitGUIException)
                         {
                             //ignore
@@ -901,8 +995,14 @@ namespace Origine.BGDatabase.Editor
 
                         try
                         {
-                            if (exception == null) { success?.Invoke(); }
-                            else { failure?.Invoke(exception, GetMessage(exception)); }
+                            if (exception == null)
+                            {
+                                success?.Invoke();
+                            }
+                            else
+                            {
+                                failure?.Invoke(exception, GetMessage(exception));
+                            }
                         }
                         catch (ExitGUIException)
                         {
@@ -995,9 +1095,14 @@ namespace Origine.BGDatabase.Editor
         public static string GetEntityName(BGEntity entity)
         {
             var meta = entity.Meta;
-            if (!IsMetaHasCustomNameField(meta)) return entity.Name;
+            if (!IsMetaHasCustomNameField(meta))
+            {
+                var name = entity.Name;
+                return !string.IsNullOrEmpty(name) ? name : "#" + entity.Index;
+            }
 
-            return entity.Get<string>(BGSettingsEditor.Model.GetNameFieldId(meta.Id));
+            var entityName = entity.Get<string>(BGSettingsEditor.Model.GetNameFieldId(meta.Id));
+            return !string.IsNullOrEmpty(entityName) ? entityName : "#" + entity.Index;
         }
 
         public static bool IsMetaHasCustomNameField(BGMetaEntity meta)
@@ -1027,7 +1132,7 @@ namespace Origine.BGDatabase.Editor
                 if (titleName != null)
                     Horizontal(BGStyle.WindowTitle, () =>
                     {
-                        EditorGUILayout.LabelField(GUIContent.none, BGStyle.Logo, GetOptions(22, 22));
+                        EditorGUILayout.LabelField(GUIContent.none, BGStyle.Logo, GetOptions(BGEditorUtility.MinRowHeight, BGEditorUtility.MinRowHeight));
                         GUILayout.Space(2);
                         var headerStyle = new GUIStyle
                         {
@@ -1039,8 +1144,8 @@ namespace Origine.BGDatabase.Editor
                                 textColor = Color.white
                             }
                         };
-                        EditorGUILayout.LabelField(titleName, headerStyle, GUILayout.Height(22));
-                    }, GUILayout.Height(22));
+                        EditorGUILayout.LabelField(titleName, headerStyle, GUILayout.Height(BGEditorUtility.MinRowHeight));
+                    }, GUILayout.Height(BGEditorUtility.MinRowHeight));
 
                 Vertical(BGStyle.Pane, action);
             });
@@ -1114,7 +1219,9 @@ namespace Origine.BGDatabase.Editor
         {
             private const float DefaultDuration = .3f;
             private const float AnimationOffset = -20;
+            private static Texture2D redTexture;
 
+            private static Texture2D RedTexture => Texture1X1(ref redTexture, () => new Color(0.35f, 0.73f, 0.82f));
             public event Action OnFinish;
 
             private readonly float duration;
@@ -1170,8 +1277,18 @@ namespace Origine.BGDatabase.Editor
 
 
                 var style = BGStyle.Pane;
-                if (Error) style = new GUIStyle(style) { normal = { textColor = Color.red } };
-                var rect = new Rect(pos, new Vector2(style.CalcSize(new GUIContent(message)).x, 21));
+                if (Error)
+                    style = new GUIStyle(style)
+                    {
+                        fontStyle = FontStyle.Bold,
+                        normal =
+                        {
+                            textColor = Color.white,
+                            background = RedTexture
+                        }
+                    };
+                var size = style.CalcSize(new GUIContent(message));
+                var rect = new Rect(pos, new Vector2(size.x, size.y));
                 GUI.Box(rect, message, style);
                 window.Repaint();
                 return true;
@@ -1214,7 +1331,8 @@ namespace Origine.BGDatabase.Editor
             showValue(rect);
         }
 
-        public static void ButtonWithPreviewAndChoser(BGFieldViewContext fieldContext, out Rect buttonRect, Action button, Action<Rect> showValue, Action additionalGui)
+        public static void ButtonWithPreviewAndChoser(BGFieldViewContext fieldContext, out Rect buttonRect, Action button, Action<Rect> showValue,
+            Action additionalGui)
         {
             if (fieldContext.Width < MinColumnWidth + MinRowHeight + MinRowHeight)
                 //no additional GUI
@@ -1222,7 +1340,8 @@ namespace Origine.BGDatabase.Editor
             else
             {
                 float previewRectSize;
-                if (fieldContext.Height > fieldContext.Width - MinColumnWidth - MinRowHeight) previewRectSize = fieldContext.Width - MinColumnWidth - MinRowHeight;
+                if (fieldContext.Height > fieldContext.Width - MinColumnWidth - MinRowHeight)
+                    previewRectSize = fieldContext.Width - MinColumnWidth - MinRowHeight;
                 else previewRectSize = fieldContext.Height;
 
                 //Button
@@ -1393,5 +1512,170 @@ namespace Origine.BGDatabase.Editor
 
             return builder.ToString();
         }
+
+        public static List<T> GetMenuItems<T, TK>() where T : BGMenuItemI<TK>
+        {
+            var result = new List<T>();
+            var userMenuTypes = BGUtil.GetAllImplementations(typeof(T));
+            if (BGUtil.IsEmpty(userMenuTypes)) return result;
+
+            foreach (var userMenuType in userMenuTypes)
+            {
+                try
+                {
+                    var userMenu = (T)Activator.CreateInstance(userMenuType);
+                    result.Add(userMenu);
+                }
+                catch (Exception e)
+                {
+                    Debug.Log($"Can not add user menu item using type {userMenuType.FullName} (see details below)");
+                    Debug.LogException(e);
+                    throw;
+                }
+            }
+
+            return result;
+        }
+
+        public static void AddMenuItems<T, TK>(GenericMenu menu, bool addSeparator, TK target) where T : BGMenuItemI<TK> =>
+            AddMenuItems(menu, addSeparator, GetMenuItems<T, TK>(), target);
+
+        public static void AddMenuItems<T, TK>(GenericMenu menu, bool addSeparator, List<T> menuItems, TK target) where T : BGMenuItemI<TK>
+        {
+            if (BGUtil.IsEmpty(menuItems)) return;
+            if (addSeparator) menu.AddSeparator("");
+            foreach (var userMenu in menuItems)
+            {
+                if (!userMenu.IsSupported(target)) continue;
+                if (userMenu.IsDisabled(target)) menu.AddDisabledItem(new GUIContent(userMenu.GetMenuName(target)));
+                else menu.AddItem(new GUIContent(userMenu.GetMenuName(target)), userMenu.IsOn(target), () => userMenu.Run(target));
+            }
+        }
+
+        private static readonly GUIContent FilterContent = new GUIContent("Filter", "Simple text-based filter");
+        private static readonly GUIContent FilterClearContent = new GUIContent("", "Clear filter value");
+
+        public static void SimpleFilter(ref string filterValue, int minValue = 0)
+        {
+            GUILayout.Label(FilterContent, BGStyle.Editor_label, GUILayout.Width(40));
+
+            if (minValue == 0) filterValue = GUILayout.TextField(filterValue ?? "", BGStyle.Editor_textField);
+            else filterValue = GUILayout.TextField(filterValue ?? "", BGStyle.Editor_textField, GUILayout.MinWidth(minValue));
+
+            using (BGUsingEditor.DisableGUI(string.IsNullOrEmpty(filterValue)))
+            {
+                if (GUILayout.Button(FilterClearContent, !string.IsNullOrEmpty(filterValue) ? BGStyle.ButtonClearFilterActive : BGStyle.ButtonClearFilter, OptionsMinRect)) filterValue = null;
+            }
+        }
+
+        public static void FireAnyChangeAndMarkDirtyKeysAndIndexes(BGRepo repo)
+        {
+            repo.ForEachMeta(meta =>
+            {
+                meta.ForEachKey(key => key.MarkDirty());
+                meta.ForEachIndex(index => index.MarkDirty());
+            });
+            repo.Events.FireAnyChange();
+        }
+
+        public static bool StringsEqual(string value1, string value2)
+        {
+            if (string.Equals(value1, value2)) return true;
+            if (value1 == null && value2 == "") return true;
+            if (value1 == "" && value2 == null) return true;
+
+            return false;
+        }
+
+        //resetting control does not work if it's not called during OnGui events
+        public class ResetControl
+        {
+            private bool resetControlRequested;
+
+            public void OnGui()
+            {
+                if (!resetControlRequested) return;
+                resetControlRequested = false;
+                ResetKeyboardControl();
+                ResetHotControl();
+            }
+
+            public void RequestReset() => resetControlRequested = true;
+        }
+
+        public static GenericMenu GetRuntimeTypesMenu(Func<Type, bool> filter, Func<Type, bool> isSelected, Action<Type> onSelect)
+        {
+            var types = GetRuntimeTypes(filter);
+
+            //sort
+            var items = new List<Tuple<string, Type>>();
+            foreach (var type in types)
+            {
+                var fullName = type.FullName;
+                if (string.IsNullOrEmpty(fullName)) continue;
+                var itemName = fullName;
+                if (itemName.IndexOf('.') == -1) itemName = "(No namespace)/" + itemName;
+                else itemName = itemName.Replace('.', '/');
+                itemName = itemName.Replace("+", "[class]/");
+                items.Add(new Tuple<string, Type>(itemName, type));
+            }
+
+            items.Sort((tuple, tuple1) => string.Compare(tuple.Item1, tuple1.Item1, StringComparison.Ordinal));
+
+            //construct menu
+            var menu = new GenericMenu();
+            foreach (var item in items) menu.AddItem(new GUIContent(item.Item1), isSelected(item.Item2), () => onSelect(item.Item2));
+            return menu;
+        }
+
+        public static List<Type> GetRuntimeTypes(Func<Type, bool> filter)
+        {
+            //get all runtime assemblies
+            var assemblies = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies);
+            var assembliesSet = new HashSet<string>();
+            foreach (var assembly in assemblies)
+            {
+                var assemblyName = assembly.name;
+                if (assemblyName == null) continue;
+                assembliesSet.Add(assemblyName);
+            }
+
+            //first option is not reliable
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (assembly.IsDynamic) continue;
+
+                var assemblyName = assembly.GetName().Name;
+                if (assemblyName.IndexOf("Editor", StringComparison.Ordinal) != -1) continue;
+                if (!assemblyName.StartsWith("Unity.", StringComparison.Ordinal) && !assemblyName.StartsWith("UnityEngine.", StringComparison.Ordinal)) continue;
+                assembliesSet.Add(assemblyName);
+            }
+
+            //get all types within runtime assemblies
+            var types = BGUtil.GetTypes(type =>
+            {
+                var assemblyName = type.Assembly.FullName;
+                var commaIndex = assemblyName.IndexOf(',');
+                if (commaIndex > 0) assemblyName = assemblyName.Substring(0, commaIndex);
+                return assembliesSet.Contains(assemblyName) && filter(type);
+            }, false);
+            return types;
+        }
+
+        public static Type GetGenericType(Type targetType, Type genericInterfaceType, int index = 0)
+        {
+            foreach (var interfaceType in targetType.GetInterfaces())
+            {
+                if (!interfaceType.IsGenericType || interfaceType.GetGenericTypeDefinition() != genericInterfaceType) continue;
+                return interfaceType.GetGenericArguments()[index];
+            }
+
+            return null;
+        }
+        public static Type Find(List<Tuple<Type,Type>> type2Validator, Type key)
+        {
+            return (from tuple in type2Validator where tuple.Item1.IsAssignableFrom(key) select tuple.Item2).FirstOrDefault();
+        }
+
     }
 }

@@ -1,15 +1,13 @@
 /*
 <copyright file="BGMTGenerator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-
 using UnityEditor;
-
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
@@ -65,7 +63,7 @@ namespace Origine.BGDatabase.Editor
 
         protected override void GenerateInternal(BGCodeGeneratorIContext context)
         {
-            var classes = new BGCodeGenClasses(Settings.Package, new[] { "System", "System.Collections.Generic", "System.Threading.Tasks", "Origine" , "Origine.BGDatabase"  });
+            var classes = new BGCodeGenClasses(Settings.Package, new[] { "System", "System.Collections.Generic", "Origine.BGDatabase" });
             classes.AddPragmaWarning(0414);
 
             var mtAddon = BGRepo.I.Addons.Get<BGAddonMT>();
@@ -233,7 +231,7 @@ namespace Origine.BGDatabase.Editor
             {
                 var relationField = (BGMTFieldRelationSingle)field;
                 var relatedMeta = relationField.Meta.Repo[relationField.RelatedMetaId];
-                if (relatedMeta == null) Debug.Log("Field " + field.Meta.Name + "." + field.Name + " is skipped, cause related meta is not included into multi-threading environment.");
+                if (relatedMeta == null) Debug.Log("Field " + field.Meta.Name + "." + field.Name + " is skipped because related meta is not included into multi-threading environment.");
                 else
                 {
                     var relatedMetaClass = generator.GetMetaClass(relatedMeta);
@@ -262,7 +260,7 @@ namespace Origine.BGDatabase.Editor
             {
                 var relationField = (BGMTFieldRelationMultiple)field;
                 var relatedMeta = relationField.Meta.Repo[relationField.RelatedMetaId];
-                if (relatedMeta == null) Debug.Log("Field " + field.Meta.Name + "." + field.Name + " is skipped, cause related meta is not included into multi-threading environment.");
+                if (relatedMeta == null) Debug.Log("Field " + field.Meta.Name + "." + field.Name + " is skipped because related meta is not included into multi-threading environment.");
                 else
                 {
                     var relatedMetaClass = generator.GetMetaClass(relatedMeta);
@@ -301,7 +299,7 @@ namespace Origine.BGDatabase.Editor
             {
                 var relationField = (BGMTFieldNested)field;
                 var relatedMeta = relationField.Meta.Repo[relationField.RelatedMetaId];
-                if (relatedMeta == null) Debug.Log("Field " + field.Meta.Name + "." + field.Name + " is skipped, cause related meta is not included into multi-threading environment.");
+                if (relatedMeta == null) Debug.Log("Field " + field.Meta.Name + "." + field.Name + " is skipped because related meta is not included into multi-threading environment.");
                 else
                 {
                     var relatedMetaClass = generator.GetMetaClass(relatedMeta);

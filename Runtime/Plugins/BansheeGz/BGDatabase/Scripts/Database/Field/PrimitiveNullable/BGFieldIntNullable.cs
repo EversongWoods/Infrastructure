@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldIntNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// nullable int Field 
     /// </summary>
     [FieldDescriptor(Name = "int?", Folder = "Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerIntNullable")]
-    public partial class BGFieldIntNullable : BGFieldCachedStructNullableA<int>
+    public partial class BGFieldIntNullable : BGFieldCachedStructNullableA<int>, BGFieldIntNullableContract
     {
         public const ushort CodeType = 40;
 
@@ -50,6 +50,8 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override int ValueFromBytes(ArraySegment<byte> segment) => BGFieldInt.ValueFromBytes(segment);
+
+        protected override int ValueFromBytes(byte[] array, int offset) => (array[offset + 3] << 24) | (array[offset + 2] << 16) | (array[offset + 1] << 8) | array[offset];
 
         /// <inheritdoc/>
         protected override string ValueToString(int value) => BGFieldInt.ValueToString(value);

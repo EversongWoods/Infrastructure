@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoEvents.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -46,6 +46,16 @@ namespace Origine.BGDatabase
             set => on = value;
         }
 
+        private bool useAtomicEventsInBatchMode;
+        /// <summary>
+        /// if true, individual events will be fired instead of a single batch event
+        /// </summary>
+        public bool UseAtomicEventsInBatchMode
+        {
+            get => useAtomicEventsInBatchMode;
+            set => useAtomicEventsInBatchMode = value;
+        }
+        
         private readonly BGRepo repo;
 
         //================================================================================================
@@ -386,6 +396,7 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
                 FireAnyChange();
             }
         }
+
         internal bool ConsumeOnEntityDelete(BGId metaId)
         {
             if (!on) return true;
@@ -397,8 +408,8 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
             }
 
             return false;
-
         }
+
         internal bool ConsumeOnEntityAdded(BGId metaId)
         {
             if (!on) return true;
@@ -410,8 +421,8 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
             }
 
             return false;
-            
         }
+
         internal bool ConsumeOnEntitiesOrderChanged(BGId metaId)
         {
             if (!on) return true;
@@ -444,9 +455,23 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
         //                                              Batch
         //================================================================================================
 
+        public bool IsInBatch => batchEvent != null;
+        public bool HasAnyChangeListener => OnAnyChange != null;
+
+        public BGEventArgsBatch EnsureBatch()
+        {
+            if (batchEvent == null) batchEvent = BGEventArgsBatch.GetInstance(repo);
+            return batchEvent;
+        }
+        public void ClearBatch()
+        {
+            batchEvent?.Dispose();
+            batchEvent = null;
+        }
+
         public void Batch(Action action)
         {
-            var fireEvent = batchEvent == null && on;
+            var fireEvent = batchEvent == null && on && !useAtomicEventsInBatchMode;
             if (fireEvent) batchEvent = BGEventArgsBatch.GetInstance(repo);
 
             try
@@ -459,7 +484,7 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
             }
         }
 
-        private void FireBatchEvent()
+        public void FireBatchEvent()
         {
             if (batchEvent == null) return;
             try
@@ -472,8 +497,7 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
             }
             finally
             {
-                batchEvent.Dispose();
-                batchEvent = null;
+                ClearBatch();
                 FireAnyChange();
             }
         }
@@ -625,7 +649,7 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
         //================================================================================================
         public void ViewWasAdded(BGMetaView view) => FireViewEvent(view, BGEventArgsMeta.OperationEnum.Add);
 
-        public void ViewWasDeleted(BGMetaView view)=>FireViewEvent(view, BGEventArgsMeta.OperationEnum.Delete);
+        public void ViewWasDeleted(BGMetaView view) => FireViewEvent(view, BGEventArgsMeta.OperationEnum.Delete);
 
         public void ViewWasChanged(BGMetaView view) => FireViewEvent(view, BGEventArgsMeta.OperationEnum.Update);
 
@@ -639,10 +663,9 @@ if (id2FieldListener.TryGetValue(fieldId, out var fieldListeners))
                 if (OnRepoStructureChange != null)
                     using (var args = BGEventArgsMeta.GetInstance(operation, view))
                         Fire(OnRepoStructureChange, args);
-                
+
                 FireAnyChange();
             }
         }
-
     }
 }

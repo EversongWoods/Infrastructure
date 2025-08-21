@@ -1,6 +1,6 @@
 /*
 <copyright file="BGToolAsset2Row.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -20,13 +20,12 @@ namespace Origine.BGDatabase.Editor
     /// </summary>
     public class BGToolAsset2Row : BGEntityTool
     {
-        private int fieldIndex;
         private bool deleteRowsWithNullValue;
         private bool includeSubfolders;
         private BGToolAsset2RowWorker worker;
 
         public static string folder;
-        
+
         public override string Title => "Asset to row";
 
         protected override Vector2 Size => new Vector2(400, 300);
@@ -36,39 +35,30 @@ namespace Origine.BGDatabase.Editor
 
         protected override bool RequireWindow => true;
 
+        public override bool IsEnabled(BGMetaEntity meta) => !meta.IsManagingItsOwnEntities && !BGLocalizationUglyHacks.IsLocalesTable(meta);
+
         public override void Ui()
         {
             //field
-            var meta = Meta;
-            var fieldList = new List<BGField> { null };
-            meta.ForEachField(field => fieldList.Add(field), f => f is BGAssetLoaderA.WithLoaderI);
-
-            BGEditorUtility.Popup("Asset Field", fieldIndex, fieldList.ConvertAll(f => f == null ? "No field" : f.Name).ToArray(), newVal =>
+            ShowField(Meta, worker?.field, f =>
             {
-                worker = null;
-                fieldIndex = newVal;
-                if (fieldIndex != 0)
+                if (!(f is BGAssetLoaderA.WithLoaderI loaderI)) worker = null;
+                else
                 {
-                    var field = fieldList[fieldIndex];
-                    if (!(field is BGAssetLoaderA.WithLoaderI loaderI))
-                    {
-                        BGEditorUtility.Exit("Please, choose the valid field");
-                        return;
-                    }
-
                     switch (loaderI.AssetLoader)
                     {
                         case BGAssetLoaderResources _:
-                            worker = new BGToolAsset2RowWorkerResources(field, Owner);
+                            worker = new BGToolAsset2RowWorkerResources(f, Owner);
                             break;
                         case BGAssetLoaderAddressables _:
-                            worker = new BGToolAsset2RowWorkerAddressables(field, Owner);
+                            worker = new BGToolAsset2RowWorkerAddressables(f, Owner);
                             break;
                         default:
                             throw new Exception($"This asset loader- [{loaderI.AssetLoader.Name}] is not supported");
                     }
                 }
-            });
+
+            }, f => f is BGAssetLoaderA.WithLoaderI && f is BGStorable<string>, "Asset field");
 
             BGEditorUtility.Toggle(new GUIContent("Delete rows with null value", "Turning this toggle on will result in removing all rows, which have null value."),
                 deleteRowsWithNullValue, newVal => deleteRowsWithNullValue = newVal);
@@ -81,7 +71,7 @@ namespace Origine.BGDatabase.Editor
 
                 if (GUILayout.Button("Choose", BGStyle.Button, GUILayout.Width(80)))
                 {
-                    BGEditorUtility.ExitIf(worker==null, "Please, choose the field first");
+                    BGEditorUtility.ExitIf(worker == null, "Please choose the field first");
                     BGEditorUtility.OpenFolderInProject("Choose folder:", null, newVal =>
                     {
                         folder = newVal;
@@ -95,8 +85,8 @@ namespace Origine.BGDatabase.Editor
         {
 //            throw new Exception("This tool is under redesign");
 
-            BGEditorUtility.ExitIf(worker == null, "Please, choose the field");
-            BGEditorUtility.ExitIf(folder == null, "Please, choose the folder");
+            BGEditorUtility.ExitIf(worker == null, "Please choose the field");
+            BGEditorUtility.ExitIf(folder == null, "Please choose the folder");
             worker.IsValid();
             var repoProtection = BGAddonManagerModding.RepoProtection;
             BGEditorUtility.ExitIf(repoProtection != null && repoProtection.IsAddDisabled(Meta.Id), "Adding to this table is prohibited by data protection");
@@ -171,7 +161,7 @@ namespace Origine.BGDatabase.Editor
                 fieldStorable = (BGStorable<string>)field;
                 loader = ((BGAssetLoaderA.WithLoaderI)field).AssetLoader;
                 factory = () => field.Meta.NewEntity();
-                if (field.Meta is BGMetaNested nested && owner != null) factory = () => nested.NewEntity(owner);
+                if (field.Meta is BGMetaNestedContract nested && owner != null) factory = () => nested.NewEntity(owner);
             }
 
             public virtual void IsValid()
@@ -193,8 +183,10 @@ namespace Origine.BGDatabase.Editor
             private static string GetRelativePath(DirectoryInfo di)
             {
                 var pathUnderResources = "";
+                // var dataPath = new DirectoryInfo(Application.dataPath).FullName;
                 while (di != null)
                 {
+                    // if (di.FullName.Equals(dataPath)) break;
                     if (di.FullName.Equals(Application.dataPath)) break;
                     if (di.Name.Equals("Resources")) return pathUnderResources;
 
@@ -229,12 +221,13 @@ namespace Origine.BGDatabase.Editor
 
         internal class BGToolAsset2RowWorkerAddressables : BGToolAsset2RowWorker
         {
-            private readonly MethodInfo setAssetMethod;
+            // private readonly MethodInfo setAssetMethod;
             private readonly BGAssetLoaderManagerAddressables manager = new BGAssetLoaderManagerAddressables();
+
             public BGToolAsset2RowWorkerAddressables(BGField field, BGEntity owner) : base(field, owner)
             {
                 //public static void SetAsset<T>(this BGFieldUnityAssetA<T> field, int entityIndex, T value) where T : Object
-                setAssetMethod = typeof(BGEditorAssemblyExtensions).GetMethod("SetAsset").MakeGenericMethod(new[] { field.ValueType });
+                // setAssetMethod = typeof(BGEditorAssemblyExtensions).GetMethod("SetAsset").MakeGenericMethod(new[] { field.ValueType });
             }
 
             public override bool Process(FileInfo fileInfo, HashSet<string> existingValues)
@@ -248,7 +241,7 @@ namespace Origine.BGDatabase.Editor
                     var path = manager.ResolvePath(loader, asset);
                     if (path == null) return false;
                     if (existingValues.Contains(GetSafeVal(path))) return false;
-                    
+
                     var newEntity = factory();
                     newEntity.Name = Path.GetFileNameWithoutExtension(fileInfo.FullName);
                     fieldStorable.SetStoredValue(newEntity.Index, path);

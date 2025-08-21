@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLiveUpdateDataSourceA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -19,6 +19,8 @@ namespace Origine.BGDatabase
         protected BGAddonLiveUpdate addon;
         protected BGLiveUpdateLoaderA loader;
 
+        public string LocalFileID;
+
         protected BGLiveUpdateDataSourceA(BGLiveUpdateContext context)
         {
             defaultRepo = context.Repo;
@@ -36,7 +38,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Loads data for specified table 
         /// </summary>
-        public abstract void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null);
+        public abstract void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null, bool applyLastDataOnFailure = false);
 
         /// <summary>
         /// Called after all requests are completed

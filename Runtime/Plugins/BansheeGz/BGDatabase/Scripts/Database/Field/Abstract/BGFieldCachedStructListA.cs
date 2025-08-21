@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedStructListA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Basic class for a field with list value type, holding struct values
     /// T is the type of the struct (list element value)
     /// </summary>
-    public abstract partial class BGFieldCachedStructListA<T> : BGFieldCachedListA<T> where T : struct
+    public abstract partial class BGFieldCachedStructListA<T> : BGFieldCachedListA<T>, BGBinaryBulkLoaderClass where T : struct
     {
         /// <summary>
         /// how much bytes T value takes 
@@ -52,15 +52,71 @@ namespace Origine.BGDatabase
             else
             {
                 var valueSize = ValueSize;
-                if (segmentCount % valueSize != 0) throw new BGException("Can not convert byte array to value. Wrong byte array size $. Should be dividable by $", segmentCount, valueSize);
+                if (segmentCount % valueSize != 0)
+                    throw new BGException("Can not convert byte array to value. Wrong byte array size $. Should be dividable by $", segmentCount, valueSize);
 
                 //ensure the list
-                var myValue = EnsureValueCleared(this, entityIndex);
+                var myValue = EnsureValueCleared(this, entityIndex, segmentCount / valueSize);
 
                 //set values
-                for (var i = 0; i < segmentCount; i = i + valueSize) myValue.Add(ValueFromBytes(new ArraySegment<byte>(segment.Array, segment.Offset + i, valueSize)));
+                for (var i = 0; i < segmentCount; i = i + valueSize)
+                    myValue.Add(ValueFromBytes(new ArraySegment<byte>(segment.Array, segment.Offset + i, valueSize)));
             }
         }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                var entityIndex = cellRequest.EntityIndex;
+                var offset = cellRequest.Offset;
+                try
+                {
+                    var valueSize = ValueSize;
+                    //remove? too expensive
+                    if (cellRequest.Count % valueSize != 0)
+                        throw new BGException("Can not convert byte array to value. Wrong byte array size $. Should be dividable by $", cellRequest.Count,
+                            valueSize);
+                    var count = cellRequest.Count / valueSize;
+                    if (count == 0) StoreItems[entityIndex] = default;
+                    else
+                    {
+                        var list = StoreItems[entityIndex];
+                        if (list == null) list = new List<T>(count);
+                        else
+                        {
+                            list.Clear();
+                            if (list.Capacity < count) list.Capacity = count;
+                        }
+
+                        StoreItems[entityIndex] = list;
+
+                        var upperLimit = valueSize * count;
+                        if (BitConverter.IsLittleEndian)
+                        {
+                            for (var cursor = 0; cursor < upperLimit; cursor += valueSize) list.Add(ValueFromBytes(array, offset + cursor));
+                        }
+                        else
+                        {
+                            //this code is probably will never be used because Unity does not support any BigEndian platform!
+                            for (var cursor = BGFieldInt.SizeOfTheValue; cursor < upperLimit; cursor += valueSize)
+                                list.Add(ValueFromBytes(new ArraySegment<byte>(array, cursor, valueSize)));
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
+                }
+            }
+        }
+
+        protected abstract T ValueFromBytes(byte[] array, int offset);
 
         /// <inheritdoc />
         public override string ToString(int entityIndex)
@@ -88,7 +144,7 @@ namespace Origine.BGDatabase
             {
                 var parts = value.Split(StringValueSeparator, StringSplitOptions.RemoveEmptyEntries);
                 //ensure the list
-                var myValue = EnsureValueCleared(this, entityIndex);
+                var myValue = EnsureValueCleared(this, entityIndex, parts.Length);
 
                 foreach (var part in parts) myValue.Add(ValueFromString(part));
             }
@@ -109,25 +165,39 @@ namespace Origine.BGDatabase
                     if (BGUtil.ListsValuesEqual(value, oldValue)) return;
                     var entity = Meta[entityIndex];
                     FireBeforeValueChanged(entity, oldValue, value);
-                    Store[entityIndex] = value;
+                    StoreSet(entityIndex, value);
                     FireValueChanged(entity, oldValue, value);
                 }
-                else Store[entityIndex] = value;
+                else StoreSet(entityIndex, value);
             }
+        }
+
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
+        {
+            request.Copy(this, () =>
+            {
+                var otherValue = ((BGFieldCachedStructListA<T>)request.FromField)[request.FromEntityIndex];
+                if (otherValue == null || otherValue.Count == 0) ClearValueNoEvent(request.ToEntityIndex);
+                else StoreSet(request.ToEntityIndex, new List<T>(otherValue));
+            });
         }
 
         /// <summary>
         /// convert T value to byte array 
         /// </summary>
         protected abstract byte[] ValueToBytes(T value);
+
         /// <summary>
         /// restore T value from byte array 
         /// </summary>
         protected abstract T ValueFromBytes(ArraySegment<byte> segment);
+
         /// <summary>
         /// convert T value to string
         /// </summary>
         protected abstract string ValueToString(T value);
+
         /// <summary>
         /// restore T value from string
         /// </summary>

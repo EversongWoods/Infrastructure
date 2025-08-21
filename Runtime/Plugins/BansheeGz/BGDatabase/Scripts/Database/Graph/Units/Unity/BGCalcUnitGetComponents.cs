@@ -1,11 +1,10 @@
 /*
 <copyright file="BGCalcUnitGetComponents.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase

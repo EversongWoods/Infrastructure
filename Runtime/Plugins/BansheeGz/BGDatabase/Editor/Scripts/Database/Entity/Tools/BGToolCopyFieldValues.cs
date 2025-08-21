@@ -1,9 +1,11 @@
 /*
 <copyright file="BGToolCopyFieldValues.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+
+/*
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -12,22 +14,22 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGToolCopyFieldValues : BGEntityTool
     {
-        private int fromFieldIndex;
-        private string fromFieldName;
+        private BGField fromField;
+        private BGField toField;
 
-        private int toFieldIndex;
-        private string toFieldName;
         private bool selectedRowsOnly;
         private BGModdingRepoProtection repoProtection;
-        private BGField toField;
 
 
         public override string Title => "Copy field values";
 
         public override string Description => "This utility copy all values from a field to another field. Both fields should have the same value type";
 
+        protected override bool RequireWindow => true;
         protected override Vector2 Size => new Vector2(400, 300);
 
+        public override bool IsEnabled(BGMetaEntity meta) => !BGLocalizationUglyHacks.IsLocalesTable(meta);
+        
         public override void Ui()
         {
             BGEditorUtility.Horizontal(() =>
@@ -36,72 +38,45 @@ namespace Origine.BGDatabase.Editor
                 GUILayout.Label("(" + Selection.Count + ") selected", BGStyle.Editor_label);
             });
             //--------------------------  from field
-            var meta = Meta;
-
-            var fromFieldList = new List<string> { "No field" };
-            meta.ForEachField(field => fromFieldList.Add(field.Name), field =>
+            ShowField(Meta, fromField, f =>
             {
-                if (field.ReadOnly) return field is BGStorable<string>;
+                fromField = f;
+                toField = null;
+            }, f =>
+            {
+                if (f.ReadOnly) return f is BGStorable<string>;
                 return true;
-            });
-
-            BGEditorUtility.Popup("From field", fromFieldIndex, fromFieldList.ToArray(), newVal =>
-            {
-                fromFieldIndex = newVal;
-                fromFieldName = fromFieldIndex == 0 ? null : fromFieldList[fromFieldIndex];
-
-                toFieldIndex = 0;
-                toFieldName = null;
-            });
+            }, "From field");
 
             //--------------------------  to field
-            if (fromFieldIndex == 0)
-                BGEditorUtility.Horizontal(() =>
-                {
-                    BGEditorUtility.Label("To field");
-                    BGEditorUtility.Label("Please, choose 'from field' first");
-                });
-            else
+            using (BGUsingEditor.DisableGUI(fromField == null))
             {
-                var fromField = meta.GetField(fromFieldName, false);
-                if (fromField != null)
+                ShowField(Meta, toField, f => toField = f, f =>
                 {
-                    var toFieldList = new List<string> { "No field" };
-                    meta.ForEachField(field => toFieldList.Add(field.Name), field =>
-                    {
-                        if (field.ValueType != fromField.ValueType) return false;
-                        if (field.Id == fromField.Id) return false;
-                        if (field.ReadOnly) return field is BGStorable<string>;
-                        if (field is BGFieldNested || BGLocalizationEditorUglyHacks.ExcludedFromBatchUpdate(field)) return false;
-                        if (field is BGAbstractRelationI) return false;
-                        return true;
-                    });
-                    BGEditorUtility.Popup("To field", toFieldIndex, toFieldList.ToArray(), newVal =>
-                    {
-                        toFieldIndex = newVal;
-                        toFieldName = toFieldIndex == 0 ? null : toFieldList[toFieldIndex];
-                    });
-                }
+                    if (f.ValueType != fromField.ValueType) return false;
+                    if (f.Id == fromField.Id) return false;
+                    if (f.ReadOnly) return f is BGStorable<string>;
+                    if (f is BGFieldNested || BGLocalizationEditorUglyHacks.ExcludedFromBatchUpdate(f)) return false;
+                    if (f is BGAbstractRelationI) return false;
+                    return true;
+                }, "To field");
             }
         }
 
         public override void DoIt()
         {
-            BGEditorUtility.ExitIf(string.IsNullOrEmpty(fromFieldName), "Please, choose 'from field'");
-            BGEditorUtility.ExitIf(!Meta.HasField(fromFieldName), "Please, choose 'from field'");
+            BGEditorUtility.ExitIf(fromField == null, "Please choose 'from field'");
+            BGEditorUtility.ExitIf(!Meta.HasField(fromField.Id), "Please choose 'from field'");
 
-            BGEditorUtility.ExitIf(string.IsNullOrEmpty(toFieldName), "Please, choose 'to field'");
-            BGEditorUtility.ExitIf(!Meta.HasField(toFieldName), "Please, choose 'to field'");
+            BGEditorUtility.ExitIf(toField == null, "Please choose 'to field'");
+            BGEditorUtility.ExitIf(!Meta.HasField(toField.Id), "Please choose 'to field'");
             BGEditorUtility.ExitIf(selectedRowsOnly && Selection.Count == 0, "No rows selected");
-
-            var fromField = Meta.GetField(fromFieldName);
-            toField = Meta.GetField(toFieldName);
 
             repoProtection = BGAddonManagerModding.RepoProtection;
             if (fromField.GetType() == toField.GetType())
             {
                 Meta.ForEachEntity(entity => toField.CopyValue(fromField, entity.Id, entity.Index, entity.Id), FilterEntity);
-                Meta.Repo.Events.FireAnyChange();
+                BGEditorUtility.FireAnyChangeAndMarkDirtyKeysAndIndexes(Meta.Repo);
             }
             else
             {
@@ -112,7 +87,7 @@ namespace Origine.BGDatabase.Editor
                 else if (fromField is BGStorable<string> fromFieldCasted && toField is BGStorable<string> toFieldCasted)
                 {
                     Meta.ForEachEntity(entity => toFieldCasted.SetStoredValue(entity.Index, fromFieldCasted.GetStoredValue(entity.Index)), FilterEntity);
-                    Meta.Repo.Events.FireAnyChange();
+                    BGEditorUtility.FireAnyChangeAndMarkDirtyKeysAndIndexes(Meta.Repo);
                 }
                 else BGEditorUtility.Exit("Oops. It looks like copying from $ to $ fields is not currently supported", fromField.GetType().Name, toField.GetType().Name);
             }
@@ -124,4 +99,4 @@ namespace Origine.BGDatabase.Editor
                    (repoProtection == null || !repoProtection.IsEditDisabled(entity.MetaId, toField.Id, entity.Id));
         }
     }
-}
+}*/

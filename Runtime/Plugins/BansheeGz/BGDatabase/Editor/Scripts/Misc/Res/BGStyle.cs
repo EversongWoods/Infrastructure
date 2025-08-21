@@ -1,6 +1,6 @@
 /*
 <copyright file="BGStyle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,20 +15,7 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGStyle
     {
-        public static BGGuiSkin GuiSkin;
-        private static bool inited;
-
-        public static void Init()
-        {
-            if (inited) return;
-            GuiSkin = (BGGuiSkin)BGEditorPrefs.GuiSkin;
-            inited = true;
-        }
-
-        public static void Reset()
-        {
-            inited = false;
-        }
+        public static BGGuiSkin GuiSkin = (BGGuiSkin)BGEditorPrefs.GuiSkin;
 
         public static GUIStyle Editor_label
         {
@@ -573,6 +560,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
         public static GUIStyle ButtonDeleteNB
         {
             get
@@ -1772,7 +1760,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
-        
+
         public static GUIStyle TabCompact
         {
             get
@@ -1788,6 +1776,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
         public static GUIStyle TabCompactBack
         {
             get
@@ -1803,6 +1792,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
         public static GUIStyle TabCompactActive
         {
             get
@@ -1818,6 +1808,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
         public static GUIStyle NavBack
         {
             get
@@ -1833,6 +1824,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
         public static GUIStyle NavForward
         {
             get
@@ -1848,6 +1840,7 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
         public static GUIStyle NavMore
         {
             get
@@ -1863,6 +1856,5 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
-
     }
 }

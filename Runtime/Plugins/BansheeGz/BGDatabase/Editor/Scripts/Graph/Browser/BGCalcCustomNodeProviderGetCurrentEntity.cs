@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcCustomNodeProviderGetCurrentEntity.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,7 +15,8 @@ namespace Origine.BGDatabase.Editor
         {
             if (context.ResultCode == null) return null;
             //current entity is available for calc fields only
-            if (context.ContextType != BGCalcGraphTypeEnum.CalculatedField && context.ContextType != BGCalcGraphTypeEnum.Action) return null;
+            if (context.ContextType != BGCalcGraphTypeEnum.CalculatedField 
+                && context.ContextType != BGCalcGraphTypeEnum.Action) return null;
             var result = new List<BGCalcUnitDefinition>();
 
             var definition = BGCalcUnitDefinition.CreateDefinition(typeof(BGCalcUnitGetCurrentEntity), "Special/Get current entity");

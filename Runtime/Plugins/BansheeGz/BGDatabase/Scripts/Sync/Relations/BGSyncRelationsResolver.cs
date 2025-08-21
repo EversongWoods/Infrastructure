@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationsResolver.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,7 +16,7 @@ namespace Origine.BGDatabase
         private readonly BGSyncIdConfig idConfig;
         private readonly BGLogger logger;
         private readonly bool printWarnings;
-        
+
         //this is the repo, constructed from excel file
         private BGRepo repo;
 
@@ -38,7 +38,7 @@ namespace Origine.BGDatabase
             this.idConfig = idConfig;
             this.mainRepo = mainRepo;
         }
-        
+
         public BGSyncRelationsResolver(BGSyncRelationsConfig config, BGSyncIdConfig idConfig, BGRepo mainRepo, BGLogger logger, bool printWarnings)
         {
             this.config = config;
@@ -62,7 +62,7 @@ namespace Origine.BGDatabase
                     if (rowResolver is BGSyncRowResolverId) resolver = GetDefaultResolver(relation);
                     else
                     {
-                        if (relation is BGFieldRelationMultiple relM) resolver = new BGSyncRelationResolverFieldSTMV(rowResolver, relM, mainRepo);
+                        if (relation is BGFieldRelationMultipleContract relM) resolver = new BGSyncRelationResolverFieldSTMV(rowResolver, relM, mainRepo);
                         else resolver = new BGSyncRelationResolverFieldSTSV(rowResolver, relation, mainRepo);
                     }
 
@@ -74,7 +74,7 @@ namespace Origine.BGDatabase
                     foreach (var toId in toIds) resolvers.Add(GetRowResolver(toId));
                     switch (relation)
                     {
-                        case BGFieldManyRelationsSingle relS:
+                        case BGFieldManyRelationsSingleContract relS:
                             resolver = new BGSyncRelationResolverFieldMTSV(resolvers, relS, mainRepo);
                             break;
                         case BGFieldManyRelationsMultiple relM:
@@ -98,16 +98,20 @@ namespace Origine.BGDatabase
             BGSyncRelationResolver resolver;
             switch (relation)
             {
-                case BGFieldRelationMultiple relM:
+                case BGFieldRelationMultipleContract relM:
                     resolver = new BGSyncRelationResolverByIdSTMV(relM, mainRepo);
                     break;
                 case BGRelationI _:
+                    //we do not include all parents by default anymore
+                    /*if (relation.Meta is BGMetaNested nested && nested.OwnerRelationId == relation.Id)
+                        resolver = new BGSyncRelationResolverByIdNested((BGFieldRelationSingle)relation, mainRepo);
+                    else */
                     resolver = new BGSyncRelationResolverByIdSTSV(relation, mainRepo);
                     break;
                 case BGFieldManyRelationsMultiple rM:
                     resolver = new BGSyncRelationResolverByIdMTMV(rM, mainRepo);
                     break;
-                case BGFieldManyRelationsSingle rS:
+                case BGFieldManyRelationsSingleContract rS:
                     resolver = new BGSyncRelationResolverByIdMTSV(rS, mainRepo);
                     break;
                 default:

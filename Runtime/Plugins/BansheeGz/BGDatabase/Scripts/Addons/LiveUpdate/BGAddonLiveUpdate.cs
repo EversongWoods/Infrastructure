@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddonLiveUpdate.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -51,6 +51,8 @@ namespace Origine.BGDatabase
         public BGMergeSettingsEntity MergeSettings => mergeSettings;
 
         private string spreadsheetId;
+
+        private Func<BGMergeSettingsEntity, BGMergeSettingsEntity> beforeMergeFunction;
 
         /// <summary>
         /// Spreadsheet id to use
@@ -148,6 +150,32 @@ namespace Origine.BGDatabase
             }
         }
 
+        private bool applyOnLocaleChange;
+
+        public bool ApplyOnLocaleChange
+        {
+            get => applyOnLocaleChange;
+            set
+            {
+                if (applyOnLocaleChange == value) return;
+                applyOnLocaleChange = value;
+                FireChange();
+            }
+        }
+
+        private bool excludeNonCurrentLocalesOnMerge;
+
+        public bool ExcludeNonCurrentLocalesOnMerge
+        {
+            get => excludeNonCurrentLocalesOnMerge;
+            set
+            {
+                if (excludeNonCurrentLocalesOnMerge == value) return;
+                excludeNonCurrentLocalesOnMerge = value;
+                FireChange();
+            }
+        }
+
         public BGLiveUpdateSourceTypeEnum SourceType
         {
             get => sourceType;
@@ -181,7 +209,7 @@ namespace Origine.BGDatabase
         private string valueResolverType;
         private bool valueResolverLoadTried;
 
-        private DataSourceTypeEnum dataSourceType;
+        private DataSourceTypeEnum dataSourceType = DataSourceTypeEnum.VisualizationAPI;
 
         public DataSourceTypeEnum DataSourceType
         {
@@ -253,7 +281,7 @@ namespace Origine.BGDatabase
             set => valueResolver = value;
         }
 
-        private bool IsAsynchronous => Application.platform == RuntimePlatform.WebGLPlayer;
+        private bool IsAsynchronous => forceAsynchronous || Application.platform == RuntimePlatform.WebGLPlayer;
 
         public string Error
         {
@@ -267,22 +295,22 @@ namespace Origine.BGDatabase
                         if (DataSourceType == DataSourceTypeEnum.ExcelExport)
                         {
                             var type = BGUtil.GetType(BGLiveUpdateDataSourceExcelExport.ParserTypeName);
-                            if (type == null) return "ExcelExport DataSource type requires additional setup. See docs page for more details: https://www.Origine.com/BGDatabase/Addons/LiveUpdate/";
+                            if (type == null)
+                                return
+                                    "ExcelExport DataSource type requires additional setup. See docs page for more details: https://www.Origine.com/BGDatabase/Addons/LiveUpdate/";
                         }
 
                         break;
                     }
                     case BGLiveUpdateSourceTypeEnum.WebServer:
                         if (Urls.urls == null || Urls.urls.Count == 0) return "URLs are empty! Add at least one URL";
-                        else
-                            for (var i = 0; i < Urls.urls.Count; i++)
-                            {
-                                var url = Urls.urls[i];
-                                if (string.IsNullOrEmpty(url.URL)) return "URL is not set for [" + i + "] record (zero-based)";
-                                if (string.IsNullOrEmpty(url.MetaId)) return "Meta is not set for [" + i + "] record (zero-based)";
-                                if (!BGRepo.I.HasMeta(BGId.Parse(url.MetaId))) return "Repo does not have meta with id [" + url.MetaId + "]! record # " + i + " (zero-based)";
-                            }
-
+                        for (var i = 0; i < Urls.urls.Count; i++)
+                        {
+                            var url = Urls.urls[i];
+                            if (string.IsNullOrEmpty(url.URL)) return "URL is not set for [" + i + "] record (zero-based)";
+                            if (string.IsNullOrEmpty(url.MetaId)) return "Meta is not set for [" + i + "] record (zero-based)";
+                            if (!BGRepo.I.HasMeta(BGId.Parse(url.MetaId))) return "Repo does not have meta with id [" + url.MetaId + "]! record # " + i + " (zero-based)";
+                        }
                         break;
                     default:
                         throw new ArgumentOutOfRangeException("addon.SourceType");
@@ -290,6 +318,19 @@ namespace Origine.BGDatabase
 
                 if (!MergeSettings.HasAny(BGRepo.I)) return "No tables are included to merge settings";
                 return null;
+            }
+        }
+
+        private bool applyLastOnFailure;
+
+        public bool ApplyLastOnFailure
+        {
+            get => applyLastOnFailure;
+            set
+            {
+                if (applyLastOnFailure == value) return;
+                applyLastOnFailure = value;
+                FireChange();
             }
         }
 
@@ -319,7 +360,10 @@ namespace Origine.BGDatabase
                 DataSourceType = (int)dataSourceType,
                 ForceAsynchronous = forceAsynchronous,
                 Urls = urls,
-                sourceType = sourceType
+                sourceType = sourceType,
+                ApplyLastOnFailure = applyLastOnFailure,
+                ApplyOnLocaleChange = applyOnLocaleChange,
+                ExcludeNonCurrentLocalesOnMerge = excludeNonCurrentLocalesOnMerge,
             });
             return configToString;
         }
@@ -342,6 +386,9 @@ namespace Origine.BGDatabase
             urls = settings.Urls;
             if (urls != null) urls.Addon = this;
             sourceType = settings.sourceType;
+            applyLastOnFailure = settings.ApplyLastOnFailure;
+            applyOnLocaleChange = settings.ApplyOnLocaleChange;
+            excludeNonCurrentLocalesOnMerge = settings.ExcludeNonCurrentLocalesOnMerge;
             mergeSettings.OnChange += SettingsChanged;
         }
 
@@ -361,15 +408,19 @@ namespace Origine.BGDatabase
             public bool ForceAsynchronous;
             public BGLiveUpdateSourceTypeEnum sourceType;
             public BGLiveUpdateUrls Urls;
+            public bool ApplyLastOnFailure;
+            public bool ApplyOnLocaleChange;
+            public bool ExcludeNonCurrentLocalesOnMerge;
         }
 
         public override byte[] ConfigToBytes()
         {
             var mergeSettingArray = mergeSettings.ConfigToBytes();
-            var writer = new BGBinaryWriter(4 + BGBinaryWriter.GetBytesCount(apiKey) + BGBinaryWriter.GetBytesCount(spreadsheetId) + BGBinaryWriter.GetBytesCount(mergeSettingArray));
+            var writer = new BGBinaryWriter(4 + BGBinaryWriter.GetBytesCount(apiKey) + BGBinaryWriter.GetBytesCount(spreadsheetId) +
+                                            BGBinaryWriter.GetBytesCount(mergeSettingArray));
 
             //version 
-            writer.AddInt(7);
+            writer.AddInt(9);
 
             //fields
             writer.AddString(apiKey);
@@ -397,6 +448,13 @@ namespace Origine.BGDatabase
             //version 7  
             writer.AddInt((int)sourceType);
             writer.AddByteArray(Urls.ConfigToBytes());
+
+            //version 8
+            writer.AddBool(applyLastOnFailure);
+
+            //version 9
+            writer.AddBool(applyOnLocaleChange);
+            writer.AddBool(excludeNonCurrentLocalesOnMerge);
 
             return writer.ToArray();
         }
@@ -483,6 +541,8 @@ namespace Origine.BGDatabase
                     break;
                 }
                 case 7:
+                case 8:
+                case 9:
                 {
                     apiKey = reader.ReadString();
                     spreadsheetId = reader.ReadString();
@@ -500,6 +560,14 @@ namespace Origine.BGDatabase
                     sourceType = (BGLiveUpdateSourceTypeEnum)reader.ReadInt();
                     Urls.ConfigFromBytes(reader.ReadByteArray());
                     urls.Addon = this;
+
+                    if (version >= 8) applyLastOnFailure = reader.ReadBool();
+                    if (version >= 9)
+                    {
+                        applyOnLocaleChange = reader.ReadBool();
+                        excludeNonCurrentLocalesOnMerge = reader.ReadBool();
+                    }
+
                     break;
                 }
 
@@ -530,7 +598,10 @@ namespace Origine.BGDatabase
                 valueResolverType = valueResolverType,
                 dataSourceType = dataSourceType,
                 forceAsynchronous = forceAsynchronous,
-                sourceType = sourceType
+                sourceType = sourceType,
+                applyLastOnFailure = applyLastOnFailure,
+                applyOnLocaleChange = applyOnLocaleChange,
+                excludeNonCurrentLocalesOnMerge = excludeNonCurrentLocalesOnMerge,
             };
             clone.urls = urls?.CloneTo(clone);
             clone.mergeSettings.OnChange += clone.SettingsChanged;
@@ -563,14 +634,22 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Load remote data
         /// </summary>
-        public void Load(bool allowToCacheLoadResult = false)
+        public void Load(bool allowToCacheLoadResult = false) => Load(new LoadRequest { CacheLoadResult = allowToCacheLoadResult });
+
+        /// <summary>
+        /// Load remote data
+        /// </summary>
+        public void Load(LoadRequest request)
         {
             if (SuppressLoading) return;
             if (!IsPlaying) return;
 
+            beforeMergeFunction = request.BeforeMergeFunction;
+            if (printLogOnLoad && logLevel >= BGLiveUpdateLog.LogLevelEnum.Detailed) Debug.Log("BGDatabase.LiveUpdate: Load requested");
+
             try
             {
-                if (manualLoad && allowToCacheLoadResult && remoteRepo != null) ; //already loaded
+                if (manualLoad && request.CacheLoadResult && remoteRepo != null) ; //already loaded
                 else LoadInternal();
 
                 if (!IsAsynchronous) Merge();
@@ -587,17 +666,45 @@ namespace Origine.BGDatabase
         }
 
         //merge remote repo with database
-        private void Merge()
+        public void Merge()
         {
             if (remoteRepo == null /*|| !IsPlaying*/) return;
-            new BGMergerEntity(null, remoteRepo, Repo, actualSettings).Merge();
+            var settings = actualSettings;
+            if (beforeMergeFunction != null) settings = beforeMergeFunction(settings);
+            if (settings == null) throw new Exception("Can not merge data, because the settings is null");
+            if (excludeNonCurrentLocalesOnMerge) settings = BGLocalizationUglyHacks.ExcludeNonCurrentLocaleFields(Repo, settings);
+            new BGMergerEntity(null, remoteRepo, Repo, settings).Merge();
+
+            //the code below is not needed anymore because merger now fire events on its own
+            /*
+            //fire batch update because merger copy values silently
+            var events = Repo.Events;
+            if (events.On && !events.IsInBatch && !events.UseAtomicEventsInBatchMode)
+            {
+                var batchEvent = Repo.Events.EnsureBatch();
+                try
+                {
+                    Repo.ForEachMeta(meta =>
+                    {
+                        if (!actualSettings.IsMetaIncluded(meta.Id)) return;
+                        batchEvent.AddMetaWithUpdatedEntities(meta.Id);
+                    });
+                    Repo.Events.FireBatchEvent();
+                }
+                finally
+                {
+                    //this call may be excessive, but we do it just in case to make sure batch event is released
+                    Repo.Events.ClearBatch();
+                }
+            }
+        */
         }
 
         //called is async request is used after result is received
         private void AsyncComplete()
         {
             Merge();
-            if (printLogOnLoad && (IsAsynchronous || forceAsynchronous)) Log.PrintToConsole();
+            if (printLogOnLoad && IsAsynchronous) Log.PrintToConsole();
             OnLoadComplete?.Invoke();
         }
 
@@ -640,7 +747,7 @@ namespace Origine.BGDatabase
             var timeOut = timeout < MinTimeout || timeout > MaxTimeout ? (int)(DefaultTimeout * 1000) : (int)(timeout * 1000);
 
             //shared context
-            var context = new BGLiveUpdateContext(Repo, this, timeOut, IsAsynchronous || forceAsynchronous, AsyncComplete);
+            var context = new BGLiveUpdateContext(Repo, this, timeOut, IsAsynchronous, AsyncComplete);
             BGLiveUpdateDataSourceA dataSource;
             switch (sourceType)
             {
@@ -659,6 +766,7 @@ namespace Origine.BGDatabase
                         default:
                             throw new ArgumentOutOfRangeException(nameof(dataSourceType));
                     }
+
                     break;
                 case BGLiveUpdateSourceTypeEnum.WebServer:
                     dataSource = new BGLiveUpdateDataSourceUrls(context, urls);
@@ -677,7 +785,7 @@ namespace Origine.BGDatabase
                 if (!actualSettings.IsMetaIncluded(meta.Id)) return;
 
                 //request data loading
-                dataSource.Load(meta, actualSettings);
+                dataSource.Load(meta, actualSettings, null, applyLastOnFailure);
             });
 
             remoteRepo = loadedRepo;
@@ -685,7 +793,11 @@ namespace Origine.BGDatabase
             //this call may be used by some loaders to actually load the data
             dataSource.Complete();
 
-            if (printLogOnLoad && !context.isAsynchronous) Log.PrintToConsole();
+            if (printLogOnLoad)
+            {
+                if (!context.isAsynchronous) Log.PrintToConsole();
+                else if (logLevel >= BGLiveUpdateLog.LogLevelEnum.Detailed) Debug.Log("BGDatabase.LiveUpdate: asynchronous requests are sent");
+            }
         }
 
         /// <summary>
@@ -696,6 +808,41 @@ namespace Origine.BGDatabase
             remoteRepo = null;
             loadTried = false;
             actualSettings = null;
+        }
+
+        /// <summary>
+        /// Load data for default repo 
+        /// </summary>
+        public static void LoadDefault(bool allowToCacheLoadResult = false)
+        {
+            var addon = BGRepo.I.Addons.Get<BGAddonLiveUpdate>();
+            if (addon == null) throw new Exception("Can not invoke LiveUpdate addon on default repo because addon is not enabled!");
+            addon.Load(allowToCacheLoadResult);
+        }
+
+        public override void TransferEventsTo(BGEventsHolder eventsHolder)
+        {
+            base.TransferEventsTo(eventsHolder);
+            if (OnLoadComplete != null)
+            {
+                eventsHolder.LiveUpdateOnLoadComplete = OnLoadComplete.GetInvocationList();
+                OnLoadComplete = null;
+            }
+        }
+
+        public override void TransferEventsFrom(BGEventsHolder eventsHolder)
+        {
+            base.TransferEventsFrom(eventsHolder);
+            if (eventsHolder.LiveUpdateOnLoadComplete != null && eventsHolder.LiveUpdateOnLoadComplete.Length > 0)
+            {
+                foreach (var @delegate in eventsHolder.LiveUpdateOnLoadComplete) OnLoadComplete += (Action)@delegate;
+            }
+        }
+
+        public class LoadRequest
+        {
+            public bool CacheLoadResult;
+            public Func<BGMergeSettingsEntity, BGMergeSettingsEntity> BeforeMergeFunction;
         }
     }
 }

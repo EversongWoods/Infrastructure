@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSceneExplorerPane.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -36,14 +36,17 @@ namespace Origine.BGDatabase.Editor
                         BGEditorUtility.TabPanel("Attached entities", () =>
                         {
                             var attached = Model.AttachedEntities;
-                            foreach (var go in attached)
+                            for (var i = 0; i < attached.Count; i++)
                             {
+                                var go = attached[i];
                                 var entity = go.Entity;
 
+                                var index = i;
                                 BGEditorUtility.Horizontal(() =>
                                 {
-                                    if (entity == null) GUILayout.Label(BGRichText.Highlight("Entity not defined", "red"), richTextStyle);
-                                    else GUILayout.Label("Entity [" + BGRichText.Highlight(entity.Name) + "] of [" + BGRichText.Highlight(entity.MetaName) + "] type", richTextStyle);
+                                    var type = go.GetType().FullName;
+                                    if (entity == null) GUILayout.Label("# " + index + ": C# type [" +type +"] " + BGRichText.Highlight("Entity not defined", "red"), richTextStyle);
+                                    else GUILayout.Label("# " + index + ": C# type [" +type +"] Entity [" + BGRichText.Highlight(entity.Name) + "] of [" + BGRichText.Highlight(entity.MetaName) + "] type", richTextStyle);
 
                                     GUILayout.FlexibleSpace();
                                 });
@@ -54,11 +57,14 @@ namespace Origine.BGDatabase.Editor
                         BGEditorUtility.TabPanel("Attached field binders", () =>
                         {
                             var attached = Model.AttachedFieldBinders;
-                            foreach (var go in attached)
+                            for (var i = 0; i < attached.Count; i++)
+                            {
+                                var go = attached[i];
+                                var index = i;
                                 BGEditorUtility.Horizontal(() =>
                                 {
                                     var goError = go.Error;
-                                    if (goError != null) GUILayout.Label(BGRichText.Highlight(goError, "red"), richTextStyle);
+                                    if (goError != null) GUILayout.Label("# " + index + ": " + BGRichText.Highlight(goError, "red"), richTextStyle);
                                     else
                                     {
                                         var meta = BGRepo.I[go.MetaId];
@@ -67,33 +73,41 @@ namespace Origine.BGDatabase.Editor
                                         var fieldPathAsString = fieldPath == null ? "[error!]" : fieldPath.ToString();
                                         if (string.IsNullOrEmpty(fieldPathAsString)) fieldPathAsString = "[error!]";
 
-                                        GUILayout.Label("Binder for [" + BGRichText.Highlight(meta.Name + "@" + fieldPathAsString + "@" + entity.Name)
-                                                                       + " >> " + BGRichText.Highlight(go.TargetAsString) + "]", richTextStyle);
+                                        GUILayout.Label("# " + index + ": binder for [" + BGRichText.Highlight(meta.Name + "@" + fieldPathAsString + "@" + entity.Name)
+                                                        + " >> " + BGRichText.Highlight(go.TargetAsString) + "]", richTextStyle);
                                     }
 
                                     GUILayout.FlexibleSpace();
                                 });
+                            }
                         });
 
                     if (Model.HasTemplateBinders)
                         BGEditorUtility.TabPanel("Attached template binders", () =>
                         {
                             var attached = Model.AttachedTemplateBinders;
-                            foreach (var go in attached)
+                            for (var i = 0; i < attached.Count; i++)
+                            {
+                                var go = attached[i];
+                                var index = i;
                                 BGEditorUtility.Horizontal(() =>
                                 {
                                     var goError = go.Error;
-                                    if (goError != null) GUILayout.Label(BGRichText.Highlight(goError, "red"), richTextStyle);
-                                    else BGEditorUtility.Label("Binder uses text template. Status ok.");
+                                    if (goError != null) GUILayout.Label("# " + index + ": " + BGRichText.Highlight(goError, "red"), richTextStyle);
+                                    else BGEditorUtility.Label("# " + index + ": " + "Status ok.");
 
                                     GUILayout.FlexibleSpace();
                                 });
+                            }
                         });
                     if (Model.HasGraphBinders)
                         BGEditorUtility.TabPanel("Attached graph binders", () =>
                         {
                             var attached = Model.AttachedGraphBinders;
-                            foreach (var go in attached)
+                            for (var i = 0; i < attached.Count; i++)
+                            {
+                                var go = attached[i];
+                                var index = i;
                                 BGEditorUtility.Horizontal(() =>
                                 {
                                     string goError = null;
@@ -106,46 +120,75 @@ namespace Origine.BGDatabase.Editor
                                         goError = e.Message ?? "unknown graph binder error";
                                     }
 
-                                    if (goError != null) GUILayout.Label(BGRichText.Highlight(goError, "red"), richTextStyle);
-                                    else BGEditorUtility.Label("Binder uses a graph. Status ok.");
+                                    if (goError != null) GUILayout.Label("# " + index + ": " + BGRichText.Highlight(goError, "red"), richTextStyle);
+                                    else BGEditorUtility.Label("# " + index + ": Status ok.");
 
                                     GUILayout.FlexibleSpace();
                                 });
+                            }
                         });
 
                     if (Model.HasBatchBinders)
                         BGEditorUtility.TabPanel("Attached batch binders", () =>
                         {
                             var attached = Model.AttachedBatchBinders;
-                            foreach (var go in attached)
+                            for (var i = 0; i < attached.Count; i++)
                             {
-                                if (go.TemplateBinders != null)
-                                    foreach (var binder in go.TemplateBinders)
-                                        BGEditorUtility.Horizontal(() =>
+                                var go = attached[i];
+                                BGEditorUtility.TabPanel("Batch binder # " + i, () =>
+                                {
+                                    var index = 0;
+                                    if (go.TemplateBinders != null)
+                                        for (var i1 = 0; i1 < go.TemplateBinders.Count; i1++)
                                         {
-                                            var goError = binder.Error;
-                                            if (goError != null) GUILayout.Label(BGRichText.Highlight(goError, "red"), richTextStyle);
-                                            else BGEditorUtility.Label("Binder uses text template. Status ok.");
+                                            var binder = go.TemplateBinders[i1];
 
-                                            GUILayout.FlexibleSpace();
-                                        });
-
-                                if (go.FieldBinders != null)
-                                    foreach (var binder in go.FieldBinders)
-                                        BGEditorUtility.Horizontal(() =>
-                                        {
-                                            var goError = binder.Error;
-                                            if (goError != null) GUILayout.Label(BGRichText.Highlight(goError, "red"), richTextStyle);
-                                            else
+                                            BGEditorUtility.Horizontal(() =>
                                             {
-                                                //special field support?
-                                                var meta = BGRepo.I[BGId.Parse(binder.MetaIdString)];
-                                                var field = meta.GetField(BGId.Parse(binder.FieldIdString), false);
-                                                var entity = meta.GetEntity(BGId.Parse(binder.EntityIdString));
-                                                GUILayout.Label("Binder for [" + BGRichText.Highlight((field == null ? binder.FieldIdString : field.Name) + "@" + entity.Name + "@" + meta.Name)
-                                                                               + " >> " + BGRichText.Highlight(binder.TargetComponent.name + '@' + binder.TargetAsString) + "]", richTextStyle);
-                                            }
-                                        });
+                                                var goError = binder.Error;
+                                                if (goError != null) GUILayout.Label("# " + index++ + ": Template binder " + BGRichText.Highlight(goError, "red"), richTextStyle);
+                                                else BGEditorUtility.Label("# " + index++ + ": Template binder. Status ok.");
+
+                                                GUILayout.FlexibleSpace();
+                                            });
+                                        }
+
+                                    if (go.FieldBinders != null)
+                                        for (var i1 = 0; i1 < go.FieldBinders.Count; i1++)
+                                        {
+                                            var binder = go.FieldBinders[i1];
+                                            BGEditorUtility.Horizontal(() =>
+                                            {
+                                                var goError = binder.Error;
+                                                if (goError != null) GUILayout.Label("# " + index++ + ": Field binder " + BGRichText.Highlight(goError, "red"), richTextStyle);
+                                                else
+                                                {
+                                                    //special field support?
+                                                    var meta = BGRepo.I[BGId.Parse(binder.MetaIdString)];
+                                                    var field = meta.GetField(BGId.Parse(binder.FieldIdString), false);
+                                                    var entity = meta.GetEntity(BGId.Parse(binder.EntityIdString));
+                                                    GUILayout.Label("# " + index++ + " Field binder for [" +
+                                                                    BGRichText.Highlight((field == null ? binder.FieldIdString : field.Name) + "@" + entity.Name + "@" + meta.Name)
+                                                                    + " >> " + BGRichText.Highlight(binder.TargetComponent.name + '@' + binder.TargetAsString) + "]", richTextStyle);
+                                                }
+                                            });
+                                        }
+
+                                    if (go.GraphBinders != null)
+                                        for (var i1 = 0; i1 < go.GraphBinders.Count; i1++)
+                                        {
+                                            var binder = go.GraphBinders[i1];
+                                            BGEditorUtility.Horizontal(() =>
+                                            {
+                                                var goError = binder.Error;
+                                                if (goError != null) GUILayout.Label("# " + index++ + ": Graph binder " + BGRichText.Highlight(goError, "red"), richTextStyle);
+                                                else
+                                                {
+                                                    BGEditorUtility.Label("# " + index++ + ": Graph binder. Status ok.");
+                                                }
+                                            });
+                                        }
+                                });
                             }
                         });
                 }

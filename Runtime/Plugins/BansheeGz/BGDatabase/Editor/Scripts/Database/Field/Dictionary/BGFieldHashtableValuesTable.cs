@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldHashtableValuesTable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -8,12 +8,14 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
     public class BGFieldHashtableValuesTable : BGTableView<BGFieldHashtableValuesTable.Entry>, IDisposable
     {
+        private readonly BGFieldManagerHashtable manager;
         private readonly BGFieldHashtable field;
         private readonly BGEntity entity;
         private readonly List<Entry> data = new List<Entry>();
@@ -32,8 +34,9 @@ namespace Origine.BGDatabase.Editor
 
         public List<Entry> Data => data;
 
-        public BGFieldHashtableValuesTable(BGEntity entity, BGFieldHashtable field) : base("Values", null)
+        public BGFieldHashtableValuesTable(BGFieldManagerHashtable manager, BGEntity entity, BGFieldHashtable field) : base("Values", null)
         {
+            this.manager = manager;
             this.entity = entity;
             this.field = field;
             UseScrollView = true;
@@ -57,11 +60,33 @@ namespace Origine.BGDatabase.Editor
                     data.Add(new Entry(entryKey, entryValue));
                 }
 
+            //sort
+            try
+            {
+                if (typeof(IComparable).IsAssignableFrom(keyDelegate.ValueType))
+                {
+                    data.Sort((o1, o2) =>
+                    {
+                        var isNull1 = o1.Key == null;
+                        var isNull2 = o2.Key == null;
+                        if (isNull1 && isNull2) return 0;
+                        if (isNull1) return -1;
+                        if (isNull2) return 1;
+                        return ((IComparable)o1.Key).CompareTo(o2.Key);
+                    });
+                }
+            }
+            catch
+            {
+                //ignore
+            }
+
             Provider = () =>
             {
                 var list = pager.Filter(data);
                 return list;
             };
+            Provider();
 
             Add(new Column("Key")
             {
@@ -96,6 +121,34 @@ namespace Origine.BGDatabase.Editor
             };
         }
 
+        protected override void OnHeaderDraw()
+        {
+            BGEditorUtility.Horizontal(() =>
+            {
+                if (HeaderButton($"Switch to {(BGFieldManagerHashtable.RegularWindowForHashtable ? "dropdown" : "regular")} window",
+                    "By default, a popup window is used, which closes once it loses focus." +
+                    "It works well for most of the field types, however you may want to switch to a regular " +
+                    "window for some field type (for example for lists types)"
+                    , 160))
+                {
+                    BGFieldManagerHashtable.RegularWindowForHashtable = !BGFieldManagerHashtable.RegularWindowForHashtable;
+                    manager.Reopen(field, entity);
+                }
+
+                if (BGFieldManagerHashtable.RegularWindowForHashtable)
+                {
+                    if (HeaderButton("Revert", null, 50)) manager.CloseWindowRevert();
+                    if (HeaderButton("Apply", null, 80)) manager.CloseWindowSave();
+                }
+            });
+        }
+
+        private bool HeaderButton(string name, string tooltip, int width) =>
+            GUILayout.Button(new GUIContent(name, tooltip ?? ""), new GUIStyle(BGStyle.ButtonBack)
+            {
+                padding = new RectOffset(2,2,2,2)
+            }, GUILayout.Width(width), GUILayout.Height(BGEditorUtility.TableHeaderHeight));
+
         protected override void AdditionalHeader()
         {
             BGEditorUtility.Horizontal(new GUIStyle(BGStyle.TableBack) { padding = new RectOffset(0, 0, 1, 1) }, () =>
@@ -104,7 +157,26 @@ namespace Origine.BGDatabase.Editor
                 GUILayout.FlexibleSpace();
             });
         }
-        
+
+        public override void Gui()
+        {
+            if (entity == null || entity.IsDeleted || field == null || field.IsDeleted)
+            {
+                BGEditorUtility.HelpBox("Please re-open this window because the context was lost", MessageType.Error);
+                return;
+            }
+
+            if (BGFieldManagerHashtable.RegularWindowForHashtable)
+            {
+                BGEditorUtility.Horizontal(() =>
+                {
+                    BGEditorUtility.Label($"Current cell: {field.FullName}: {BGEditorUtility.GetEntityName(entity)}");
+                });
+            }
+
+            base.Gui();
+        }
+
         private BGHashtableFieldEditorA GetEditor(BGField field, Func<Entry, object> getter, Action<Entry, object> setter)
         {
             var manager = BGFieldManagerA.GetManager(field.GetType(), true);

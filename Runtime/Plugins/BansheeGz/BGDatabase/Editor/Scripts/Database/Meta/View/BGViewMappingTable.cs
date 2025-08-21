@@ -1,6 +1,6 @@
 /*
-<copyright file="BGViewMappingTree.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+<copyright file="BGViewMappingTable.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGViewMappingTable : BGTableView<BGMetaEntity>
     {
-        private float nameWidth = 100;
+        // private float nameWidth = 100;
         private float includedWidth = 60;
         private float statusWidth = 400;
         private bool sortAlphabetically;
@@ -45,8 +45,12 @@ namespace Origine.BGDatabase.Editor
 
             Add(new ColumnString("Table name", meta => meta.Name)
             {
-                GetWidth = () => nameWidth,
-                SetWidth = f => nameWidth = f
+                GetWidth = () => BGSettingsEditor.Model.ViewTableNameWidth,
+                SetWidth = f =>
+                {
+                    BGSettingsEditor.Model.ViewTableNameWidth = (int)f;
+                    BGSettingsEditor.FireChange();
+                }
             });
             Add(new ColumnBool("Included", meta => view.Mappings.IsIncluded(meta.Id), (meta, value) =>
             {

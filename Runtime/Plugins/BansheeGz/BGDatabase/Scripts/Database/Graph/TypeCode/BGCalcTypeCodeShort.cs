@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcTypeCodeShort.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -53,10 +53,9 @@ namespace Origine.BGDatabase
                 case BGCalcTypeCodeInt.Code:
                 case BGCalcTypeCodeByte.Code:
                 case BGCalcTypeCodeSByte.Code:
-                case BGCalcTypeCodeUShort.Code:
-                {
+                case BGCalcTypeCodeUShort.Code: 
+                case BGCalcTypeCodeLong.Code: 
                     return true;
-                }
             }
 
             return false;
@@ -68,26 +67,12 @@ namespace Origine.BGDatabase
             if (otherCode == null) return value;
             switch (otherCode.TypeCode)
             {
-                case BGCalcTypeCodeFloat.Code:
-                {
-                    return (short)(float)value;
-                }
-                case BGCalcTypeCodeByte.Code:
-                {
-                    return (short)(byte)value;
-                }
-                case BGCalcTypeCodeInt.Code:
-                {
-                    return (short)(int)value;
-                }
-                case BGCalcTypeCodeSByte.Code:
-                {
-                    return (short)(sbyte)value;
-                }
-                case BGCalcTypeCodeUShort.Code:
-                {
-                    return (short)(ushort)value;
-                }
+                case BGCalcTypeCodeFloat.Code: return (short)(float)value;
+                case BGCalcTypeCodeByte.Code: return (short)(byte)value;
+                case BGCalcTypeCodeInt.Code: return (short)(int)value;
+                case BGCalcTypeCodeSByte.Code: return (short)(sbyte)value;
+                case BGCalcTypeCodeUShort.Code: return (short)(ushort)value;
+                case BGCalcTypeCodeLong.Code: return (short)(long)value;
             }
 
             return value;

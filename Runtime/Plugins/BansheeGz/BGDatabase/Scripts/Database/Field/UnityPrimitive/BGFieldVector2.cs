@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldVector2.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Vector2 Field 
     /// </summary>
     [FieldDescriptor(Name = "vector2", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerVector2")]
-    public partial class BGFieldVector2 : BGFieldCachedStructA<Vector2>
+    public partial class BGFieldVector2 : BGFieldCachedStructA<Vector2>, BGFieldVector2Contract
     {
         public const ushort CodeType = 68;
         
@@ -47,28 +47,40 @@ namespace Origine.BGDatabase
         //                                              Serialization
         //================================================================================================
         /// <inheritdoc />
-        public override byte[] ToBytes(int entityIndex)
+        public override byte[] ToBytes(int entityIndex) => ValueToBytes(this[entityIndex]);
+
+        /// <inheritdoc />
+        public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
         {
-            return ValueToBytes(this[entityIndex]);
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (SizeOfTheValue * i);
+                    StoreItems[i] = new Vector2
+                    (
+                        BitConverter.ToSingle(array, startIndex),
+                        BitConverter.ToSingle(array, startIndex + 4)
+                    );
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (SizeOfTheValue * i), SizeOfTheValue));
+            }
         }
 
         /// <inheritdoc />
-        public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
-        {
-            this[entityIndex] = ValueFromBytes(segment);
-        }
+        public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);
 
         /// <inheritdoc />
-        public override string ToString(int entityIndex)
-        {
-            return ValueToString(this[entityIndex]);
-        }
-
-        /// <inheritdoc />
-        public override void FromString(int entityIndex, string value)
-        {
-            this[entityIndex] = ValueFromString(value);
-        }
+        public override void FromString(int entityIndex, string value) => this[entityIndex] = ValueFromString(value);
 
         //================================================================================================
         //                                              Factory

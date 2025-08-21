@@ -1,12 +1,15 @@
 /*
 <copyright file="BGAssetLoaderA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if !BG_SA
+using Object = UnityEngine.Object;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -19,6 +22,7 @@ namespace Origine.BGDatabase
         //                                              Static
         //================================================================================================
         //safe-to-use in multi-threaded environment
+        //used from Editor code only
         private static readonly List<Type> AllLoadersTypes = new List<Type>();
 
         /// <summary>
@@ -48,12 +52,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Load asset at specified path, using specified type
         /// </summary>
-        public abstract T Load<T>(string path) where T : UnityEngine.Object;
+        public abstract T Load<T>(string path) where T : Object;
 
         /// <summary>
         /// Load asset with subassets at specified path, using specified type
         /// </summary>
-        public abstract T[] LoadAll<T>(string path) where T : UnityEngine.Object;
+        public abstract T[] LoadAll<T>(string path) where T : Object;
 
 
         //================================================================================================
@@ -94,5 +98,11 @@ namespace Origine.BGDatabase
         {
             BGAssetLoaderA AssetLoader { get; set; }
         }
+        /*
+        public interface ListLoader 
+        {
+            public IList<T> LoadList<T>(List<string> paths) where T : Object;           
+        }
+    */
     }
 }

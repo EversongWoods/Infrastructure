@@ -1,12 +1,12 @@
 /*
 <copyright file="BGIndex.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Origine.BGDatabase
 {
@@ -16,11 +16,23 @@ namespace Origine.BGDatabase
     public class BGIndex : BGMetaObject
     {
         public static StringComparison DefaultStringComparison = StringComparison.Ordinal;
-        private readonly BGField field;
+        private BGField field;
         private readonly BGIndexTypeEnum indexType;
 
         public BGMetaEntity Meta => field.Meta;
-        public BGField Field => field;
+
+        public BGField Field
+        {
+            get => field;
+            set
+            {
+                if (value == null) throw new BGException("Field can not be empty");
+                if (field != null && field.MetaId != value.MetaId)
+                    throw new BGException($"Field meta mismatch! expected {field.MetaId} actual {value.MetaId}");
+                field = value;
+                store = null;
+            }
+        }
 
         internal BGIndexTypeEnum IndexType => indexType;
 
@@ -68,7 +80,8 @@ namespace Origine.BGDatabase
         //for existing
         private BGIndex(BGId id, string name, BGField field) : base(id, name)
         {
-            this.field = field ?? throw new BGException("Field can not be empty");
+            Field = field;
+            // this.field = field ?? throw new BGException("Field can not be empty");
             indexType = GetKeyType(field);
             field.Meta.Register(this);
         }
@@ -123,10 +136,15 @@ namespace Origine.BGDatabase
                 case BGIndexTypeEnum.Double:
                     store = new BGIndexStorage<double>(this, (BGField<double>)field);
                     break;
+                case BGIndexTypeEnum.DateTime:
+                    store = new BGIndexStorage<DateTime>(this, (BGField<DateTime>)field);
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(indexType), $"keyType is illegal {indexType}");
             }
         }
+
+        public void MarkDirty() => store?.MarkDirty();
 
         /// <inheritdoc/>
         public override void Delete()
@@ -153,6 +171,33 @@ namespace Origine.BGDatabase
             else result.Clear();
             @operator.GetResult(result, store);
             return result;
+        }
+
+        public int Count
+        {
+            get
+            {
+                Build();
+                return store.Count;
+            }
+        }
+
+        public BGRepo Repo => Meta.Repo;
+
+        public T GetMin<T>() where T : IComparable<T>
+        {
+            Build();
+            if (store.Count == 0) throw new Exception("Index is empty, it's not possible to calculate minimum value");
+            if (!(store is BGIndexStorage<T> castedStore)) throw new Exception($"Wrong generic parameter type, expected type is {indexType}");
+            return castedStore.Min;
+        }
+
+        public T GetMax<T>() where T : IComparable<T>
+        {
+            Build();
+            if (store.Count == 0) throw new Exception("Index is empty, it's not possible to calculate maximum value");
+            if (!(store is BGIndexStorage<T> castedStore)) throw new Exception($"Wrong generic parameter type, expected type is {indexType}");
+            return castedStore.Max;
         }
 
         //=================================================================================================================
@@ -184,6 +229,7 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
                     var indexId = binder.ReadId();
                     var keyName = binder.ReadString();
@@ -192,6 +238,14 @@ namespace Origine.BGDatabase
                     if (field == null) return null;
 
                     var index = Create(indexId, keyName, field);
+
+                    //v2
+                    if (version >= 2)
+                    {
+                        index.Comment = binder.ReadString();
+                        index.ControllerType = binder.ReadString();
+                    }
+
                     return index;
                 }
                 default:
@@ -205,10 +259,14 @@ namespace Origine.BGDatabase
         internal static void ToBinary(BGBinaryWriter builder, BGIndex index)
         {
             //version
-            builder.AddInt(1);
+            builder.AddInt(2);
             builder.AddId(index.Id);
             builder.AddString(index.Name);
             builder.AddId(index.Field?.Id ?? BGId.Empty);
+
+            //v2
+            builder.AddString(index.Comment);
+            builder.AddString(index.ControllerType);
         }
 
 
@@ -232,25 +290,26 @@ namespace Origine.BGDatabase
         {
             switch (field)
             {
-                case BGFieldBool _:
+                case BGFieldBoolContract _:
                     return BGIndexTypeEnum.Bool;
-                case BGFieldByte _:
+                case BGFieldByteContract _:
                     return BGIndexTypeEnum.Byte;
-                case BGFieldDecimal _:
+                case BGFieldDecimalContract _:
                     return BGIndexTypeEnum.Decimal;
-                case BGFieldInt _:
+                case BGFieldIntContract _:
                     return BGIndexTypeEnum.Int;
-                case BGFieldLong _:
+                case BGFieldLongContract _:
                     return BGIndexTypeEnum.Long;
-                case BGFieldShort _:
+                case BGFieldShortContract _:
                     return BGIndexTypeEnum.Short;
-                case BGFieldString _:
-                case BGFieldText _:
+                case BGFieldStringAContract _:
                     return BGIndexTypeEnum.String;
-                case BGFieldFloat _:
+                case BGFieldFloatContract _:
                     return BGIndexTypeEnum.Float;
-                case BGFieldDouble _:
+                case BGFieldDoubleContract _:
                     return BGIndexTypeEnum.Double;
+                case BGFieldDateTimeContract _:
+                    return BGIndexTypeEnum.DateTime;
                 default:
                     throw new BGException("Field $ can not be used as a index field!", field.Name);
             }
@@ -263,16 +322,16 @@ namespace Origine.BGDatabase
         {
             switch (field)
             {
-                case BGFieldBool _:
-                case BGFieldByte _:
-                case BGFieldDecimal _:
-                case BGFieldInt _:
-                case BGFieldLong _:
-                case BGFieldShort _:
-                case BGFieldString _:
-                case BGFieldText _:
-                case BGFieldFloat _:
-                case BGFieldDouble _:
+                case BGFieldBoolContract _:
+                case BGFieldByteContract _:
+                case BGFieldDecimalContract _:
+                case BGFieldIntContract _:
+                case BGFieldLongContract _:
+                case BGFieldShortContract _:
+                case BGFieldStringAContract _:
+                case BGFieldFloatContract _:
+                case BGFieldDoubleContract _:
+                case BGFieldDateTimeContract _:
                 {
                     return true;
                 }
@@ -290,7 +349,11 @@ namespace Origine.BGDatabase
         {
             var cloneField = meta.GetField(field?.Id ?? BGId.Empty, false);
             if (cloneField == null) return null;
-            var clone = new BGIndex(Id, Name, cloneField);
+            var clone = new BGIndex(Id, Name, cloneField)
+            {
+                Comment = Comment,
+                ControllerType = ControllerType
+            };
             return clone;
         }
 
@@ -302,6 +365,7 @@ namespace Origine.BGDatabase
             if (!string.Equals(ConfigToString(), t2.ConfigToString())) return false;
             if (!string.Equals(Name, t2.Name)) return false;
             if (!string.Equals(Comment, t2.Comment)) return false;
+            if (!string.Equals(ControllerType, t2.ControllerType)) return false;
             if (!Equals(field, t2.field)) return false;
 
             return true;

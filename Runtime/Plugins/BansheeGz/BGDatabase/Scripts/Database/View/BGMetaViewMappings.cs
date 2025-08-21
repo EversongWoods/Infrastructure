@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaViewMappings.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,14 +11,6 @@ using System.Linq;
 namespace Origine.BGDatabase
 {
     /// <summary>
-    ///  ‘ÕººÊ»›ºÏ≤ÈΩ”ø⁄
-    /// </summary>
-    public interface IViewFieldCompatible
-    {
-        bool IsCompatible(BGField field);
-    }
-
-    /// <summary>
     /// all view mappings
     /// </summary>
     public class BGMetaViewMappings
@@ -28,6 +20,8 @@ namespace Origine.BGDatabase
 
         public BGMetaView View => view;
 
+        internal HashSet<BGId> IncludedMetasIds => includedMetas;
+        
         /// <summary>
         /// included metas IDs
         /// </summary>
@@ -95,20 +89,20 @@ namespace Origine.BGDatabase
                 {
                     switch (relation)
                     {
-                        case BGFieldViewRelationSingle relationSingle:
-                            {
-                                relationSingle.RemoveRelatedMeta(meta);
-                                break;
-                            }
+                        case BGFieldViewRelationSingleContract relationSingle:
+                        {
+                            relationSingle.RemoveRelatedMeta(meta);
+                            break;
+                        }
                         case BGFieldViewRelationMultiple relationMultiple:
-                            {
-                                relationMultiple.RemoveRelatedMeta(meta);
-                                break;
-                            }
+                        {
+                            relationMultiple.RemoveRelatedMeta(meta);
+                            break;
+                        }
                     }
                 }
             }
-
+            
             View.FireViewChanged();
         }
 
@@ -152,9 +146,7 @@ namespace Origine.BGDatabase
                     throw new Exception($"View [{view.Name}] mapping error for table [{meta.Name}]: " +
                                         $"field [{field.FullName}] should not be readonly");
 
-
-                if (!(viewField is BGFieldUnityAssetI)
-                    && field.ValueType != viewField.ValueType)
+                if (!(viewField is BGFieldUnityAssetI))
                 {
                     var viewConfig = viewField.ConfigToString();
                     var fieldConfig = field.ConfigToString();
@@ -181,7 +173,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public bool DeepEqual(BGMetaViewMappings t2) => includedMetas.SetEquals(t2.includedMetas);
 
-
+        
         /// <summary>
         /// ensures the mapping are equal 
         /// </summary>
@@ -190,7 +182,7 @@ namespace Origine.BGDatabase
             List<BGId> toRemove = null;
             foreach (var metaId in includedMetas)
             {
-                if (t2.IsIncluded(metaId)) continue;
+                if(t2.IsIncluded(metaId)) continue;
                 toRemove = toRemove ?? new List<BGId>();
                 toRemove.Add(metaId);
             }
@@ -198,7 +190,7 @@ namespace Origine.BGDatabase
             //add
             foreach (var metaId in t2.includedMetas)
             {
-                if (IsIncluded(metaId)) continue;
+                if(IsIncluded(metaId)) continue;
                 Add(metaId);
             }
 
@@ -207,6 +199,18 @@ namespace Origine.BGDatabase
             {
                 foreach (var metaId in toRemove) Remove(metaId);
             }
+        }
+
+        public string MappingsToString()
+        {
+            var result = "";
+            foreach (var metaId in includedMetas)
+            {
+                if (result.Length != 0) result += ", ";
+                result += metaId;
+            }
+
+            return result;
         }
     }
 }

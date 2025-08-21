@@ -1,12 +1,12 @@
 /*
 <copyright file="BGAssetLoaderResources.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
-using Object = UnityEngine.Object;
+// using Object = UnityEngine.Object;
 
 namespace Origine.BGDatabase
 {

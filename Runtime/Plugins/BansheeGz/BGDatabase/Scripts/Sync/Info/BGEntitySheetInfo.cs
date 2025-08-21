@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntitySheetInfo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -179,6 +179,16 @@ namespace Origine.BGDatabase
             for (var i = 0; i < list.Count; i++) result[i] = list[i].Item1;
 
             return result;
+        }
+
+        public void SwapRows(int index1, int index2)
+        {
+            var id1 = Row2Id[index1];           
+            var id2 = Row2Id[index2];
+
+            SetEntity(id2, index1);
+            SetEntity(id1, index2);
+
         }
     }
 }

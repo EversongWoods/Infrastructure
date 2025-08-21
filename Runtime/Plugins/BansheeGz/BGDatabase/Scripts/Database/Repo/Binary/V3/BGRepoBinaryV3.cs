@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoBinaryV3.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -58,25 +58,25 @@ namespace Origine.BGDatabase
                     }
             }
 
-            if (BGAddonLazyLoad.Enabled(repo)) repo.LazyLoader = new BGLazyLoaderRepo(() => ReadMetas(binder, repo, true, multithreaded));
-            else ReadMetas(binder, repo, false, multithreaded);
+            ReadMetas(binder, repo, multithreaded);
 
             return repo;
         }
 
-        private static void ReadMetas(BGBinaryReader binder, BGRepo repo, bool lazyLoadEnabled, bool multithreaded)
+        private static void ReadMetas(BGBinaryReader binder, BGRepo repo, bool multithreaded)
         {
             if (Application.platform == RuntimePlatform.WebGLPlayer) multithreaded = false;
 
             ActionsListRunner[] loaders = null;
             var currentLoader = 0;
-            if (!lazyLoadEnabled && multithreaded)
+            if (multithreaded)
             {
                 var loadersCount = Mathf.Clamp(Environment.ProcessorCount, 1, 16);
                 loaders = new ActionsListRunner[loadersCount];
                 for (var i = 0; i < loadersCount; i++) loaders[i] = new ActionsListRunner();
             }
-
+            
+            var factoryContext = repo.Addons.Get<BGAddonCodeGen>()?.NewFactoryContext();
             binder.ReadArray(() =>
             {
                 //meta
@@ -89,7 +89,7 @@ namespace Origine.BGDatabase
                 var nameUnique = binder.ReadBool();
                 var singleton = binder.ReadBool();
                 var nameEmpty = binder.ReadBool();
-                var meta = BGMetaEntity.Create(repo, type, id, name, config, system, addon, nameUnique, singleton, nameEmpty);
+                var meta = BGMetaEntity.Create(repo, type, id, name, config, system, addon, nameUnique, singleton, nameEmpty, factoryContext);
 
                 //entities
                 var entityIds = binder.ReadByteArray();
@@ -105,7 +105,6 @@ namespace Origine.BGDatabase
                 }
 
                 //fields
-                var loader = lazyLoadEnabled ? new BGLazyLoaderMeta(meta, meta.EntitiesToList()) : null;
                 binder.ReadArray(() =>
                 {
                     var fieldId = binder.ReadId();
@@ -131,12 +130,7 @@ namespace Origine.BGDatabase
                     var fieldValues = binder.ReadByteArray();
                     if (fieldValues.Count > 0)
                     {
-                        if (loader != null)
-                        {
-                            if (field.ConstantSize > 0) field.Loader = new BGLazyLoaderFieldConstantSize(field, fieldValues, loader);
-                            else field.Loader = new BGLazyLoaderFieldVariantSize(field, fieldValues, loader);
-                        }
-                        else if (multithreaded)
+                        if (multithreaded)
                         {
                             var threadLoader = loaders[currentLoader];
                             threadLoader.AddAction(() => ReadFieldValues(fieldValues, field, entitiesCount, threadLoader.AddException));
@@ -153,7 +147,7 @@ namespace Origine.BGDatabase
                 });
             });
 
-            if (!lazyLoadEnabled && multithreaded)
+            if (multithreaded)
             {
                 var threads = new Thread[loaders.Length];
                 for (var i = 0; i < threads.Length; i++)

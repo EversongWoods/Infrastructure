@@ -5,32 +5,33 @@
 */
 
 using System;
+using System.Globalization;
 using NPOI.SS.UserModel;
 
 namespace Origine.BGDatabase.Editor
 {
     public abstract partial class BGExcelSheetReaderA
     {
-        protected static int ForEachRowNoHeader(ISheet sheet, Action<IRow> action)
+        protected static int ForEachRowNoHeader(ISheet sheet, Action<IRow> action) => ForEachRow(sheet, 1, action);
+
+        protected static int ForEachRow(ISheet sheet, int startRow, Action<IRow> action)
         {
-            var rowEnumerator = sheet.GetEnumerator();
             var count = 0;
-            while (rowEnumerator.MoveNext())
+            foreach (var rowObject in sheet)
             {
                 count++;
-                //skip headers
-                if (count == 1) continue;
-
+                var row = (IRow)rowObject;
+                if (row.RowNum < startRow) continue;
                 try
                 {
-                    action((IRow)rowEnumerator.Current);
+                    action(row);
                 }
                 catch (ExitException)
                 {
                     //ignore
                 }
+                
             }
-
             return count;
         }
 
@@ -69,7 +70,9 @@ namespace Origine.BGDatabase.Editor
             switch (cellType)
             {
                 case CellType.Numeric:
-                    result = "" + cell.NumericCellValue;
+                    //we need to support different system locales
+                    // result = "" + cell.NumericCellValue; <- this is so wrong
+                    result = cell.NumericCellValue.ToString(CultureInfo.InvariantCulture);
                     break;
                 case CellType.String:
                     result = cell.StringCellValue;

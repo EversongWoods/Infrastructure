@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMTFieldFactory.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,6 +27,7 @@ namespace Origine.BGDatabase
             Type2Provider.Add(typeof(BGFieldGuid), field => new BGMTFieldCached<Guid>(field));
             Type2Provider.Add(typeof(BGFieldInt), field => new BGMTFieldCached<int>(field));
             Type2Provider.Add(typeof(BGFieldLong), field => new BGMTFieldCached<long>(field));
+            Type2Provider.Add(typeof(BGFieldDateTime), field => new BGMTFieldCached<DateTime>(field));
             Type2Provider.Add(typeof(BGFieldString), field => new BGMTFieldCached<string>(field));
             Type2Provider.Add(typeof(BGFieldText), field => new BGMTFieldCached<string>(field));
 
@@ -74,10 +75,7 @@ namespace Origine.BGDatabase
             Type2Provider.Add(typeof(BGFieldEnumByte), field => new BGMTFieldEnumByte(field));
         }
 
-        public static bool IsSupported(Type fieldType)
-        {
-            return Type2Provider.ContainsKey(fieldType);
-        }
+        public static bool IsSupported(Type fieldType) => Type2Provider.ContainsKey(fieldType);
 
         public static List<Type> GetAllFieldTypes()
         {
@@ -88,7 +86,7 @@ namespace Origine.BGDatabase
 
         public static BGMTField Create(BGMTMeta meta, BGField field)
         {
-            if (!Type2Provider.TryGetValue(field.GetType(), out var provider)) return null;
+            if (!Type2Provider.TryGetValue(BGReplacementUtils.GetFieldType(field), out var provider)) return null;
             var result = provider(field);
             result.Meta = meta;
             return result;

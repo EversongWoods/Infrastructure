@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaManagerNested.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -18,9 +18,9 @@ namespace Origine.BGDatabase.Editor
 
         public override string CanBeDeleted => "Nested meta can not be deleted directly. Delete nested field to delete this meta.";
 
-        public override BGPaneMeta GetMetaView(BGMetaEntity meta) => new BGPaneNestedMeta((BGMetaNested)meta);
+        public override BGPaneMeta GetMetaView(BGMetaEntity meta) => new BGPaneNestedMeta((BGMetaNestedContract)meta);
 
-        public override void PostProcess(BGTreeViewMeta metaTree) => metaTree.ForEachRoot(node => node.Parent = metaTree.Find(meta => Equals(meta, ((BGMetaNested)node.Model).Owner)), node => node.Model is BGMetaNested);
+        public override void PostProcess(BGTreeViewMeta metaTree) => metaTree.ForEachRoot(node => node.Parent = metaTree.Find(meta => Equals(meta, ((BGMetaNestedContract)node.Model).Owner)), node => node.Model is BGMetaNestedContract);
 
 
         //================================================================================================

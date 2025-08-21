@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBoltV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -116,7 +116,7 @@ namespace Origine.BGDatabase.Editor
             {
                 if (forSet && field.ReadonlyFinal) return;
                 FieldProcessor processor;
-                if (fieldType2Processor.TryGetValue(field.GetType(), out var processorType))
+                if (fieldType2Processor.TryGetValue(BGReplacementUtils.GetFieldType(field), out var processorType))
                 {
                     processor = Activator.CreateInstance(processorType) as FieldProcessor;
                     if (forSet && processor.DoNoSupportSetter) return;
@@ -192,13 +192,13 @@ namespace Origine.BGDatabase.Editor
 
             public virtual void AddOutput() => BoltClass.AddNonSerializableProperty(FieldName, "ValueOutput");
 
-            public void AddField() => BoltClass.Add(new BGExtensionClassesFieldMeta(Field, FieldName));
+            public void AddField(BGAddonCodeGen addonCodeGen) => BoltClass.Add(new BGExtensionClassesFieldProperty(Field, FieldName, addonCodeGen, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
             public virtual void AddGetterMethod() =>
-                BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b => b.AppendLine("return $[GetIndex(flow)];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName)));
+                BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b => b.AppendLine("return $[GetIndex(flow)];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName)));
 
             public virtual void AddSetterMethod(BGCodeGenBuilder.BuilderI b) => b.AppendLine("if($.hasValidConnection) $[index]=flow.GetValue<$>($);", FieldName,
-                BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), FieldType, FieldName);
+                BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), FieldType, FieldName);
         }
 
         public class FieldProcessorRelationSingle : FieldProcessor
@@ -209,7 +209,7 @@ namespace Origine.BGDatabase.Editor
             {
                 BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("var e = $[GetIndex(flow)];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName));
+                    b.AppendLine("var e = $[GetIndex(flow)];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName));
                     b.AppendLine("if(e==null) return -1;");
                     b.AppendLine("return e.Index;");
                 });
@@ -220,7 +220,7 @@ namespace Origine.BGDatabase.Editor
                 b.AppendLine("if($.hasValidConnection)", FieldName);
                 using (b.Braces)
                 {
-                    var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName);
+                    var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName);
 
                     b.AppendLine("var eIndex = flow.GetValue<$>($);", FieldType, FieldName);
                     b.AppendLine("if(eIndex < 0) $[index]=null;", fieldPropertyName);
@@ -230,7 +230,7 @@ namespace Origine.BGDatabase.Editor
                         b.AppendLine("var rel = (BGRelationI) $;", fieldPropertyName);
                         b.AppendLine("var relMeta = rel.RelatedMeta;");
                         b.AppendLine(
-                            "if(eIndex>=relMeta.CountEntities) throw new Exception(\"Can not set relation value, cause index to set (\"+eIndex+\") is greater or equal to the number of entities (\"+relMeta.CountEntities+\")!\");");
+                            "if(eIndex>=relMeta.CountEntities) throw new Exception(\"Can not set relation value because the index to set (\"+eIndex+\") is greater or equal to the number of entities (\"+relMeta.CountEntities+\")!\");");
                         b.AppendLine("$[index]=relMeta.GetEntity(eIndex);", fieldPropertyName);
                     }
                 }
@@ -245,7 +245,7 @@ namespace Origine.BGDatabase.Editor
             {
                 BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("var list = $[GetIndex(flow)];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName));
+                    b.AppendLine("var list = $[GetIndex(flow)];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName));
                     b.AppendLine("if(list==null || list.Count==0) return null;");
                     b.AppendLine("else");
                     using (b.Braces)
@@ -262,7 +262,7 @@ namespace Origine.BGDatabase.Editor
                 b.AppendLine("if($.hasValidConnection)", FieldName);
                 using (b.Braces)
                 {
-                    var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName);
+                    var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName);
 
                     b.AppendLine("var list = flow.GetValue<$>($);", FieldType, FieldName);
                     b.AppendLine("if(list==null || list.Count==0) $[index]=null;", fieldPropertyName);
@@ -277,7 +277,7 @@ namespace Origine.BGDatabase.Editor
                         using (b.Braces)
                         {
                             b.AppendLine(
-                                "if(eIndex>=count) throw new Exception(\"Can not set relation value, cause index to set (\"+eIndex+\") is greater or equal to the number of entities (\"+count+\")!\");");
+                                "if(eIndex>=count) throw new Exception(\"Can not set relation value because the index to set (\"+eIndex+\") is greater or equal to the number of entities (\"+count+\")!\");");
                             b.AppendLine("result.Add(relMeta.GetEntity(eIndex));");
                         }
 
@@ -300,13 +300,13 @@ namespace Origine.BGDatabase.Editor
             {
                 BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b =>
                 {
-                    b.AppendLine("return ($) $[GetIndex(flow)];", FieldType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName));
+                    b.AppendLine("return ($) $[GetIndex(flow)];", FieldType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName));
                 });
             }
 
             public override void AddSetterMethod(BGCodeGenBuilder.BuilderI b)
             {
-                b.AppendLine("if($.hasValidConnection) $[index] = flow.GetValue<$>($);", FieldName, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), FieldType, FieldName);
+                b.AppendLine("if($.hasValidConnection) $[index] = flow.GetValue<$>($);", FieldName, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), FieldType, FieldName);
             }
         }
 
@@ -319,7 +319,7 @@ namespace Origine.BGDatabase.Editor
             {
                 BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b =>
                 {
-                    BGExtensionClassesFieldEnumList.BuildGetter(b, EnumType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), "GetIndex(flow)");
+                    BGExtensionClassesFieldEnumList.BuildGetter(b, EnumType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), "GetIndex(flow)");
                 });
             }
 
@@ -330,7 +330,7 @@ namespace Origine.BGDatabase.Editor
                 {
                     var enumTypeName = EnumType;
                     b.AppendLine("var value = flow.GetValue<List<$>>($);", enumTypeName, FieldName);
-                    BGExtensionClassesFieldEnumList.BuildSetter(b, enumTypeName, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName), "index");
+                    BGExtensionClassesFieldEnumList.BuildSetter(b, enumTypeName, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName), "index");
                 }
             }
         }
@@ -354,8 +354,8 @@ namespace Origine.BGDatabase.Editor
             {
                 BoltClass.AddFlowMethod(GetterMethodName(), FieldType, b =>
                 {
-                    if (HasCustomType) b.AppendLine("return ($) $[GetIndex(flow)];", FieldType, BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName));
-                    else b.AppendLine("return $[GetIndex(flow)];", BGExtensionClassesFieldMeta.GetFieldPropertyName(FieldName));
+                    if (HasCustomType) b.AppendLine("return ($) $[GetIndex(flow)];", FieldType, BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName));
+                    else b.AppendLine("return $[GetIndex(flow)];", BGExtensionClassesFieldProperty.GetFieldPropertyName(FieldName));
                 });
             }
         }

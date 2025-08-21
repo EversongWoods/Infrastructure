@@ -1,6 +1,6 @@
 /*
 <copyright file="BGIndexStorage.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,10 +12,13 @@ namespace Origine.BGDatabase
     //internal index values storage
     internal abstract class BGIndexStorage
     {
-        public bool dirty;
+        protected bool dirty;
         public readonly BGIndex dbIndex;
 
+        public abstract int Count { get; }
         public BGIndexStorage(BGIndex dbIndex) => this.dbIndex = dbIndex;
+        
+        public void MarkDirty() => dirty = true;
     }
 
     //internal index values storage for fields with T value type
@@ -145,7 +148,7 @@ namespace Origine.BGDatabase
             foreach (var item in set) result.Add((TEntity)item.entity);
             */
 
-            var started = fromInclusive || BGIndexStorageItem<T>.EternityMinus == from ;
+            var started = fromInclusive || BGIndexStorageItem<T>.EternityMinus == from;
             using (var enumerator = store.GetViewBetween(from, to).GetEnumerator())
             {
                 if (!started)
@@ -153,7 +156,7 @@ namespace Origine.BGDatabase
                     while (enumerator.MoveNext())
                     {
                         var current = enumerator.Current;
-                        if(Equals(current.key, from.key)) continue;
+                        if (Equals(current.key, from.key)) continue;
                         started = true;
                         result.Add((TEntity)current.entity);
                         break;
@@ -170,16 +173,21 @@ namespace Origine.BGDatabase
                 }
             }
 
-            if (!toInclusive && BGIndexStorageItem<T>.Eternity != to )
+            if (!toInclusive && BGIndexStorageItem<T>.Eternity != to)
             {
                 for (var i = result.Count - 1; i >= 0; i--)
                 {
                     var entity = result[i];
                     var value = typedField[entity.Index];
-                    if(!Equals(value, to.key)) break;
+                    if (!Equals(value, to.key)) break;
                     result.RemoveAt(i);
                 }
             }
         }
+
+        public override int Count => store.Count;
+        public T Min => store.Min.key;
+
+        public T Max => store.Max.key;
     }
 }

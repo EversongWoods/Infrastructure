@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBinaryResourceTexture.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,12 +15,7 @@ namespace Origine.BGDatabase.Editor
         private readonly int width;
         private readonly int height;
 
-        public virtual string PackagePath => "Packages/Infrastructure/Runtime/Plugins";
-        public virtual string DarkResPath => "BansheeGz/BGDatabase/Editor/Res/BGDatabaseDarkSkin.dat";
-
         private Texture2D texture;
-
-
 
         public Texture2D Texture
         {

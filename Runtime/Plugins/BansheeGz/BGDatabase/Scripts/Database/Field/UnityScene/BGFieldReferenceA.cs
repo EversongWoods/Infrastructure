@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReferenceA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,9 +11,9 @@ namespace Origine.BGDatabase
     /// <summary>
     /// abstract Field for referencing object(s) from unity scene 
     /// </summary>
-    public abstract partial class BGFieldReferenceA<T> : BGFieldCachedA<T, BGId>, BGSceneObjectReferenceI
+    public abstract partial class BGFieldReferenceA<T> : BGFieldCachedA<T, BGId>, BGSceneObjectReferenceI, BGBinaryBulkLoaderStruct
     {
-        private const int Size = 16;
+        private const int Size = BGFieldId.Size;
 
         /// <inheritdoc />
         public override int ConstantSize => Size;
@@ -38,12 +38,21 @@ namespace Origine.BGDatabase
         public override byte[] ToBytes(int entityIndex) => GetStoredValue(entityIndex).ToByteArray();
 
         /// <inheritdoc />
-        public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => Store[entityIndex] = new BGId(segment.Array, segment.Offset);
+        public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => StoreItems[entityIndex] = new BGId(segment.Array, segment.Offset);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++) StoreItems[i] = new BGId(array, offset + (Size * i));
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => GetStoredValue(entityIndex).ToString();
 
         /// <inheritdoc />
-        public override void FromString(int entityIndex, string value) => Store[entityIndex] = new BGId(value);
+        public override void FromString(int entityIndex, string value) => StoreItems[entityIndex] = new BGId(value);
     }
 }

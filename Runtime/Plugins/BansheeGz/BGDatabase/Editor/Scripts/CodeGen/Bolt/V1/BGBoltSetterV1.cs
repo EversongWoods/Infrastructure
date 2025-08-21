@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBoltSetterV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase.Editor
     {
         protected BGBoltSetterV1(BuildContext context, string postClassName) : base(context, postClassName)
         {
-            ForEachField(processor => processor.AddField(), true);
+            ForEachField(processor => processor.AddField(context.AddonCodeGen), true);
 
             ForEachField(processor => processor.AddInput(), true);
         }

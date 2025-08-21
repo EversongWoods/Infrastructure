@@ -1,10 +1,11 @@
 /*
 <copyright file="BGFieldListBool.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections.Generic;
 
 namespace Origine.BGDatabase
 {
@@ -12,7 +13,7 @@ namespace Origine.BGDatabase
     /// Field with list of bools values
     /// </summary>
     [FieldDescriptor(Name = "listBool", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListBool")]
-    public partial class BGFieldListBool : BGFieldCachedStructListA<bool>
+    public partial class BGFieldListBool : BGFieldCachedStructListA<bool>, BGFieldListBoolContract
     {
         public const ushort CodeType = 13;
 
@@ -40,6 +41,7 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override bool ValueFromBytes(ArraySegment<byte> segment) => BGFieldBool.ValueFromBytes(segment);
+        protected override bool ValueFromBytes(byte[] array, int offset) => array[offset] != 0;
 
         /// <inheritdoc/>
         protected override string ValueToString(bool value) => BGFieldBool.ValueToString(value);

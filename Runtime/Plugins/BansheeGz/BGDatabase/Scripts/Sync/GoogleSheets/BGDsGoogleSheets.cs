@@ -1,13 +1,15 @@
 /*
 <copyright file="BGDsGoogleSheets.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-//DO NOT CHANGE NAMESPACE! we are stuck here cause class is stored inside settings
+//DO NOT CHANGE NAMESPACE! we are stuck here because class is stored inside settings
 namespace Origine.BGDatabase.Editor
 {
     /// <summary>
@@ -50,6 +52,14 @@ namespace Origine.BGDatabase.Editor
         public string ClientEmail;
         public string PrivateKey;
 
+        public ReadFormatEnum ReadFormat = ReadFormatEnum.UseSpreadsheetCulture;
+        public string ReadFormatCountry;
+        public WriteFormatEnum WriteFormat = WriteFormatEnum.UseSpreadsheetCulture;
+        public string WriteFormatCountry;
+
+        public List<string> NestedIdsFullPath = new List<string>();
+        public List<string> FormulaIdsByValue = new List<string>();
+
         public BGSyncNameMapConfig NameMapConfig { get; set; }
         public BGSyncDisabledConfig DisabledConfig { get; set; }
         public bool NameMapConfigEnabled { get; set; }
@@ -57,7 +67,12 @@ namespace Origine.BGDatabase.Editor
         public bool IdConfigEnabled { get; set; }
         public BGSyncRelationsConfig RelationsConfig { get; set; }
         public bool RelationsConfigEnabled { get; set; }
+        public BGSyncHeaderRowConfig HeaderRowConfig { get; set; }
+        public bool HeaderRowConfigEnabled { get; set; }
 
+
+        public override bool IsExportAllowed =>
+            base.IsExportAllowed && DataSourceType != DataSourceTypeEnum.APIKey && DataSourceType != DataSourceTypeEnum.Anonymous;
 
         /// <summary>
         /// Returns created GoogleSheet delegate  initialized  class.
@@ -170,6 +185,19 @@ namespace Origine.BGDatabase.Editor
                 DisabledConfig = DisabledConfig,
                 RelationsConfigEnabled = RelationsConfigEnabled,
                 RelationsConfig = RelationsConfig,
+
+                ActionsType = ActionsType,
+
+                ReadFormat = ReadFormat,
+                ReadFormatCountry = ReadFormatCountry,
+                WriteFormat = WriteFormat,
+                WriteFormatCountry = WriteFormatCountry,
+                NestedIdsFullPath = NestedIdsFullPath,
+                FormulaIdsByValue = FormulaIdsByValue,
+                
+                HeaderRowConfigEnabled = HeaderRowConfigEnabled,
+                HeaderRowConfig = HeaderRowConfig,
+
             });
         }
 
@@ -196,13 +224,31 @@ namespace Origine.BGDatabase.Editor
             IdConfigEnabled = settings.IdConfigEnabled;
             RelationsConfigEnabled = settings.RelationsConfigEnabled;
             RelationsConfig = settings.RelationsConfig;
+            ActionsType = settings.ActionsType;
+
+            ReadFormat = settings.ReadFormat;
+            ReadFormatCountry = settings.ReadFormatCountry;
+            WriteFormat = settings.WriteFormat;
+            WriteFormatCountry = settings.WriteFormatCountry;
+            NestedIdsFullPath = settings.NestedIdsFullPath;
+            FormulaIdsByValue = settings.FormulaIdsByValue;
+
+            HeaderRowConfigEnabled = settings.HeaderRowConfigEnabled;
+            HeaderRowConfig = settings.HeaderRowConfig;
+
         }
+
+        public void TrimNestedIdsFullPath() => BGSyncUtil.TrimFields(NestedIdsFullPath, BGSyncUtil.IsNestedOwnerRelation);
+
+        public void TrimFormulaIdsByValue() => BGSyncUtil.TrimFields(FormulaIdsByValue, BGSyncUtil.IsFormulaField);
+
 
 
         //serializable container for different data source settings
         [Serializable]
         private class Settings
         {
+            public ActionsTypeEnum ActionsType;
             public int DataSourceType;
 
             public string ClientId;
@@ -223,6 +269,14 @@ namespace Origine.BGDatabase.Editor
             public BGSyncIdConfig IdConfig;
             public BGSyncRelationsConfig RelationsConfig;
             public bool RelationsConfigEnabled;
+            public ReadFormatEnum ReadFormat;
+            public string ReadFormatCountry;
+            public WriteFormatEnum WriteFormat;
+            public string WriteFormatCountry;
+            public List<string> NestedIdsFullPath = new List<string>();
+            public List<string> FormulaIdsByValue = new List<string>();
+            public BGSyncHeaderRowConfig HeaderRowConfig;
+            public bool HeaderRowConfigEnabled;
 
         }
 
@@ -238,8 +292,8 @@ namespace Origine.BGDatabase.Editor
                 return service;
             }
 
-            var error = "Error: Can not create GoogleSheet service, cause Google plugin is not installed. " +
-                        "Please, download GoogleSheets plugin at https://www.Origine.com/BGDatabase/Downloads + and make sure your scripting runtime parameter " +
+            var error = "Error: Can not create GoogleSheet service because Google plugin is not installed. " +
+                        "Please download GoogleSheets plugin at https://www.Origine.com/BGDatabase/Downloads + and make sure your scripting runtime parameter " +
                         "'File->Build Settings..->Player Settings->Other Settings->Scripting Runtime Version*' is set to NET 4.x";
 
             logger?.AppendWarning(error);
@@ -247,6 +301,22 @@ namespace Origine.BGDatabase.Editor
             // if (interactive) BGEditorUtility.Exit(WrongScriptingRuntimeVersion);
             throw new Exception(error);
             // return false;
+        }
+
+        public enum ReadFormatEnum : byte
+        {
+            CurrentLocalCulture,
+            InvariantCulture,
+            CultureBased,
+            UseSpreadsheetCulture
+        }
+
+        public enum WriteFormatEnum : byte
+        {
+            InvariantCulture,
+            CurrentLocalCulture,
+            CultureBased,
+            UseSpreadsheetCulture
         }
     }
 }

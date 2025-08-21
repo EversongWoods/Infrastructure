@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitCreateEntity.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -25,6 +25,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void Definition()
         {
+            base.Definition();
             metaInput = ValueInput(BGCalcTypeCodeRegistry.Meta, "meta", "q");
             newEntityOutput = ValueOutput(BGCalcTypeCodeRegistry.Entity, "entity", "e", null);
         }
@@ -39,7 +40,7 @@ namespace Origine.BGDatabase
         private BGMetaEntity GetMeta(BGCalcFlowI flow)
         {
             var meta = flow.GetValue<BGMetaEntity>(metaInput);
-            if (meta == null) throw new Exception("Can not create an entity cause meta is not set!");
+            if (meta == null) throw new Exception("Can not create an entity because a meta is not set!");
             return meta;
         }
     }

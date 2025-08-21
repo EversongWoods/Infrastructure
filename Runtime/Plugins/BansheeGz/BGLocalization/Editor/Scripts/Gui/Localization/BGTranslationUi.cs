@@ -1,6 +1,6 @@
 /*
 <copyright file="BGTranslationUi.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -90,7 +90,7 @@ namespace Origine.BGDatabase.Editor
             if (multiActions != null)
             {
                 progressShown = true;
-                EditorUtility.DisplayProgressBar("Please, wait", "", multiActions.Progress);
+                EditorUtility.DisplayProgressBar("Please wait", "", multiActions.Progress);
                 multiActions.Tick();
             }
             else if (progressShown)

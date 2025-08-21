@@ -13,3 +13,9 @@ License: MIT License
 License details: Free for commercial use, modification allowed
 Home page: https://github.com/floatinghotpot/LiteCsvParser
 Asset's Folder: Origine\BGDatabase\Scripts\ThirdParty\LiteCsvParser\
+
+3) PlasticSCM CMDRunner
+License: MIT License  
+License details: Free for commercial use, modification allowed
+Home page: https://github.com/PlasticSCM/plastic-cmdrunner
+Asset's Folder: Origine\BGDatabase\Editor\Scripts\ThirdParty\CmdRunner\

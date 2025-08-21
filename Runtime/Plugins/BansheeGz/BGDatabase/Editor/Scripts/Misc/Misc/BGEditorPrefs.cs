@@ -1,15 +1,15 @@
 /*
 <copyright file="BGEditorPrefs.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
-
+using System.Reflection;
 using UnityEditor;
-
 using UnityEngine;
+
 
 namespace Origine.BGDatabase.Editor
 {
@@ -81,7 +81,7 @@ namespace Origine.BGDatabase.Editor
         private const string DisableNavigationButtonsKey = "BGZ.D.DisableNB";
         private const string DisableRightClickNavigationKey = "BGZ.D.DisableRCN";
         private const string SaveEntitySelectorKey = "BGZ.D.SaveESK";
-
+        
         private const string EnumsMapKey = "BGZ.D.EnumsMap";
         private const string ViewTablesSortAlphaKey = "BGZ.D.ViewTSA";
         private const string SavePopupPositionKey = "BGZ.D.SavePP";
@@ -91,7 +91,26 @@ namespace Origine.BGDatabase.Editor
         public const string WindowPositionAssetCKey = "BGZ.D.WPASC";
         public const string WindowPositionListKey = "BGZ.D.WPLS";
         public const string WindowPositionSimpleKey = "BGZ.D.WPSL";
-
+        public const string DoNotSyncActiveTableKey = "BGZ.D.DNST";
+        
+        public const string RegularWindowForHashtableKey = "BGZ.D.RTFH";
+        public const string ShowFBConvertableKey = "BGZ.D.FBC";
+        
+        public const string ShowPopupEditorColumnKey = "BGZ.D.SPEC";
+        public const string ShowPopupEditorOnAddKey = "BGZ.D.SPEA";
+        
+        public const string FlattenNestedHierarchyKey = "BGZ.D.FNH";
+        
+        public const string CustomBackupFolderKey = "BGZ.D.CBF";
+        public const string NoBackwardRelationNavigationKey = "BGZ.D.NBN";
+        public const string MultilineEditorKey = "BGZ.D.MLE";
+        public const string NewFieldInRegularWindowKey = "BGZ.D.NFR";
+        public const string NestedPopupInRegularWindowKey = "BGZ.D.NPR";
+        public const string RepaintWindowInPlayModeKey = "BGZ.D.RWPM";
+        public const string Array2DInRegularWindowKey = "BGZ.D.A2D";
+        public const string Array2DCellWidthKey = "BGZ.D.A2W";
+        public const string Array2DCellHeightKey = "BGZ.D.A2H";
+        
         //================================================================================================
         //                                              Properties
         //================================================================================================
@@ -263,13 +282,13 @@ namespace Origine.BGDatabase.Editor
             set => SetInt(SubAssetsKey, value);
         }
 
-        /*
-                public static bool AutoRepackAtlas
-                {
-                    get { return GetBool(AutoRepackAtlasKey); }
-                    set { SetBool(AutoRepackAtlasKey, value); }
-                }
-        */
+/*
+        public static bool AutoRepackAtlas
+        {
+            get { return GetBool(AutoRepackAtlasKey); }
+            set { SetBool(AutoRepackAtlasKey, value); }
+        }
+*/
 
         public static Color ResetHighlightColor()
         {
@@ -381,7 +400,7 @@ namespace Origine.BGDatabase.Editor
             set => SetBool(SaveEntitySelectorKey, value);
         }
 
-        //we use variable cause of performance - "get" is in critical section (to get rid of map lookup)
+        //we use variable because of performance - "get" is in critical section (to get rid of map lookup)
         private static bool? richText;
 
         public static bool RichText
@@ -398,6 +417,22 @@ namespace Origine.BGDatabase.Editor
                 SetBool(RichTextKey, value);
             }
         }
+        
+        private static bool? doNotSyncActiveTable;
+        public static bool DoNotSyncActiveTable
+        {
+            get
+            {
+                if (doNotSyncActiveTable == null) doNotSyncActiveTable = GetBool(DoNotSyncActiveTableKey);
+                return doNotSyncActiveTable.Value;
+            }
+            set
+            {
+                if (doNotSyncActiveTable == value) return;
+                doNotSyncActiveTable = value;
+                SetBool(DoNotSyncActiveTableKey, value);
+            }
+        }
 
         public static string EnumsMap
         {
@@ -410,7 +445,118 @@ namespace Origine.BGDatabase.Editor
             get => GetBool(ViewTablesSortAlphaKey);
             set => SetBool(ViewTablesSortAlphaKey, value);
         }
+        
+        public static bool RegularWindowForHashtable
+        {
+            get => GetBool(RegularWindowForHashtableKey);
+            set => SetBool(RegularWindowForHashtableKey, value);
+        }
+        public static bool ShowFBConvertable
+        {
+            get => GetBool(ShowFBConvertableKey);
+            set => SetBool(ShowFBConvertableKey, value);
+        }
+        
+        public static bool ShowPopupEditorColumn
+        {
+            get => GetBool(ShowPopupEditorColumnKey);
+            set => SetBool(ShowPopupEditorColumnKey, value);
+        }
+        public static bool ShowPopupEditorOnAdd
+        {
+            get => GetBool(ShowPopupEditorOnAddKey);
+            set => SetBool(ShowPopupEditorOnAddKey, value);
+        }
 
+        public static bool FlattenNestedHierarchy
+        {
+            get => GetBool(FlattenNestedHierarchyKey);
+            set => SetBool(FlattenNestedHierarchyKey, value);
+        }
+
+        public static string CustomBackupFolder
+        {
+            get => GetString(CustomBackupFolderKey);
+            set => SetString(CustomBackupFolderKey, value);
+        }
+        public static bool NoBackwardRelationNavigation
+        {
+            get => GetBool(NoBackwardRelationNavigationKey);
+            set => SetBool(NoBackwardRelationNavigationKey, value);
+        }
+
+        public static KeyConfig MultiEditor
+        {
+            get
+            {
+                var value = GetString(MultilineEditorKey);
+                if (string.IsNullOrWhiteSpace(value))
+                    return new KeyConfig
+                    {
+                        k = KeyCode.Q,
+                        c = true,
+                    };
+                return JsonUtility.FromJson<KeyConfig>(value);
+            }
+            set => SetString(MultilineEditorKey, JsonUtility.ToJson(value));
+        }
+
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
+        [Serializable]
+        public class KeyConfig
+        {
+            public bool e;
+            public KeyCode k;
+            public bool s;
+            public bool c;
+            public bool a;
+
+            public bool IsPressed
+            {
+                get
+                {
+                    var currentEvent = Event.current;
+                    return currentEvent.type == EventType.KeyDown
+                           && currentEvent.keyCode == k
+                           && !(c ^ currentEvent.control)
+                           && !(s ^ currentEvent.shift)
+                           && !(a ^ currentEvent.alt);
+                }
+            }
+        }
+
+        public static bool NewFieldInRegularWindow
+        {
+            get => GetBool(NewFieldInRegularWindowKey);
+            set => SetBool(NewFieldInRegularWindowKey, value);
+        }
+        public static bool NestedPopupInRegularWindow
+        {
+            get => GetBool(NestedPopupInRegularWindowKey);
+            set => SetBool(NestedPopupInRegularWindowKey, value);
+        }
+
+        public static bool RepaintWindowInPlayMode
+        {
+            get => GetBool(RepaintWindowInPlayModeKey);
+            set => SetBool(RepaintWindowInPlayModeKey, value);
+        }
+
+        public static bool Array2DInRegularWindow
+        {
+            get => GetBool(Array2DInRegularWindowKey);
+            set => SetBool(Array2DInRegularWindowKey, value);
+        }
+        public static int Array2DCellWidth
+        {
+            get => Mathf.Min(Mathf.Max(GetInt(Array2DCellWidthKey), BGEditorUtility.MinRowHeight), 200);
+            set => SetInt(Array2DCellWidthKey, Mathf.Min(Mathf.Max(value, BGEditorUtility.MinRowHeight), 200));
+        }
+        public static int Array2DCellHeight
+        {
+            get => Mathf.Min(Mathf.Max(GetInt(Array2DCellHeightKey), BGEditorUtility.MinRowHeight), 200);
+            set => SetInt(Array2DCellHeightKey, Mathf.Min(Mathf.Max(value, BGEditorUtility.MinRowHeight), 200));
+        }
         //================================================================================================
         //                                              Helpers
         //================================================================================================
@@ -447,11 +593,14 @@ namespace Origine.BGDatabase.Editor
             EditorPrefs.SetInt(key, value);
         }
 
+        //wtf?
+        /*
         private static void SetBool(string key, int value)
         {
             key2Value[key] = value;
             EditorPrefs.SetInt(key, value);
         }
+        */
 
         private static Color GetColor(string key, Color defaultColor)
         {

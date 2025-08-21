@@ -1,11 +1,12 @@
 /*
 <copyright file="BGHashtableForSerialization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -13,6 +14,7 @@ namespace Origine.BGDatabase
     /// <summary>
     /// serializable dictionary 
     /// </summary>
+    [Obfuscation(Exclude = true, ApplyToMembers = true)] 
     [Serializable]
     public partial class BGHashtableForSerialization<TKey, TValue> : Dictionary<TKey, TValue>, ISerializationCallbackReceiver
     {

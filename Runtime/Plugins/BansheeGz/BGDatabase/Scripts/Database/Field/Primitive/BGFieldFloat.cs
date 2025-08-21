@@ -1,12 +1,11 @@
 /*
 <copyright file="BGFieldFloat.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -15,16 +14,13 @@ namespace Origine.BGDatabase
     /// float Field 
     /// </summary>
     [FieldDescriptor(Name = "float", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerFloat")]
-    public partial class BGFieldFloat : BGFieldCachedStructA<float>
+    public partial class BGFieldFloat : BGFieldCachedStructA<float>, BGFieldFloatContract
     {
         public const ushort CodeType = 29;
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
 
         public const int SizeOfTheValue = 4;
-
-        //safe-to-use in multi-threaded environment
-        private static byte[] tempArray;
 
         /// <inheritdoc/>
         protected override int ValueSize => SizeOfTheValue;
@@ -50,6 +46,26 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (SizeOfTheValue * i);
+                    StoreItems[i] = BitConverter.ToSingle(array, startIndex);
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (SizeOfTheValue * i), SizeOfTheValue));
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);
@@ -81,7 +97,7 @@ namespace Origine.BGDatabase
             if (BitConverter.IsLittleEndian) return BitConverter.ToSingle(segment.Array, segment.Offset);
 
             //big endian architecture
-            tempArray = tempArray ?? new byte[SizeOfTheValue];
+            var tempArray = new byte[SizeOfTheValue];
             var array = segment.Array;
             var offset = segment.Offset;
             for (var i = 0; i < SizeOfTheValue; i++) tempArray[i] = array[offset + i];

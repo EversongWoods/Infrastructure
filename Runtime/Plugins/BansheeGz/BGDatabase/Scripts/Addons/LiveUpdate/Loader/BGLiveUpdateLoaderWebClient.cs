@@ -1,11 +1,12 @@
 /*
 <copyright file="BGLiveUpdateLoaderWebClient.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Specialized;
+using System.IO;
 using System.Net;
 using System.Text;
 using UnityEngine;
@@ -50,10 +51,13 @@ namespace Origine.BGDatabase
                     default:
                         throw new ArgumentOutOfRangeException(nameof(context.Method));
                 }
+
+                WriteToLocalFile(context, file => File.WriteAllText(file, result));
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
+                LoadFromLocalFile(context, ref e, file => result = File.ReadAllText(file));
                 ex = e;
             }
             finally
@@ -81,10 +85,13 @@ namespace Origine.BGDatabase
                     default:
                         throw new ArgumentOutOfRangeException(nameof(context.Method));
                 }
+
+                WriteToLocalFile(context, file => File.WriteAllBytes(file, result));
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
+                LoadFromLocalFile(context, ref e, file => result = File.ReadAllBytes(file));
                 ex = e;
             }
             finally
@@ -118,6 +125,7 @@ namespace Origine.BGDatabase
                     {
                         foreach (var httpParameter in context.httpParameters) client.QueryString.Add(httpParameter.Item1, httpParameter.Item2);
                     }
+
                     response = client.DownloadData(context.Url);
                     client.QueryString.Clear();
                     break;
@@ -129,12 +137,14 @@ namespace Origine.BGDatabase
                         parameters = new NameValueCollection();
                         foreach (var httpParameter in context.httpParameters) parameters[httpParameter.Item1] = httpParameter.Item2;
                     }
-                    response = client.UploadValues(context.Url, "POST", parameters);                    
+
+                    response = client.UploadValues(context.Url, "POST", parameters);
                     break;
                 }
                 default:
                     throw new ArgumentOutOfRangeException(nameof(method), method, $"Unsupported HTTP method {method}");
             }
+
             return response;
         }
 

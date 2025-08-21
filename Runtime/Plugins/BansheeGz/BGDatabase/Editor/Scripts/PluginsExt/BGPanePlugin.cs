@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPanePlugin.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,16 +14,61 @@ namespace Origine.BGDatabase.Editor
     public class BGPanePlugin : BGView
     {
         private readonly BGPluginsManager.PluginModel model;
+        private readonly BGPluginsManager.PluginVersion installedVersion;
+        private readonly BGPluginsManager.PluginVersion availableVersion;
+        private readonly string pluginLocation;
+        private readonly string dependencies;
+
+        private string PluginClassName
+        {
+            get
+            {
+                var result = model.pluginClass;
+                var dotIndex = model.pluginClass.LastIndexOf('.');
+                if (dotIndex > 0) result = result.Substring(dotIndex + 1);
+                return result;
+            }
+        }
 
         public BGPanePlugin(BGPluginsManager.PluginModel model)
         {
             this.model = model;
+            installedVersion = BGPluginsManager.GetInstalled(model);
+            availableVersion = BGPluginsManager.GetAvailable(model);
+            if (installedVersion != null)
+            {
+                var scripts = Directory.GetFiles(Application.dataPath, PluginClassName + ".cs", SearchOption.AllDirectories);
+                if (scripts.Length == 1)
+                {
+                    try
+                    {
+                        var location = scripts[0];
+                        var dir = new DirectoryInfo(Path.GetDirectoryName(location));
+                        if (dir.Name == "Scripts") dir = dir.Parent;
+                        if (dir.Name == "Editor") dir = dir.Parent;
+                        pluginLocation = BGEditorUtility.GetRelativePath(dir.FullName);
+                    }
+                    catch
+                    {
+                        //ignore
+                    }
+                }
+            }
+
+            if (model.dependencies != null && model.dependencies.Length > 0)
+            {
+                dependencies = "";
+                foreach (var dependency in model.dependencies)
+                {
+                    if (dependencies.Length != 0) dependencies += ", ";
+                    dependencies += dependency.asset;
+                    dependencies += IsInstalled(dependency) ? "" : "<color=red>[Not installed]</color>";
+                }
+            }
         }
 
         public override void Gui()
         {
-            var installedVersion = BGPluginsManager.GetInstalled(model);
-            var availableVersion = BGPluginsManager.GetAvailable(model);
             if (availableVersion != null && availableVersion.UpdateAvailable(installedVersion)) GUILayout.Label("Update available!", BGStyle.Attention);
 
             BGEditorUtility.HelpBox(model.description, MessageType.Info);
@@ -46,6 +91,7 @@ namespace Origine.BGDatabase.Editor
                 GUILayout.Label(status, style);
                 GUILayout.FlexibleSpace();
             });
+            if (pluginLocation != null) BGEditorUtility.Label("Location : " + pluginLocation);
             BGEditorUtility.Label("Last plugin version : " + model.version);
             BGEditorUtility.Label("Release date : " + model.releaseDate);
             if (!string.IsNullOrEmpty(model.requiredVersion))
@@ -57,10 +103,10 @@ namespace Origine.BGDatabase.Editor
 
                     GUILayout.FlexibleSpace();
                 });
-
+            if (dependencies != null)  GUILayout.Label("Dependencies : " + dependencies, new GUIStyle(BGStyle.Editor_label){richText = true});
             BGEditorUtility.Horizontal(() =>
             {
-                if (BGEditorUtility.Button("Home page")) Application.OpenURL(model.url);
+                if (BGEditorUtility.Button(new GUIContent("Home page", "Open plugin docs page in your browser"))) Application.OpenURL(model.url);
                 GUILayout.Space(8);
                 if (!string.IsNullOrEmpty(model.downloadUrl))
                 {
@@ -91,6 +137,19 @@ namespace Origine.BGDatabase.Editor
         private void Import(bool interactively)
         {
             if (BGEditorUtility.ShowInfo(MainPackageRequireUpdate, "BGDatabase needs to be updated before importing this plug-in!")) return;
+            if (model.dependencies?.Length > 0)
+            {
+                foreach (var modelDependency in model.dependencies)
+                {
+                    if (BGEditorUtility.ShowInfo(
+                            !IsInstalled(modelDependency),
+                            "It looks like the required asset [$] is not installed! Please install this asset before installing this plug-in",
+                            modelDependency.asset
+                        )
+                    ) return;
+                }
+            }
+
             BGEditorUtility.CatchException(() =>
             {
                 var client = new BGLiveUpdateLoaderWebClient.MyWebClient() { Timeout = 10 * 1000 };
@@ -99,6 +158,13 @@ namespace Origine.BGDatabase.Editor
                 File.WriteAllBytes(fileName, data);
                 AssetDatabase.ImportPackage(fileName, interactively);
             });
+        }
+
+        private static bool IsInstalled(BGPluginsManager.DependencyModel modelDependency)
+        {
+            var type = BGUtil.GetType(modelDependency.classToCheck);
+            if (type == null && !string.IsNullOrEmpty(modelDependency.classToCheck2)) type = BGUtil.GetType(modelDependency.classToCheck2);
+            return type != null;
         }
     }
 }

@@ -1,16 +1,14 @@
 /*
 <copyright file="BGTreeViewSceneExplorer.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
 using Object = UnityEngine.Object;
 
 namespace Origine.BGDatabase.Editor
@@ -20,6 +18,7 @@ namespace Origine.BGDatabase.Editor
         public BGTreeViewSceneExplorer() : base("Scene Objects")
         {
             Rebuild();
+            HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 2;
         }
 
         public void Rebuild()
@@ -95,7 +94,7 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        private void Add<T>(T go, Action<SceneObjectModel> action, Dictionary<Scene, BGTreeNode<SceneObjectModel>> scene2Node, Dictionary<int, BGTreeNode<SceneObjectModel>> id2Go) where T : UnityEngine.Component
+        private void Add<T>(T go, Action<SceneObjectModel> action, Dictionary<Scene, BGTreeNode<SceneObjectModel>> scene2Node, Dictionary<int, BGTreeNode<SceneObjectModel>> id2Go) where T : Component
         {
             var instanceId = go.gameObject.GetInstanceID();
             if (id2Go.ContainsKey(instanceId)) action(id2Go[instanceId].Model);
@@ -255,7 +254,7 @@ namespace Origine.BGDatabase.Editor
             private readonly BGId sceneId;
             public string Name { get; private set; }
 
-            //            public BGId EntityId;
+//            public BGId EntityId;
             public readonly int InstanceId;
             public readonly bool isScene;
 

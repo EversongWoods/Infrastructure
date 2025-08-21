@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaLocalization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Origine.BGDatabase
 {
-    [MetaDescriptor(Name = "localization", ManagerType = "Origine.BGDatabase.Editor.BGMetaManagerLocalization")]
+    [BGMetaEntity.MetaDescriptor(Name = "localization", ManagerType = "Origine.BGDatabase.Editor.BGMetaManagerLocalization")]
     public partial class BGMetaLocalization : BGMetaLocalizationA
     {
         public const ushort CodeType = 4;

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldFloatNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// nullable float Field 
     /// </summary>
     [FieldDescriptor(Name = "float?", Folder = "Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerFloatNullable")]
-    public partial class BGFieldFloatNullable : BGFieldCachedStructNullableA<float>
+    public partial class BGFieldFloatNullable : BGFieldCachedStructNullableA<float>, BGFieldFloatNullableContract
     {
         public const ushort CodeType = 38;
 
@@ -40,7 +40,7 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override float ValueFromBytes(ArraySegment<byte> segment) => BGFieldFloat.ValueFromBytes(segment);
-
+        protected override float ValueFromBytes(byte[] array, int offset) => BitConverter.ToSingle(array, offset);
         /// <inheritdoc/>
         protected override string ValueToString(float value) => BGFieldFloat.ValueToString(value);
 

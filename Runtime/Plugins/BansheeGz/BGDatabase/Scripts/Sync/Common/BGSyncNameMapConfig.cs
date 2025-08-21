@@ -1,12 +1,12 @@
 ﻿/*
 <copyright file="BGSyncNameMapConfig.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-using System;
 
 namespace Origine.BGDatabase
 {
@@ -225,6 +225,132 @@ namespace Origine.BGDatabase
         }
 
         /// <summary>
+        /// get table config 
+        /// </summary>
+        public MetaMap GetMetaMapByName(string name)
+        {
+            if (metas != null)
+                foreach (var metaMap in metas)
+                    if (string.Equals(metaMap.Name, name))
+                        return metaMap;
+
+            return null;
+        }
+
+        /// <summary>
+        /// Resolve the table by sheet's name 
+        /// </summary>
+        public BGMetaEntity Map(BGRepo repo, string sheetName)
+        {
+            if (HasMetaConfig(sheetName))
+            {
+                var metaId = GetDatabaseMetaId(sheetName);
+                return repo.GetMeta(metaId);
+            }
+
+            var meta = repo[sheetName];
+            if (meta != null && HasMetaConfig(meta.Id)) return null;
+            return meta;
+        }
+
+        /// <summary>
+        /// Resolve the field by sheet's header name 
+        /// </summary>
+        public BGField Map(BGMetaEntity meta, string headerName)
+        {
+            if (HasFieldConfig(meta.Id, headerName))
+            {
+                var fieldId = GetDatabaseFieldId(meta.Id, headerName);
+                return meta.GetField(fieldId, false);
+            }
+
+            var field = meta.GetField(headerName, false);
+            if (field != null && HasFieldConfig(meta.Id, field.Id)) return null;
+            return field;
+        }
+
+        /// <summary>
+        /// Clear the config
+        /// </summary>
+        public void Clear() => metas?.Clear();
+
+        //===================================================================================================================
+        //                                    Binary serialization
+        //===================================================================================================================
+        /// <inheritdoc/>
+        public byte[] ConfigToBytes()
+        {
+            var writer = new BGBinaryWriter();
+
+            //version
+            writer.AddInt(1);
+
+            writer.AddArray(() =>
+            {
+                foreach (var metaMap in metas)
+                {
+                    writer.AddString(metaMap.Id);
+                    writer.AddString(metaMap.Name);
+                    writer.AddArray(() =>
+                    {
+                        if (metaMap.Fields == null || metaMap.Fields.Count == 0) return;
+                        foreach (var mapField in metaMap.Fields)
+                        {
+                            writer.AddString(mapField.Id);
+                            writer.AddString(mapField.Name);
+                        }
+                    }, metaMap.Fields?.Count ?? 0);
+                }
+            }, metas.Count);
+
+            return writer.ToArray();
+        }
+
+        /// <inheritdoc/>
+        public void ConfigFromBytes(ArraySegment<byte> config)
+        {
+            if (config.Count < 8) return;
+
+            metas.Clear();
+            var reader = new BGBinaryReader(config);
+
+            var version = reader.ReadInt();
+
+            switch (version)
+            {
+                case 1:
+                {
+                    reader.ReadArray(() =>
+                    {
+                        var metaId = reader.ReadString();
+                        var metaName = reader.ReadString();
+
+                        var metaMap = new MetaMap(metaId) { Name = metaName };
+                        metas.Add(metaMap);
+
+                        reader.ReadArray(() =>
+                        {
+                            var fieldId = reader.ReadString();
+                            var fieldName = reader.ReadString();
+
+                            metaMap.Fields = metaMap.Fields ?? new List<NameMap>();
+                            metaMap.Fields.Add(new NameMap(fieldId) { Name = fieldName });
+                        });
+                    });
+                    break;
+                }
+                default:
+                {
+                    throw new Exception("Unsupported version " + version);
+                }
+            }
+        }
+
+
+        //===================================================================================================================
+        //                                    helper classes
+        //===================================================================================================================
+        /// <summary>
         /// serializable ID=>name config
         /// </summary>
         [Serializable]
@@ -242,6 +368,8 @@ namespace Origine.BGDatabase
             /// Has mapping config?
             /// </summary>
             public bool HasMapping => !string.IsNullOrEmpty(Name);
+
+            public override string ToString() => $"{Id}/{Name}";
         }
 
         /// <summary>
@@ -360,119 +488,6 @@ namespace Origine.BGDatabase
             }
         }
 
-        /// <summary>
-        /// Resolve the table by sheet's name 
-        /// </summary>
-        public BGMetaEntity Map(BGRepo repo, string sheetName)
-        {
-            if (HasMetaConfig(sheetName))
-            {
-                var metaId = GetDatabaseMetaId(sheetName);
-                return repo.GetMeta(metaId);
-            }
-
-            var meta = repo[sheetName];
-            if (meta != null && HasMetaConfig(meta.Id)) return null;
-            return meta;
-        }
-
-        /// <summary>
-        /// Resolve the field by sheet's header name 
-        /// </summary>
-        public BGField Map(BGMetaEntity meta, string headerName)
-        {
-            if (HasFieldConfig(meta.Id, headerName))
-            {
-                var fieldId = GetDatabaseFieldId(meta.Id, headerName);
-                return meta.GetField(fieldId, false);
-            }
-
-            var field = meta.GetField(headerName, false);
-            if (field != null && HasFieldConfig(meta.Id, field.Id)) return null;
-            return field;
-        }
-
-        /// <summary>
-        /// Clear the config
-        /// </summary>
-        public void Clear() => metas?.Clear();
-
-        //===================================================================================================================
-        //                                    Binary serialization
-        //===================================================================================================================
-        /// <inheritdoc/>
-        public byte[] ConfigToBytes()
-        {
-            var writer = new BGBinaryWriter();
-
-            //version
-            writer.AddInt(1);
-
-            writer.AddArray(() =>
-            {
-                foreach (var metaMap in metas)
-                {
-                    writer.AddString(metaMap.Id);
-                    writer.AddString(metaMap.Name);
-                    writer.AddArray(() =>
-                    {
-                        if (metaMap.Fields == null || metaMap.Fields.Count == 0) return;
-                        foreach (var mapField in metaMap.Fields)
-                        {
-                            writer.AddString(mapField.Id);
-                            writer.AddString(mapField.Name);
-                        }
-                    }, metaMap.Fields?.Count ?? 0);
-                }
-            }, metas.Count);
-
-            return writer.ToArray();
-        }
-
-        /// <inheritdoc/>
-        public void ConfigFromBytes(ArraySegment<byte> config)
-        {
-            if (config.Count < 8) return;
-
-            metas.Clear();
-            var reader = new BGBinaryReader(config);
-
-            var version = reader.ReadInt();
-
-            switch (version)
-            {
-                case 1:
-                {
-                    reader.ReadArray(() =>
-                    {
-                        var metaId = reader.ReadString();
-                        var metaName = reader.ReadString();
-
-                        var metaMap = new MetaMap(metaId) { Name = metaName };
-                        metas.Add(metaMap);
-
-                        reader.ReadArray(() =>
-                        {
-                            var fieldId = reader.ReadString();
-                            var fieldName = reader.ReadString();
-
-                            metaMap.Fields = metaMap.Fields ?? new List<NameMap>();
-                            metaMap.Fields.Add(new NameMap(fieldId) { Name = fieldName });
-                        });
-                    });
-                    break;
-                }
-                default:
-                {
-                    throw new Exception("Unsupported version " + version);
-                }
-            }
-        }
-
-
-        //===================================================================================================================
-        //                                    helper classes
-        //===================================================================================================================
 
         /// <summary>
         /// Names mappings configuration owner
@@ -483,7 +498,7 @@ namespace Origine.BGDatabase
             /// Get/set names mapping config
             /// </summary>
             BGSyncNameMapConfig NameMapConfig { get; set; }
-            
+
             /// <summary>
             /// Is names mapping config is enabled
             /// </summary>

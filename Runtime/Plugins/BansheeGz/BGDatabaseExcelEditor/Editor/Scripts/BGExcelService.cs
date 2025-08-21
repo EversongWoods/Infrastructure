@@ -6,7 +6,7 @@
 
 namespace Origine.BGDatabase.Editor
 {
-    [BGPlugin(Version = "1.10")]
+    [BGPlugin(Version = "1.15")]
     public class BGExcelService : BGExcelServiceI, BGExcelServiceV2, BGExcelServiceV3, BGExcelDataStructureProvider
     {
         //====================== v1
@@ -36,17 +36,9 @@ namespace Origine.BGDatabase.Editor
         }
 
         //====================== v3
-        public byte[] Import(BGExcelServiceV3ImportTask task)
-        {
-            return new BGExcel(task.logger, task.repo, task.modelSettingsEntity, new BGMergeSettingsMeta(), task.nameMapConfig, task.idConfig, task.relationsConfig, task.printWarnings)
-                .Import(task.content, task.updateNewIds, task.useXml, task.transferRowsOrder);
-        }
+        public byte[] Import(BGExcelServiceV3ImportTask task) => new BGExcel(task).Import(task.content, task.updateNewIds, task.useXml, task.transferRowsOrder);
 
-        public byte[] Export(BGExcelServiceV3ExportTask task)
-        {
-            return new BGExcel(task.logger, task.repo, task.modelSettingsEntity, new BGMergeSettingsMeta(), task.nameMapConfig, task.idConfig, task.relationsConfig, task.printWarnings)
-                .Export(task.content, task.useXml, task.transferRowsOrder);
-        }
+        public byte[] Export(BGExcelServiceV3ExportTask task) => new BGExcel(task).Export(task.content, task.useXml, task.transferRowsOrder);
 
         //====================== Data structure
         public BGSyncDataStructure Extract(BGExcelDataStructureProviderContext context) => new BGExcelDataStructureProviderDelegate().Extract(context);

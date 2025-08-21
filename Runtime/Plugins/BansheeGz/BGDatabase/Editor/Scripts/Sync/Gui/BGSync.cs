@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSync.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,7 +15,7 @@ namespace Origine.BGDatabase.Editor
     public abstract partial class BGSync : BGSyncI, BGConfigurableI
     {
         private static readonly List<Type> jobs = new List<Type>();
-        
+
         private const int LogTab = 2;
         public bool DoNotShowConfirmation;
 
@@ -44,7 +44,9 @@ namespace Origine.BGDatabase.Editor
         private BGButtonEffect buttonEffect;
 
         private BGMergeSettingsEntityEditor mergeSettingsEntityEditor;
-//        private BGMergeSettingsMetaEditor mergeSettingsMetaEditor;
+
+        private BGDataSource.ActionsTypeEnum allowedActions;
+        //        private BGMergeSettingsMetaEditor mergeSettingsMetaEditor;
 //        private BGTabbedView tabbedSettings;
 
         protected BGDataSourceModel DataSourceModel
@@ -88,6 +90,9 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
+        protected virtual bool SupportIdUpdates => true;
+        protected virtual bool SupportRowsSort => true;
+
         public virtual void Init(BGSyncModel model)
         {
             Model = model;
@@ -95,10 +100,19 @@ namespace Origine.BGDatabase.Editor
             updateNewIds = model.UpdateIdsOnImport;
             transferRowsOrder = model.TransferRowsOrder;
             printWarnings = model.PrintWarnings;
+            allowedActions = model.ActionsType;
 
 
             var supportSettings = BGEditorUtility.GetAttribute<BGDataSource.Descriptor>(TypeOfDataSource).SupportSettings;
-            if (supportSettings) mergeSettingsEntityEditor = new BGMergeSettingsEntityEditor(Model.SettingsEntity) { HideHeader = true };
+            if (supportSettings) mergeSettingsEntityEditor = new BGMergeSettingsEntityEditor(Model.SettingsEntity)
+            {
+                HideHeader = true,
+                TypesTree =
+                {
+                    HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - 67,
+                    UseScrollView = true,
+                }
+            };
 //                mergeSettingsMetaEditor = new BGMergeSettingsMetaEditor(Model.SettingsMeta);
 /*
                 tabbedSettings = new BGTabbedView(new[] {"Entities", "Metas"}, new BGView[]
@@ -157,22 +171,30 @@ namespace Origine.BGDatabase.Editor
                     });
                     if (mergeSettingsEntityEditor != null)
                     {
-                        BGEditorUtility.Toggle(new GUIContent(
-                            "Update Ids on Import (turn this on if you adding new rows with empty ids)",
-                            "If you add rows in external sources (e.g. in Excel or GoogleSheets), leave their ids empty and turn this on to auto-fill ids on import"
-                        ), updateNewIds, b =>
+                        if (SupportIdUpdates)
                         {
-                            updateNewIds = b;
-                            Save();
-                        });
-                        BGEditorUtility.Toggle(new GUIContent(
-                            "Transfer rows order",
-                            "Reorder target rows in exactly the same order as source rows"
-                        ), transferRowsOrder, b =>
+                            BGEditorUtility.Toggle(new GUIContent(
+                                "Update Ids on Import (turn this on if you adding new rows with empty ids)",
+                                "If you add rows in external sources (e.g. in Excel or GoogleSheets), leave their ids empty and turn this on to auto-fill ids on import"
+                            ), updateNewIds, b =>
+                            {
+                                updateNewIds = b;
+                                Save();
+                            });
+                        }
+
+                        if (SupportRowsSort)
                         {
-                            transferRowsOrder = b;
-                            Save();
-                        });
+                            BGEditorUtility.Toggle(new GUIContent(
+                                "Transfer rows order",
+                                "Reorder target rows in exactly the same order as source rows"
+                            ), transferRowsOrder, b =>
+                            {
+                                transferRowsOrder = b;
+                                Save();
+                            });
+                        }
+
                         BGEditorUtility.Toggle(new GUIContent(
                             "Print warnings to console",
                             "Print all the warnings directly to Unity console"
@@ -183,12 +205,26 @@ namespace Origine.BGDatabase.Editor
                         });
                     }
                     else BGEditorUtility.HelpBox("This DataSource type do not support merge settings. This means data will be replaced without any merging", MessageType.Info);
+                    
+                    //allowed actions 
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        BGEditorUtility.Label("Allowed actions", 130);
+                        var newActions = (BGDataSource.ActionsTypeEnum)EditorGUILayout.EnumPopup(allowedActions, BGStyle.Editor_MiniPopup, GUILayout.Width(90));
+                        if (newActions != allowedActions)
+                        {
+                            allowedActions = newActions;
+                            model.ActionsType = newActions;
+                            BGSettingsEditor.FireChange();
+                        }
+                    });
+ 
                 }),
-                new BGScrollView.DefaultScrollView(() =>
+                new BGView.DefaultView(() =>
                 {
                     if (mergeSettingsEntityEditor == null) BGEditorUtility.HelpBox("This data source type does not support merge settings", MessageType.Info);
                     else mergeSettingsEntityEditor.Gui();
-                }, false, false),
+                }),
                 new BGScrollView.DefaultScrollView(() =>
                 {
                     //logs
@@ -212,11 +248,11 @@ namespace Origine.BGDatabase.Editor
             {
                 GUIContent logHeaderContent;
                 if (Model.WarningCount == 0) logHeaderContent = new GUIContent("Log (" + Model.LastRunTime + ")");
-                else logHeaderContent = new GUIContent("Log (" + Model.LastRunTime + ") " +Model.WarningCount + " warnings", BGBinaryResources.BGUpdateAvailable.Texture);
+                else logHeaderContent = new GUIContent("Log (" + Model.LastRunTime + ") " + Model.WarningCount + " warnings", BGBinaryResources.BGUpdateAvailable.Texture);
                 tabbed.Options[LogTab] = logHeaderContent;
             }
             else tabbed.Options[LogTab].text = "Log (empty)";
-            
+
 
             //error
             var disabled = false;
@@ -230,20 +266,35 @@ namespace Origine.BGDatabase.Editor
                     disabled = true;
                     BGEditorUtility.Horizontal(() =>
                     {
-                        GUILayout.Label("Please, download and install the latest version of the following plugin before running tasks", errorStyle);
-                        if (BGEditorUtility.Button("Download")) Application.OpenURL(url);
+                        GUILayout.Label("Please download and install the latest version of the following plugin before running tasks", errorStyle);
+                        if (BGEditorUtility.Button(new GUIContent("Download", "Open plugin home page in your browser"))) Application.OpenURL(url);
                         GUILayout.FlexibleSpace();
                     });
                 }
             }
 
+            bool exportDisabled;
+            bool importDisabled;
+            var model = DataSourceModel;
+            var dataSource = model?.DataSource;
+            if (dataSource != null)
+            {
+                exportDisabled = !dataSource.IsExportAllowed || !BGDataSource.ExportAllowed(allowedActions);
+                importDisabled = !dataSource.IsImportAllowed || !BGDataSource.ImportAllowed(allowedActions);
+            }
+            else
+            {
+                exportDisabled = !BGDataSource.ExportAllowed(allowedActions);
+                importDisabled = !BGDataSource.ImportAllowed(allowedActions);
+            }
+
 
             BGEditorUtility.Horizontal(() =>
             {
-                using (BGUsingEditor.DisableGUI(disabled))
+                using (BGUsingEditor.DisableGUI(disabled || exportDisabled))
                 {
                     //export
-                    if (BGEditorUtility.Button("   Export   ")) RunNoConfirm(RunExport, true);
+                    if (BGEditorUtility.Button((!disabled && exportDisabled) ? "   Export [disabled]" : "   Export   ")) RunNoConfirm(RunExport, true);
                     buttonEffect?.Process(ref buttonEffect, 0, GUILayoutUtility.GetLastRect());
                     GUILayout.FlexibleSpace();
                 }
@@ -265,11 +316,11 @@ namespace Origine.BGDatabase.Editor
                     BGEditorUtility.ExitGui();
                 }
 
-                using (BGUsingEditor.DisableGUI(disabled))
+                using (BGUsingEditor.DisableGUI(disabled || importDisabled))
                 {
                     //import
                     GUILayout.FlexibleSpace();
-                    if (BGEditorUtility.Button("   Import   ")) RunNoConfirm(RunImport, false);
+                    if (BGEditorUtility.Button((!disabled && importDisabled) ? "   Import [disabled]" : "   Import   ")) RunNoConfirm(RunImport, false);
                     buttonEffect?.Process(ref buttonEffect, 1, GUILayoutUtility.GetLastRect());
                 }
             });
@@ -287,7 +338,7 @@ namespace Origine.BGDatabase.Editor
             });
         }
 
-        private void Run(Action<BGLogger> action, Action onFinished)
+        private void Run(Action<BGLogger> action, Action onFinished, Action onSuccess = null, Action onFailure = null)
         {
             var error = Error;
             BGEditorUtility.ExitIf(!string.IsNullOrEmpty(error), error);
@@ -295,12 +346,12 @@ namespace Origine.BGDatabase.Editor
             if (Model.SettingsEntity.Mode == BGMergeModeEnum.Transfer)
                 BGEditorUtility.Confirm("You chose Transfer mode, which will erase all existing data! Are you sure you want to continue?", () =>
                 {
-                    RunInternal(action, onFinished);
+                    RunInternal(action, onFinished, onSuccess, onFailure);
                 });
-            else RunInternal(action, onFinished);
+            else RunInternal(action, onFinished, onSuccess, onFailure);
         }
 
-        private void RunInternal(Action<BGLogger> action, Action onFinished)
+        private void RunInternal(Action<BGLogger> action, Action onFinished, Action onSuccess = null, Action onFailure = null)
         {
             var logger = new BGLogger(true);
             BGEditorUtility.RunWithProgressBar(() =>
@@ -320,9 +371,14 @@ namespace Origine.BGDatabase.Editor
                 },
                 () =>
                 {
+                    onSuccess?.Invoke();
                     if (!DoNotShowConfirmation) BGEditorUtility.ExitOk("Finished ok. View Log for details");
                 },
-                (e, m) => BGEditorUtility.Exit("Error: $. View Log for details", m),
+                (e, m) =>
+                {
+                    onFailure?.Invoke();
+                    BGEditorUtility.Exit("Error: $. View Log for details", m);
+                },
                 BGRepoWindow.Active ? BGRepoWindow.Instance : null
             );
         }
@@ -355,11 +411,11 @@ namespace Origine.BGDatabase.Editor
 
         public abstract void Open();
 
-        public static void RunTask(BGSyncModel model, bool isExport, Action onFinished = null)
+        public static void RunTask(BGSyncModel model, bool isExport, Action onFinished = null, Action onSuccess = null, Action onFailure = null)
         {
             var jobManager = GetJobManager(model);
             jobManager.DoNotShowConfirmation = true;
-            jobManager.Run(isExport ? (Action<BGLogger>)jobManager.RunExport : jobManager.RunImport, onFinished);
+            jobManager.Run(isExport ? (Action<BGLogger>)jobManager.RunExport : jobManager.RunImport, onFinished, onSuccess, onFailure);
         }
 
         public static void Open(BGSyncModel model)

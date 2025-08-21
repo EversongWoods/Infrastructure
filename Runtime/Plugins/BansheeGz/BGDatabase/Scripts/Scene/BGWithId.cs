@@ -1,12 +1,11 @@
 /*
 <copyright file="BGWithId.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System.Collections.Generic;
 using System.Linq;
-
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -18,21 +17,22 @@ namespace Origine.BGDatabase
     [AddComponentMenu("Origine/Id")]
     [DisallowMultipleComponent]
     [ExecuteInEditMode]
-    public partial class BGWithId : MonoBehaviour, ISerializationCallbackReceiver
+    public partial class BGWithId : MonoBehaviour //, ISerializationCallbackReceiver
     {
         [SerializeField] private string IdString;
-        private BGId id;
+
+        // private BGId id;
+        private BGId BGId => IdString?.Length != 22 ? BGId.Empty : new BGId(IdString);
 
         /// <summary>
         /// Used ID for this component
         /// </summary>
         public BGId Id
         {
-            get => id;
+            get => BGId;
             set
             {
                 Remove(this);
-                id = value;
                 IdString = value.ToString();
                 Add(this);
             }
@@ -45,6 +45,7 @@ namespace Origine.BGDatabase
         public void NewId() => Id = BGId.NewId;
 
         //=============================== Serialization
+        /*
         /// <inheritdoc />
         public void OnBeforeSerialize()
         {
@@ -56,31 +57,23 @@ namespace Origine.BGDatabase
         {
             id = BGId.Parse(IdString);
         }
+        */
 
         //=============================== Unity Callbacks
-        private void Awake()
-        {
-            Add(this);
-        }
+        private void Awake() => Add(this);
 
-        private void OnDestroy()
-        {
-            Remove(this);
-        }
+        private void OnDestroy() => Remove(this);
 
         private void OnEnable()
         {
             //on reloading assembly Awake is not called in Editor  
             if (!Application.isEditor || Application.isPlaying) return;
-            var list = GetAll(id);
+            var list = GetAll(BGId);
             if (list != null && list.Any(t => t == this)) return;
             Add(this);
         }
 
-        private void Reset()
-        {
-            Id = BGId.NewId;
-        }
+        private void Reset() => Id = BGId.NewId;
 
         //=============================== Static methods
         //static data container for fast components lookup 
@@ -96,19 +89,13 @@ namespace Origine.BGDatabase
             return list[0];
         }
 
-        public static bool TryGet(BGId id, out BGWithId withId)
-        {
-            withId = Get(id);
-            return withId != null;
-        }
-
         /// <summary>
         /// Retrieve all the components with provided ID
         /// </summary>
         public static List<BGWithId> GetAll(BGId id)
         {
             var list = BGUtil.Get(id2Component, id);
-            if (list == null || list.Count == 0) return new();
+            if (list == null || list.Count == 0) return null;
             return list;
         }
 

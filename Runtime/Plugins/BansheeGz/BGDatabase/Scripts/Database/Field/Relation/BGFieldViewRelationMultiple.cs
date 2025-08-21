@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldViewRelationMultiple.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,9 +14,9 @@ namespace Origine.BGDatabase
     /// view multiple relation Field 
     /// </summary>
     [FieldDescriptor(Name = "viewRelationMultiple", Folder = "Relation", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerViewRelationMultiple")]
-    public class BGFieldViewRelationMultiple : BGFieldManyRelationsMultiple
+    public class BGFieldViewRelationMultiple : BGFieldManyRelationsMultiple, BGFieldViewRelationI
     {
-        public const ushort CodeType = 98;
+        public new const ushort CodeType = 98;
         
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
@@ -36,8 +36,9 @@ namespace Origine.BGDatabase
                 return view;
             }
         }
-        
-        
+
+        public BGId ViewId => viewId;
+
         //third parameter to base constructor is not used
         public BGFieldViewRelationMultiple(BGMetaEntity meta, string name, BGMetaView to) : base(meta, name, new List<BGMetaEntity>(){meta})
         {
@@ -86,7 +87,7 @@ namespace Origine.BGDatabase
         //                                              Configuration
         //================================================================================================
         /// <inheritdoc />
-        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig { ViewId = viewId.ToString()});
+        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig { ViewId = viewId.ToString(), ReverseListOrdered = isReversedListOrderIgnored});
 
         /// <inheritdoc />
         public override void ConfigFromString(string config)
@@ -95,22 +96,28 @@ namespace Origine.BGDatabase
             var fromJson = JsonUtility.FromJson<JsonConfig>(config);
             view = null;
             BGId.TryParse(fromJson.ViewId, out viewId);
+            isReversedListOrderIgnored = fromJson.ReverseListOrdered;
+            ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
         }
 
         [Serializable]
         private struct JsonConfig
         {
             public string ViewId;
+            public bool ReverseListOrdered;
         }
 
         /// <inheritdoc />
         public override byte[] ConfigToBytes()
         {
-            var writer = new BGBinaryWriter(20);
+            var writer = new BGBinaryWriter(21);
             //version
-            writer.AddInt(1);
+            writer.AddInt(2);
             //view Id
             writer.AddId(viewId);
+            
+            //v2
+            writer.AddBool(isReversedListOrderIgnored);
 
             return writer.ToArray();
         }
@@ -123,9 +130,17 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
                     view = null;
                     viewId = reader.ReadId();
+
+                    if (version >= 2)
+                    {
+                        isReversedListOrderIgnored = reader.ReadBool();
+                        ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
+                    }
+                    
                     break;
                 }
                 default:

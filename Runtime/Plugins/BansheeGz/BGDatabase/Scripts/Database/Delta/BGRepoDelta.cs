@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoDelta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -55,6 +55,7 @@ namespace Origine.BGDatabase
             added.ApplyTo(repo, repoProtection);
             updated.ApplyTo(repo, repoProtection);
             deleted.ApplyTo(repo, repoProtection);
+            //we do not have to fire any other event because this code is executed on repo loading
             repo.Events.FireAnyChange();
         }
 

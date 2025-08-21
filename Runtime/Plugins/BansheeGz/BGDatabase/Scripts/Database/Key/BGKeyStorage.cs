@@ -1,6 +1,6 @@
 /*
 <copyright file="BGKeyStorage.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -212,6 +212,8 @@ namespace Origine.BGDatabase
             if (!dirty) return;
             Build();
         }
+
+        public void MarkDirty() => dirty = true;
 
         //build internal data storage
         internal void Build()

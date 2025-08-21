@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldRelationMultiple.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,24 +16,12 @@ namespace Origine.BGDatabase
     /// multiple relation Field 
     /// </summary>
     [FieldDescriptor(Name = "relationMultiple", Folder = "Relation", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerRelationMultiple")]
-    public partial class BGFieldRelationMultiple : BGFieldRelationSA<List<BGEntity>, List<BGId>>
+    public partial class BGFieldRelationMultiple : BGFieldRelationSA<List<BGEntity>, List<BGId>>, BGFieldRelationMultipleContract
     {
         public const ushort CodeType = 45;
 
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
-
-        //reusable builder to get rid of GC
-        //safe-to-use in multi-threaded environment
-        private static readonly StringBuilder builder = new StringBuilder();
-
-        //reusable list to get rid of GC
-        //safe-to-use in multi-threaded environment
-        private static readonly List<BGId> TempList = new List<BGId>();
-
-
-        //reusable lists to get rid of GC
-//        private readonly BGIdDictionary<List<BGEntity>> from2ToList = new BGIdDictionary<List<BGEntity>>();
 
         private bool allowDuplicates;
 
@@ -46,25 +34,30 @@ namespace Origine.BGDatabase
             set
             {
                 if (allowDuplicates == value) return;
-                if (!value)
-                    //no duplicates are allowed anymore
-                    Meta.Repo.Events.WithEventsDisabled(() =>
-                    {
-                        Meta.ForEachEntity(entity =>
-                        {
-                            var val = this[entity.Index];
-                            if (val == null || val.Count < 2) return;
-                            var distinctValues = val.Distinct().ToList();
-                            if (val.Count == distinctValues.Count) return;
-                            this[entity.Index] = distinctValues;
-                        });
-                    });
+                if (!value) RemoveDuplicates(this);
 
                 allowDuplicates = value;
                 ReverseCache.AllowDuplicates = value;
                 events.MetaWasChanged(Meta);
             }
         }
+
+        internal static void RemoveDuplicates(BGFieldRelationMultipleContract field)
+        {
+            //no duplicates are allowed anymore
+            field.Repo.Events.WithEventsDisabled(() =>
+            {
+                field.Meta.ForEachEntity(entity =>
+                {
+                    var val = field[entity.Index];
+                    if (val == null || val.Count < 2) return;
+                    var distinctValues = val.Distinct().ToList();
+                    if (val.Count == distinctValues.Count) return;
+                    field[entity.Index] = distinctValues;
+                });
+            });
+        }
+
 
         //for new
         public BGFieldRelationMultiple(BGMetaEntity meta, string name, BGMetaEntity to) : base(meta, name, to)
@@ -79,49 +72,12 @@ namespace Origine.BGDatabase
         //================================================================================================
         //                                              Callbacks
         //================================================================================================
-        /*
-        /// <summary>
-        /// Add toId entity to the list, referenced by entityId  
-        /// </summary>
-        public void AddRelated(int entityIndex, BGId toId)
-        {
-            var toList = EnsureList(entityIndex);
-            if (!allowDuplicates && toList.Contains(toId)) return;
-            ReverseCache.AddRelated(entityIndex, toId);
-            toList.Add(toId);
-            Meta.Repo.Events.FieldWasChanged(MetaId, Id, Meta[entityIndex].Id);
-        }
-
-        /// <summary>
-        /// remove toId entity from the list, referenced by entityId  
-        /// </summary>
-        public void RemoveRelated(int entityIndex, BGId toId)
-        {
-            var list = Store[entityIndex];
-            if (list == null) return;
-            if (!list.Remove(toId)) return;
-            var entity = Meta[entityIndex];
-            ReverseCache.RemoveRelated(entity, toId);
-            Meta.Repo.Events.FieldWasChanged(MetaId, Id, entity.Id);
-        }
-        */
-
-        private List<BGId> EnsureList(int entityIndex)
-        {
-            var result = Store[entityIndex];
-            if (result != null) return result;
-
-            result = new List<BGId>();
-            Store[entityIndex] = result;
-            return result;
-        }
-
         /// <inheritdoc/>
         public override void OnEntityDelete(BGEntity entity)
         {
             if (ReverseCache.Enabled)
             {
-                var related = Store[entity.Index];
+                var related = StoreGet(entity.Index);
                 if (related != null && related.Count > 0)
                     //entity Index is not valid at this point- so we need to pass entity.Id
                     for (var i = 0; i < related.Count; i++)
@@ -135,10 +91,7 @@ namespace Origine.BGDatabase
         //                                              Configuration
         //================================================================================================
         /// <inheritdoc />
-        public override string ConfigToString()
-        {
-            return JsonUtility.ToJson(new JsonConfig { ToId = toId.ToString(), AllowDuplicates = allowDuplicates });
-        }
+        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig { ToId = toId.ToString(), AllowDuplicates = allowDuplicates, ReverseListOrdered = isReversedListOrderIgnored });
 
         /// <inheritdoc />
         public override void ConfigFromString(string config)
@@ -147,6 +100,8 @@ namespace Origine.BGDatabase
             toId = new BGId(jsonConfig.ToId);
             allowDuplicates = jsonConfig.AllowDuplicates;
             ReverseCache.AllowDuplicates = allowDuplicates;
+            isReversedListOrderIgnored = jsonConfig.ReverseListOrdered;
+            ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
         }
 
         [Serializable]
@@ -154,19 +109,23 @@ namespace Origine.BGDatabase
         {
             public string ToId;
             public bool AllowDuplicates;
+            public bool ReverseListOrdered;
         }
 
         /// <inheritdoc />
         public override byte[] ConfigToBytes()
         {
-            var writer = new BGBinaryWriter(20);
+            var writer = new BGBinaryWriter(24);
             //version
-            writer.AddInt(2);
+            writer.AddInt(3);
             //toId
             writer.AddId(toId);
 
             //version 2
             writer.AddBool(allowDuplicates);
+
+            //version 3
+            writer.AddBool(isReversedListOrderIgnored);
 
             return writer.ToArray();
         }
@@ -184,10 +143,17 @@ namespace Origine.BGDatabase
                     break;
                 }
                 case 2:
+                case 3:
                 {
                     toId = reader.ReadId();
                     allowDuplicates = reader.ReadBool();
                     ReverseCache.AllowDuplicates = allowDuplicates;
+                    if (version >= 3)
+                    {
+                        isReversedListOrderIgnored = reader.ReadBool();
+                        ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
+                    }
+
                     break;
                 }
                 default:
@@ -201,32 +167,30 @@ namespace Origine.BGDatabase
         //                                              Value
         //================================================================================================
         /// <inheritdoc />
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-//            Store[index] = ((BGFieldRelationMultiple) fieldFrom).Store[entityIndex];
-
-            var otherField = (BGFieldRelationMultiple)fromField;
-            var value = otherField.Store[fromEntityIndex];
-            ReverseSetRelated(index, value);
-            if (value != null && value.Count > 0)
+            request.Copy(this, () =>
             {
-                var myValue = Store[index];
-                if (myValue == null) Store[index] = new List<BGId>(value);
-                else
+                var value = ((BGFieldRelationMultipleContract)request.FromField).GetStoredValue(request.FromEntityIndex);
+                ReverseSetRelated(request.ToEntityIndex, value);
+                if (value?.Count > 0)
                 {
-                    myValue.Clear();
-                    myValue.AddRange(value);
+                    var myValue = StoreGet(request.ToEntityIndex);
+                    if (myValue == null) StoreSet(request.ToEntityIndex, new List<BGId>(value));
+                    else
+                    {
+                        myValue.Clear();
+                        myValue.AddRange(value);
+                    }
                 }
-            }
-            else ClearValueNoEvent(index);
+                else ClearValueNoEvent(request.ToEntityIndex);
+            });
         }
 
         /// <inheritdoc/>
-        protected override bool AreStoredValuesEqual(List<BGId> myValue, List<BGId> otherValue)
+        protected override bool AreStoredValuesEqual(List<BGId> myValue, List<BGId> otherValue) => AreListsEqual(myValue, otherValue);
+
+        internal static bool AreListsEqual(List<BGId> myValue, List<BGId> otherValue)
         {
             var myEmpty = myValue == null || myValue.Count == 0;
             var otherEmpty = otherValue == null || otherValue.Count == 0;
@@ -243,7 +207,7 @@ namespace Origine.BGDatabase
             return true;
         }
 
-/*
+        /*
         /// <inheritdoc />
         public override bool ClearValue(BGId entityId)
         {
@@ -251,22 +215,29 @@ namespace Origine.BGDatabase
             return base.ClearValue(entityId);
         }
 */
+        private static readonly List<BGId> reusableList = new List<BGId>();
+
+        //use it only in get value method!
+        private BGMetaEntity metaToCached;
 
         /// <inheritdoc />
         public override List<BGEntity> this[int entityIndex]
         {
             get
             {
-                var entityIdList = Store[entityIndex];
+                //micro-optimization code copied from base class
+                if (entityIndex >= StoreCount) ThrowIndexOutOfBoundOnRead(this, entityIndex);
+                var entityIdList = StoreItems[entityIndex];
+
                 if (entityIdList == null || entityIdList.Count == 0) return null;
 
-                var result = new List<BGEntity>();
-
+                var result = new List<BGEntity>(entityIdList.Count);
+                if (metaToCached == null) metaToCached = To;
                 //do not change to foreach!
                 for (var i = 0; i < entityIdList.Count; i++)
                 {
                     var entityId = entityIdList[i];
-                    var entity = To[entityId];
+                    var entity = metaToCached[entityId];
                     if (entity != null) result.Add(entity);
                 }
 
@@ -274,67 +245,155 @@ namespace Origine.BGDatabase
             }
             set
             {
-                if (events.On)
+                var repoEvents = events;
+
+                if (!ReverseCache.Enabled)
                 {
-                    var oldValue = this[entityIndex];
-                    if (BGUtil.ListsValuesEqual(value, oldValue)) return;
+                    //this is faster setters if no event processing is required & reverse cache is disabled
+                    var eventsState = GetEventsState(repoEvents);
+                    switch (eventsState)
+                    {
+                        case BGEventsStateEnum.NoEvents:
+                            var addValues = true;
+                            var myValue = GetStoredValue(entityIndex);
+                            if (myValue == null)
+                            {
+                                if (value?.Count > 0)
+                                {
+                                    myValue = new List<BGId>(value.Count);
+                                    StoreItems[entityIndex] = myValue;
+                                }
+                                else addValues = false;
+                            }
+                            else
+                            {
+                                myValue.Clear();
+                                if (value == null || value.Count == 0) addValues = false;
+                            }
+
+                            if (addValues)
+                            {
+                                foreach (var entity in allowDuplicates ? value : value.Distinct())
+                                {
+                                    if (entity == null) continue;
+                                    if (entity.Meta.Id != toId)
+                                        throw new BGException("Can not assign related entities: one of the entities has wrong meta! Expected $, actual $", To.Name, entity.Meta.Name);
+                                    myValue.Add(entity.Id);
+                                }
+                            }
+                            //no further actions are required
+                            return;
+                    }
+                }
+
+                if (repoEvents.On)
+                {
+                    reusableList.Clear();
+                    var oldValue = GetStoredValue(entityIndex);
+                    if (oldValue != null) reusableList.AddRange(oldValue);
+                    if (AreListsEqual(value, oldValue)) return;
                     var entity = Meta[entityIndex];
-                    FireBeforeValueChanged(entity, oldValue, value);
-                    SetEntityList(entityIndex, value);
-                    FireValueChanged(entity, oldValue, value);
+                    // FireBeforeValueChanged(entity, oldValue, value);
+                    var newValue = SetEntityList(entityIndex, value);
+                    // FireValueChanged(entity, oldValue, value);
+                    FireStoredValueChanged(entity, reusableList, newValue);
+                    reusableList.Clear();
                 }
                 else SetEntityList(entityIndex, value);
             }
         }
 
-        private void SetEntityList(int entityIndex, List<BGEntity> value)
+        internal static bool AreListsEqual<TV>(List<TV> list1, List<BGId> list2) where TV : BGEntity
         {
-            if (value == null || value.Count == 0) ClearValue(entityIndex);
+            var list1Empty = list1 == null || list1.Count == 0;
+            var list2Empty = list2 == null || list2.Count == 0;
+            if (list1Empty && list2Empty) return true;
+            if (list1Empty || list2Empty) return false;
+            var index2 = 0;
+            for (var i = 0; i < list1.Count; i++)
+            {
+                var entity = list1[i];
+                if (entity == null) continue;
+                if (index2 >= list2.Count) return false;
+                if (entity.Id != list2[index2]) return false;
+                index2++;
+            }
+
+            return index2 == list2.Count;
+        }
+
+        public List<T> GetValue<T>(int entityIndex, List<T> result) where T : BGAbstractEntityI
+        {
+            if (result == null) result = new List<T>();
+            else result.Clear();
+
+            //micro-optimization code copied from base class
+            if (entityIndex >= StoreCount) ThrowIndexOutOfBoundOnRead(this, entityIndex);
+            var entityIdList = StoreItems[entityIndex];
+
+            if (entityIdList == null || entityIdList.Count == 0) return result;
+
+            var relatedMeta = To;
+            //do not change to foreach!
+            for (var i = 0; i < entityIdList.Count; i++)
+            {
+                var entityId = entityIdList[i];
+                var entity = relatedMeta[entityId];
+                if (entity != null) result.Add((T)(object)entity);
+            }
+
+            return result;
+        }
+
+        /// <inheritdoc />
+        public List<BGEntity> GetRelatedEntity(int entityIndex) => this[entityIndex];
+
+        /// <inheritdoc />
+        public void SetRelatedEntity(int entityIndex, List<BGEntity> entityList) => this[entityIndex] = entityList;
+
+        private List<BGId> SetEntityList(int entityIndex, List<BGEntity> value)
+        {
+            if (value == null || value.Count == 0)
+            {
+                ClearValueNoEventForRelation(entityIndex);
+                return null;
+            }
+
+            //check entities metas
+            for (var i = 0; i < value.Count; i++)
+            {
+                var entity = value[i];
+                if (entity == null) continue;
+                if (entity.Meta.Id != toId)
+                    throw new BGException("Can not assign related entities: one of the entities has wrong meta! Expected $, actual $", To.Name, entity.Meta.Name);
+            }
+
+            var thisEntity = Meta[entityIndex];
+            var result = StoreGet(entityIndex);
+            if (result == null)
+            {
+                result = new List<BGId>(value.Count);
+                StoreSet(entityIndex, result);
+            }
             else
             {
-                //check entities metas
-                for (var i = 0; i < value.Count; i++)
-                {
-                    var entity = value[i];
-                    if (entity == null) continue;
-                    if (entity.Meta.Id != RelatedMeta.Id)
-                        throw new BGException("Can not assign related entities: one of the entities has wrong meta! Expected $, actual $", RelatedMeta.Name, entity.Meta.Name);
-                }
+                if (ReverseCache.Enabled)
+                    foreach (var relatedId in result)
+                        ReverseCache.RemoveRelated(thisEntity, relatedId);
 
-                var thisEntity = Meta[entityIndex];
-                var result = Store[entityIndex];
-                if (result == null)
-                {
-                    result = new List<BGId>(value.Count);
-                    Store[entityIndex] = result;
-                }
-                else
-                {
-                    if (ReverseCache.Enabled)
-                        foreach (var relatedId in result)
-                            ReverseCache.RemoveRelated(thisEntity, relatedId);
-
-                    result.Clear();
-                }
-
-                var distinctValue = allowDuplicates ? value : value.Distinct();
-                foreach (var entity in distinctValue)
-                {
-                    if (entity == null) continue;
-
-                    ReverseCache.AddRelated(thisEntity, entity.Id);
-                    result.Add(entity.Id);
-                }
-
-                /*
-                //do not change to foreach!
-                for (var i = 0; i < distinctValue.Length; i++)
-                {
-                    var entity = distinctValue[i];
-                    if (entity != null) result.Add(entity.Id);
-                }
-            */
+                result.Clear();
             }
+
+            var distinctValue = allowDuplicates ? value : value.Distinct();
+            foreach (var entity in distinctValue)
+            {
+                if (entity == null) continue;
+
+                ReverseCache.AddRelated(thisEntity, entity.Id);
+                result.Add(entity.Id);
+            }
+
+            return result;
         }
 
         /// <inheritdoc/>
@@ -353,7 +412,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public override void Swap(int entityIndex1, int entityIndex2)
         {
-            //why we need to do it? it looks pointless
+            //we call it because related entities can be ordered
             if (ReverseCache.Enabled)
             {
                 MarkReverseDirty(entityIndex1);
@@ -365,7 +424,7 @@ namespace Origine.BGDatabase
 
         private void MarkReverseDirty(int index)
         {
-            var related = Store[index];
+            var related = StoreGet(index);
             if (related == null || related.Count == 0) return;
             foreach (var relatedId in related)
             {
@@ -388,8 +447,7 @@ namespace Origine.BGDatabase
         private void ReverseRemoveRelated(int entityIndex)
         {
             if (!ReverseCache.Enabled) return;
-
-            var related = Store[entityIndex];
+            var related = StoreGet(entityIndex);
             if (related == null || related.Count == 0) return;
             var entity = Meta[entityIndex];
             for (var i = 0; i < related.Count; i++) ReverseCache.RemoveRelated(entity, related[i]);
@@ -398,26 +456,23 @@ namespace Origine.BGDatabase
         private void ReverseSetRelated(int entityIndex, List<BGId> value)
         {
             if (!ReverseCache.Enabled) return;
-
             ReverseRemoveRelated(entityIndex);
-
             if (value == null || value.Count == 0) return;
             var entity = Meta.GetEntity(entityIndex);
             foreach (var id in value) ReverseCache.AddRelated(entity, id);
         }
 
         /// <inheritdoc/>
-        protected override void BuildReverseCache()
+        public override void BuildReverseCache()
         {
-            Store.ForEachKeyValue((index, valList) =>
+            StoreForEachKeyValue((index, valList) =>
             {
                 if (valList == null || valList.Count == 0) return;
                 var entity = Meta[index];
                 foreach (var val in valList)
                 {
                     if (val.IsEmpty) continue;
-                    var value = ReverseCache.Ensure(val);
-                    value.Add(entity);
+                    ReverseCache.Ensure(val).Add(entity);
                 }
             });
         }
@@ -429,9 +484,9 @@ namespace Origine.BGDatabase
         public override void ClearToValue(BGId entityId)
         {
             Exception exception = null;
-            if (ReverseCache.Enabled) ClearToValue(entityId, ref exception);
+            if (ReverseCache.Enabled) ClearToValueUsingReverseCache(entityId, ref exception);
             else
-                Store.ForEachKeyValue((index, value) =>
+                StoreForEachKeyValue((index, value) =>
                 {
                     if (value == null || value.RemoveAll(id1 => id1 == entityId) == 0) return;
                     try
@@ -454,9 +509,9 @@ namespace Origine.BGDatabase
             Exception exception = null;
             if (ReverseCache.Enabled)
                 foreach (var entityId in entityIds)
-                    ClearToValue(entityId, ref exception);
+                    ClearToValueUsingReverseCache(entityId, ref exception);
             else
-                Store.ForEachKeyValue((index, value) =>
+                StoreForEachKeyValue((index, value) =>
                 {
                     if (value == null) return;
 
@@ -469,21 +524,21 @@ namespace Origine.BGDatabase
                     }
                     catch (Exception e)
                     {
-                        if (exception != null) exception = e;
+                        if (exception == null) exception = e;
                     }
                 });
 
             if (exception != null) throw exception;
         }
 
-        private void ClearToValue(BGId entityId, ref Exception exception)
+        private void ClearToValueUsingReverseCache(BGId entityId, ref Exception exception)
         {
             var list = ReverseCache.Get(entityId);
             if (list != null)
             {
                 foreach (var e in list)
                 {
-                    var value = Store[e.Index];
+                    var value = StoreGet(e.Index);
                     if (value == null || value.RemoveAll(id1 => id1 == entityId) == 0) continue;
                     try
                     {
@@ -501,38 +556,42 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
-        public override List<BGEntity> GetRelatedIn(BGId entityId, List<BGEntity> result = null)
+        public override List<BGEntity> GetRelatedIn(BGId entityId, List<BGEntity> result = null) => GetRelatedIn(entityId, ReverseCache, this, result);
+
+        internal static List<BGEntity> GetRelatedIn(BGId entityId, BGReverseRelationCache ReverseCache, BGFieldRelationMultipleContract field, List<BGEntity> result)
         {
             ReverseCache.Enable(true);
-            if (ReverseCache.Enabled)
+            var list = ReverseCache.Get(entityId);
+            if (result != null)
             {
-                var list = ReverseCache.Get(entityId);
-                if (result != null)
-                {
-                    result.Clear();
-                    if (list != null) result.AddRange(list);
-                }
-                else result = list == null ? new List<BGEntity>() : new List<BGEntity>(list);
-            }
-            else
-            {
-                result = result ?? new List<BGEntity>();
                 result.Clear();
-
-                Store.ForEachKeyValue((index, value) =>
-                {
-                    if (value == null || !value.Contains(entityId)) return;
-
-                    var entity = Meta[index];
-                    if (entity != null) result.Add(entity);
-                });
+                if (list != null) BGReverseRelationCache.CopyNoGC(list, result);
             }
+            else if (list == null) result = new List<BGEntity>();
+            else result = new List<BGEntity>(list);
+
+            return result;
+        }
+
+        public override List<T> GetRelatedInGeneric<T>(BGId entityId, List<T> result = null) => GetRelatedInGeneric(entityId, ReverseCache, result);
+
+        internal static List<T> GetRelatedInGeneric<T>(BGId entityId, BGReverseRelationCache ReverseCache, List<T> result) where T : BGEntity
+        {
+            ReverseCache.Enable(true);
+            var list = ReverseCache.Get(entityId);
+
+            if (result == null) result = new List<T>(list?.Count ?? 0);
+            else result.Clear();
+
+            if (list != null) BGReverseRelationCache.CopyNoGC(list, result);
 
             return result;
         }
 
         /// <inheritdoc/>
-        public override List<BGEntity> GetRelatedIn(HashSet<BGId> entityIds, List<BGEntity> result = null)
+        public override List<BGEntity> GetRelatedIn(HashSet<BGId> entityIds, List<BGEntity> result = null) => GetRelatedIn(entityIds, ReverseCache, this, result);
+
+        internal static List<BGEntity> GetRelatedIn(HashSet<BGId> entityIds, BGReverseRelationCache ReverseCache, BGFieldRelationMultipleContract field, List<BGEntity> result)
         {
             if (entityIds == null || entityIds.Count == 0)
             {
@@ -541,47 +600,17 @@ namespace Origine.BGDatabase
             }
 
             ReverseCache.Enable(true);
-            if (ReverseCache.Enabled)
+            var set = new HashSet<BGEntity>();
+            foreach (var entityId in entityIds)
             {
-                var set = new HashSet<BGEntity>();
-                foreach (var entityId in entityIds)
-                {
-                    var list = ReverseCache.Get(entityId);
-                    if (list == null) continue;
+                var list = ReverseCache.Get(entityId);
+                if (list == null) continue;
 
-                    foreach (var entity in list) set.Add(entity);
-                }
-
-                if (result == null) result = new List<BGEntity>(set);
-                else result.AddRange(set);
-            }
-            else
-            {
-                result = result ?? new List<BGEntity>();
-                result.Clear();
-
-                Store.ForEachKeyValue((index, value) =>
-                {
-                    if (value == null) return;
-
-                    var found = false;
-                    for (var i = 0; i < value.Count; i++)
-                    {
-                        var eId = value[i];
-                        if (entityIds.Contains(eId))
-                        {
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (!found) return;
-
-                    var entity = Meta[index];
-                    if (entity != null) result.Add(entity);
-                });
+                foreach (var entity in list) set.Add(entity);
             }
 
+            if (result == null) result = new List<BGEntity>(set);
+            else result.AddRange(set);
             return result;
         }
 
@@ -591,7 +620,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override byte[] ToBytes(int entityIndex)
         {
-            var result = Store[entityIndex];
+            var result = StoreItems[entityIndex];
             if (result == null || result.Count == 0) return null;
 
             var list = new List<byte>();
@@ -610,22 +639,64 @@ namespace Origine.BGDatabase
             if (segment.Count == 0) ClearValueNoEventForRelation(entityIndex);
             else
             {
-                var result = Store[entityIndex] ?? new List<BGId>();
+                var result = new List<BGId>(segment.Count / 16);
                 for (var i = 0; i < segment.Count; i = i + 16) result.Add(new BGId(segment.Array, segment.Offset + i));
 
-                if (ReverseCache.Enabled) ReverseSetRelated(entityIndex, result);
-                Store[entityIndex] = result;
+                ReverseSetRelated(entityIndex, result);
+                StoreItems[entityIndex] = result;
+            }
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                var entityIndex = cellRequest.EntityIndex;
+                var offset = cellRequest.Offset;
+                try
+                {
+                    const int valueSize = BGFieldId.Size;
+                    //remove? too expensive
+                    if (cellRequest.Count % valueSize != 0)
+                        throw new BGException("Can not convert byte array to value. Wrong byte array size $. Should be dividable by $", cellRequest.Count, valueSize);
+                    var count = cellRequest.Count / valueSize;
+                    if (count == 0) ClearValueNoEventForRelation(entityIndex);
+                    else
+                    {
+                        var list = StoreItems[entityIndex];
+                        if (list == null) list = new List<BGId>(count);
+                        else
+                        {
+                            list.Clear();
+                            if (list.Capacity < count) list.Capacity = count;
+                        }
+
+                        StoreItems[entityIndex] = list;
+
+                        var upperLimit = offset + valueSize * count;
+                        for (var cursor = offset; cursor < upperLimit; cursor += valueSize) list.Add(new BGId(array, cursor));
+                    }
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
+                }
             }
         }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex)
         {
-            var ids = Store[entityIndex];
+            var ids = StoreItems[entityIndex];
             if (ids == null || ids.Count == 0) return "";
 
             var meta = To;
-            builder.Length = 0;
+            var builder = new StringBuilder();
             foreach (var id in ids)
             {
                 if (builder.Length != 0) builder.Append(A);
@@ -644,19 +715,15 @@ namespace Origine.BGDatabase
             else
             {
                 var ids = value.Split(AA, StringSplitOptions.RemoveEmptyEntries);
-                TempList.Clear();
-                foreach (var id in ids) TempList.Add(IdFromString(id));
+                var result = new List<BGId>();
+                foreach (var id in ids) result.Add(IdFromString(id));
 
-                if (TempList.Count == 0) ClearValueNoEventForRelation(entityIndex);
+                if (result.Count == 0) ClearValueNoEventForRelation(entityIndex);
                 else
                 {
-                    if (ReverseCache.Enabled) ReverseSetRelated(entityIndex, TempList);
-                    var targetList = EnsureList(entityIndex);
-                    targetList.Clear();
-                    targetList.AddRange(TempList);
+                    if (ReverseCache.Enabled) ReverseSetRelated(entityIndex, result);
+                    StoreSet(entityIndex, result);
                 }
-
-                TempList.Clear();
             }
         }
 
@@ -672,6 +739,11 @@ namespace Origine.BGDatabase
         {
             var entityName = entity?.Name;
             if (entityName == null) return null;
+            return TrimEntityName(entityName);
+        }
+
+        public static string TrimEntityName(string entityName)
+        {
             entityName = entityName.Trim();
             var separatorIndex = entityName.IndexOf(A);
             if (separatorIndex >= 0) entityName = entityName.Replace("" + A, "");

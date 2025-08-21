@@ -1,6 +1,6 @@
 /*
 <copyright file="BGResizer.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -29,7 +29,8 @@ namespace Origine.BGDatabase.Editor
 
         public bool Active => startPos >= 0;
 
-        public void Process(int width, float height, Action<float> resizeStarted, Action<float> dragging) => Process(width, width, height, resizeStarted, dragging);
+        public void Process(int width, float height, Action<float> resizeStarted, Action<float> dragging) =>
+            Process(width, width, height, resizeStarted, dragging);
 
         public void Process(int guiWidth, int inputWidth, float height, Action<float> resizeStarted, Action<float> dragging)
         {
@@ -41,10 +42,13 @@ namespace Origine.BGDatabase.Editor
                 var delta = inputWidth - guiWidth;
                 inputRect = new Rect(guiRect.x - delta * .5f, guiRect.y, guiRect.width + delta, guiRect.height);
             }
+
             Process(guiRect, inputRect, resizeStarted, dragging);
         }
 
-        public void Process(Rect rect, Action<float> resizeStarted, Action<float> dragging, bool forceMouseDown = false) => Process(rect, rect, resizeStarted, dragging, forceMouseDown);
+        public void Process(Rect rect, Action<float> resizeStarted, Action<float> dragging, bool forceMouseDown = false) =>
+            Process(rect, rect, resizeStarted, dragging, forceMouseDown);
+
         public void Process(Rect guiRect, Rect inputRect, Action<float> resizeStarted, Action<float> dragging, bool forceMouseDown = false)
         {
             Gui(guiRect);
@@ -56,11 +60,7 @@ namespace Origine.BGDatabase.Editor
         {
             var mousePos = Event.current.mousePosition;
 
-            if (startPos > 0 && Event.current.type == EventType.MouseUp)
-            {
-                startPos = -1;
-                return;
-            }
+            if (CheckCancellation()) return;
 
             EditorGUIUtility.AddCursorRect(rect, useVertical ? MouseCursor.ResizeVertical : MouseCursor.ResizeHorizontal);
             if (Event.current.type == EventType.MouseDown || forceMouseDown)
@@ -83,9 +83,21 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
+        public bool CheckCancellation()
+        {
+            var type = Event.current.type;
+            if (startPos > 0 && (type == EventType.MouseUp || type == EventType.MouseLeaveWindow))
+            {
+                startPos = -1;
+                return true;
+            }
+
+            return false;
+        }
+
         public void Gui(Rect rect)
         {
-            if (!skipUi) GUI.DrawTextureWithTexCoords(new Rect(rect){y = rect.y + 2}, BGBinaryResources.BGCheckerbox.Texture, new Rect(0, 0, 1, 1));
+            if (!skipUi) GUI.DrawTextureWithTexCoords(new Rect(rect) { y = rect.y + 2 }, BGBinaryResources.BGCheckerbox.Texture, new Rect(0, 0, 1, 1));
         }
     }
 }

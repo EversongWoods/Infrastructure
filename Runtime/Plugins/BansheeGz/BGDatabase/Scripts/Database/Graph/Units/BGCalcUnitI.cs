@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -94,5 +94,7 @@ namespace Origine.BGDatabase
         /// Remove the port  
         /// </summary>
         void RemovePort(BGCalcPortI port);
+
+        bool IsEqual(BGCalcUnitI other);
     }
 }

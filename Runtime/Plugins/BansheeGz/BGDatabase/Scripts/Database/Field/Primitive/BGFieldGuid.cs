@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldGuid.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Guid Field 
     /// </summary>
     [FieldDescriptor(Name = "guid", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerGuid")]
-    public partial class BGFieldGuid : BGFieldCachedStructA<Guid>
+    public partial class BGFieldGuid : BGFieldCachedStructA<Guid>, BGBinaryBulkLoaderStruct
     {
         public const ushort CodeType = 30;
 
@@ -51,6 +51,21 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            var tempArray = new byte[SizeOfTheValue];
+            for (var i = 0; i < entitiesCount; i++)
+            {
+                var startIndex = offset + (SizeOfTheValue * i);
+                Buffer.BlockCopy(array, startIndex, tempArray, 0, SizeOfTheValue);
+                StoreItems[i] = new Guid(tempArray);
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

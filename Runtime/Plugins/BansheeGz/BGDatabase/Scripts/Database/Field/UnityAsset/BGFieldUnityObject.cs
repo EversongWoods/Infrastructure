@@ -1,12 +1,17 @@
 /*
 <copyright file="BGFieldUnityObject.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
+
+#if !BG_SA
 using Object = UnityEngine.Object;
+#endif
+
+
 
 namespace Origine.BGDatabase
 {
@@ -53,7 +58,7 @@ namespace Origine.BGDatabase
                 else
                 {
                     if (!value.IsSubclassOf(typeof(Object)))
-                        throw new BGException("Can not change assetType, cause submitted value type is not inherited from UnityEngine.Object, value=$", value.FullName);
+                        throw new BGException("Can not change assetType because submitted value type is not inherited from UnityEngine.Object, value=$", value.FullName);
                     assetType = value;
                     assetTypeName = value.AssemblyQualifiedName;
                 }

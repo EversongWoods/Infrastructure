@@ -1,10 +1,11 @@
 /*
 <copyright file="BGFieldEntityName.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Text;
 
 namespace Origine.BGDatabase
 {
@@ -12,9 +13,10 @@ namespace Origine.BGDatabase
     /// Field for entity name
     /// </summary>
     [FieldDescriptor(ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerEntityName")]
-    public partial class BGFieldEntityName : BGFieldString
+    public partial class BGFieldEntityName : BGFieldStringA, BGFieldEntityNameContract
     {
         public new const ushort CodeType = 47;
+
         /// <inheritdoc/>
         public override ushort TypeCode => CodeType;
 
@@ -24,6 +26,7 @@ namespace Origine.BGDatabase
         public override string Description => "Entity's name";
 
         private bool nameEmpty;
+
         /// <summary>
         /// is provided field is name field
         /// </summary>
@@ -39,15 +42,15 @@ namespace Origine.BGDatabase
             {
                 if (nameEmpty == value) return;
                 nameEmpty = value;
-                
-                if (nameEmpty) Store.Clear();
+
+                if (nameEmpty) StoreClear();
                 else base.OnCreate();
             }
         }
 
         //can we use this method????
         // public override bool EmptyContent => nameEmpty;
-        
+
         /// <inheritdoc />
         public override string this[int entityIndex]
         {
@@ -67,7 +70,7 @@ namespace Origine.BGDatabase
                 Meta.ForEachField(field => field.OnNameChange(entityIndex));
             }
         }
-        
+
         /// <inheritdoc/>
         public override string this[BGId entityId]
         {
@@ -93,20 +96,21 @@ namespace Origine.BGDatabase
         //================================================================================================
         /// <summary>
         /// This is faster alternative to standard slower this[BGId id] method
+        /// This is used from Binary reader only, so we can skip range check
         /// </summary>
-        public void SetEntityValue(int entityIndex, string value)
+        internal void SetEntityValue(int entityIndex, string value)
         {
             if (nameEmpty) return;
-            Store[entityIndex] = value;
+            StoreItems[entityIndex] = value;
         }
 
-        /// <inheritdoc/>
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
         {
             if (nameEmpty) return;
             //copying values usually means batch changes- so it's better to invalidate cache than rebuild it on each copy
             Meta.InvalidateNameCache();
-            base.CopyValue(fromField, fromEntityId, fromEntityIndex, toEntityId);
+            base.CopyValue(request);
         }
 
         /// <inheritdoc/>
@@ -126,8 +130,15 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
-            if (nameEmpty) return ;
+            if (nameEmpty) return;
             base.FromBytes(entityIndex, segment);
+        }
+
+        /// <inheritdoc />
+        public override void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            if (nameEmpty) return;
+            base.FromBytes(request);
         }
 
         /// <inheritdoc/>
@@ -171,6 +182,7 @@ namespace Origine.BGDatabase
             if (nameEmpty)
             {
                 if (!(field is BGField<string> typed)) return false;
+                if ((field is BGFieldEntityName eName && eName.nameEmpty)) return true;
                 return string.IsNullOrEmpty(typed[otherEntityIndex]);
             }
 

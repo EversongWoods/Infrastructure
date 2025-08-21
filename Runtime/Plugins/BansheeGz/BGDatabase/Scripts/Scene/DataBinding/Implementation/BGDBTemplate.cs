@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDBTemplate.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -55,18 +55,23 @@ namespace Origine.BGDatabase
                 EnsureTarget();
                 if (error != null) return null;
 
-                if (binder == null || !string.Equals(binder.Template, template)) binder = TextProcessor.Process(template);
-
-                if (binder.Error != null)
-                {
-                    error = binder.Error;
-                    return null;
-                }
-
-                var result = binder.Bind();
-                if (binder.Error != null) error = binder.Error;
-                return result;
+                return GetValue();
             }
+        }
+
+        public override object GetValue()
+        {
+            if (binder == null || !string.Equals(binder.Template, template)) binder = TextProcessor.Process(template);
+
+            if (binder.Error != null)
+            {
+                error = binder.Error;
+                return null;
+            }
+
+            var result = binder.Bind();
+            if (binder.Error != null) error = binder.Error;
+            return result;
         }
 
         /// <inheritdoc/>
@@ -74,10 +79,7 @@ namespace Origine.BGDatabase
         {
             RemoveFieldsListeners();
             var fields = Binder.Fields;
-            fields.ForEach(info =>
-            {
-                eventHandlers.Add(new FieldEventHandler(info.MetaId, info.FieldId, info.EntityId, action));
-            });
+            fields.ForEach(info => eventHandlers.Add(new FieldEventHandler(info.MetaId, info.FieldId, info.EntityId, action)));
             return eventHandlers.Count;
         }
     }

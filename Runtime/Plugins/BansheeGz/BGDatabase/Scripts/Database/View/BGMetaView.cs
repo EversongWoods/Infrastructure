@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -36,6 +36,20 @@ namespace Origine.BGDatabase
                 var commentNull = string.IsNullOrEmpty(oldComment);
                 if (newCommentNull && commentNull) return;
                 base.Comment = value;
+                FireViewChanged();
+            }
+        }
+        /// <inheritdoc/>
+        public override string ControllerType
+        {
+            set
+            {
+                var oldControllerType = base.ControllerType;
+                if (string.Equals(value, oldControllerType)) return;
+                var newControllerNull = string.IsNullOrEmpty(value);
+                var controllerNull = string.IsNullOrEmpty(oldControllerType);
+                if (newControllerNull && controllerNull) return;
+                base.ControllerType = newControllerNull ? null : value;
                 FireViewChanged();
             }
         }
@@ -96,7 +110,7 @@ namespace Origine.BGDatabase
                         if (!(field is BGAbstractRelationI relation)) continue;
                         switch (relation)
                         {
-                            case BGFieldViewRelationSingle relationI:
+                            case BGFieldViewRelationSingleContract relationI:
                             {
                                 var relatedView = relationI.View;
                                 if (relatedView == null || !Equals(relatedView, this)) continue;
@@ -213,6 +227,7 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
                     //params
                     var id = binder.ReadId();
@@ -236,6 +251,8 @@ namespace Origine.BGDatabase
                         view.Mappings.Add(binder.ReadId());
                     });
 
+                    if (version >= 2) view.ControllerType = binder.ReadString();
+
                     return view;
                 }
                 default:
@@ -248,7 +265,7 @@ namespace Origine.BGDatabase
         // flush table to binary stream
         internal static void ToBinary(BGBinaryWriter builder, BGMetaView view)
         {
-            const int version = 1;
+            const int version = 2;
 
             //version
             builder.AddInt(version);
@@ -273,6 +290,9 @@ namespace Origine.BGDatabase
             {
                 foreach (var metaId in view.Mappings.IncludedMetas) builder.AddId(metaId);
             }, view.Mappings.MappingsCount);
+            
+            //v2
+            builder.AddString(view.ControllerType);
         }
 
 
@@ -304,6 +324,7 @@ namespace Origine.BGDatabase
             var clone = BGMetaView.Create(repo, Id, Name);
             clone.Addon = Addon;
             clone.Comment = Comment;
+            clone.ControllerType = ControllerType;
 
             var cloneDelegateRepo = new BGRepo();
             delegateMeta.Repo.CloneTo(cloneDelegateRepo, null, null, false);
@@ -345,6 +366,7 @@ namespace Origine.BGDatabase
         {
             if (!string.Equals(Name, t2.Name)) return false;
             if (!string.Equals(Comment, t2.Comment)) return false;
+            if (!string.Equals(ControllerType, t2.ControllerType)) return false;
             if (!Mappings.DeepEqual(t2.Mappings)) return false;
             if (DelegateMeta.CountFields != t2.DelegateMeta.CountFields) return false;
 
@@ -353,7 +375,7 @@ namespace Origine.BGDatabase
                 var field = DelegateMeta.GetField(i);
                 var field2 = t2.DelegateMeta.GetField(i);
                 if (field.Name != field2.Name) return false;
-                if (field.GetType() != field2.GetType()) return false;
+                if (!BGReplacementUtils.AreFieldTypesEqual(field,field2)) return false;
             }
 
             return true;
@@ -373,10 +395,10 @@ namespace Origine.BGDatabase
                 {
                     switch (relation)
                     {
-                        case BGFieldViewRelationSingle relationSingle:
+                        case BGFieldViewRelationSingleContract relationSingle:
                         {
                             var rowRef = relationSingle.GetStoredValue(entity.Index);
-                            if (rowRef == null || rowRef.MetaId != metaId) return;
+                            if (rowRef.IsEmpty || rowRef.MetaId != metaId) return;
                             result++;
                             break;
                         }
@@ -384,7 +406,7 @@ namespace Origine.BGDatabase
                         {
                             var list = relationMultiple.GetStoredValue(entity.Index);
                             if (list == null || list.Count == 0) return;
-                            if (list.Find(rowRef => rowRef?.MetaId == metaId) == null) return;
+                            if (list.Find(rowRef => !rowRef.IsEmpty && rowRef.MetaId == metaId).IsEmpty) return;
                             result++;
                             break;
                         }

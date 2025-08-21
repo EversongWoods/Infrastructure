@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldRect.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// Rect Field 
     /// </summary>
     [FieldDescriptor(Name = "rect", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerRect")]
-    public partial class BGFieldRect : BGFieldCachedStructA<Rect>
+    public partial class BGFieldRect : BGFieldCachedStructA<Rect>, BGFieldRectContract
     {
         public const ushort CodeType = 67;
         
@@ -84,6 +84,32 @@ namespace Origine.BGDatabase
                 result.height = BGFieldFloat.ValueFromBytes(new ArraySegment<byte>(array, offset + 12, 4));
 
                 this[entityIndex] = result;
+            }
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (Size * i);
+                    var result = Rect.zero;
+                    result.x = BitConverter.ToSingle(array, startIndex);
+                    result.y = BitConverter.ToSingle(array, startIndex + 4);
+                    result.width = BitConverter.ToSingle(array, startIndex + 8);
+                    result.height = BitConverter.ToSingle(array, startIndex + 12);
+
+                    StoreItems[i] = result;
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (Size * i), Size));
             }
         }
 

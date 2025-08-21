@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitDbSet.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -44,15 +44,15 @@ namespace Origine.BGDatabase
                         ValueInput(new BGCalcTypeCodeEnum(fieldEnumI.EnumType), field.Name, field.Id.ToString());
                         break;
                     case BGListI _:
-                    case BGFieldRelationMultiple _:
+                    case BGFieldRelationMultipleContract _:
                     case BGFieldManyRelationsMultiple _:
                     case BGFieldNested _:
                         ValueInput(BGCalcTypeCodeRegistry.List, field.Name, field.Id.ToString());
                         break;
-                    case BGFieldRelationSingle relation:
+                    case BGFieldRelationSingleContract relation:
                         ValueInput(new BGCalcTypeCodeEntityRuntime(relation.RelatedMeta), field.Name, field.Id.ToString());
                         break;
-                    case BGFieldManyRelationsSingle _:
+                    case BGFieldManyRelationsSingleContract _:
                         ValueInput(BGCalcTypeCodeRegistry.Entity, field.Name, field.Id.ToString());
                         break;
                     default:

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldLocalizedA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,6 +21,9 @@ namespace Origine.BGDatabase
         public BGId ToId => toId;
 
         public BGMetaLocalization To => Meta.Repo.GetMeta<BGMetaLocalization>(toId);
+
+        //not used currently
+        public bool IsReversedListOrderIgnored { get; set; }
 
         //================================================================================================
         //                                              Constructors
@@ -74,12 +77,28 @@ namespace Origine.BGDatabase
             result = result ?? new List<BGEntity>();
             result.Clear();
 
-            Store.ForEachKeyValue((index, toEntityId) =>
+            StoreForEachKeyValue((index, toEntityId) =>
             {
                 if (toEntityId != entityId) return;
 
                 var entity = Meta[index];
                 if (entity != null) result.Add(entity);
+            });
+            return result;
+        }
+
+        public List<T1> GetRelatedInGeneric<T1>(BGId entityId, List<T1> result = null) where T1 : BGEntity
+        {
+            //is this method useless?
+            result = result ?? new List<T1>();
+            result.Clear();
+
+            StoreForEachKeyValue((index, toEntityId) =>
+            {
+                if (toEntityId != entityId) return;
+
+                var entity = Meta[index];
+                if (entity != null) result.Add((T1)entity);
             });
             return result;
         }
@@ -90,7 +109,7 @@ namespace Origine.BGDatabase
             result = result ?? new List<BGEntity>();
             result.Clear();
 
-            Store.ForEachKeyValue((index, id) =>
+            StoreForEachKeyValue((index, id) =>
             {
                 if (id.IsEmpty || !entityIds.Contains(id)) return;
                 var entity = Meta[index];
@@ -105,7 +124,7 @@ namespace Origine.BGDatabase
             var index = -1;
             try
             {
-                Store.ForEachKeyValue((i, to) =>
+                StoreForEachKeyValue((i, to) =>
                 {
                     if (to != entityId) return;
 
@@ -115,7 +134,7 @@ namespace Origine.BGDatabase
             }
             catch (ExitGUIException)
             {
-                Store[index] = BGId.Empty;
+                StoreItems[index] = BGId.Empty;
             }
         }
 
@@ -129,14 +148,14 @@ namespace Origine.BGDatabase
             var metaTo = To;
             if (metaTo == null) return null;
 
-            var toEntityId = Store[entityIndex];
+            var toEntityId = StoreGet(entityIndex);
             if (toEntityId.IsEmpty)
             {
                 //if no related id is present- we'll create new one
                 var entity = Meta[entityIndex];
                 if (entity == null) return null; //is this possible?
                 OnEntityCreate(entity);
-                toEntityId = Store[entityIndex];
+                toEntityId = StoreGet(entityIndex);
             }
 
 
@@ -281,18 +300,18 @@ namespace Origine.BGDatabase
 
         public override byte[] ToBytes(int entityIndex)
         {
-            return Store[entityIndex].ToByteArray();
+            return StoreItems[entityIndex].ToByteArray();
         }
 
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
-            if (segment.Count != 16) Store[entityIndex] = BGId.Empty;
-            else Store[entityIndex] = new BGId(segment.Array, segment.Offset);
+            if (segment.Count != 16) StoreItems[entityIndex] = BGId.Empty;
+            else StoreItems[entityIndex] = new BGId(segment.Array, segment.Offset);
         }
 
         public override string ToString(int entityIndex)
         {
-            var toEntityId = Store[entityIndex];
+            var toEntityId = StoreItems[entityIndex];
             if (toEntityId == BGId.Empty) return "";
             var meta = To;
             return BGFieldRelationSingle.IdToString(toEntityId, meta?[toEntityId]);
@@ -302,11 +321,11 @@ namespace Origine.BGDatabase
 
         public override void FromString(int entityIndex, string value)
         {
-            if (string.IsNullOrEmpty(value)) Store[entityIndex] = BGId.Empty;
+            if (string.IsNullOrEmpty(value)) StoreItems[entityIndex] = BGId.Empty;
             else
             {
                 var id1 = BGFieldRelationSA<BGEntity, BGId>.IdFromString(value);
-                Store[entityIndex] = id1;
+                StoreItems[entityIndex] = id1;
             }
 
             /*
@@ -337,7 +356,7 @@ namespace Origine.BGDatabase
             if (toLocale == null) return;
             var toEntity = toLocale.NewEntity();
             toEntity.Name = entity.Meta.Name + "." + entity.Name + "." + Name;
-            Store[entity.Index] = toEntity.Id;
+            StoreSet(entity.Index, toEntity.Id);
         }
 
         public override void OnEntityDelete(BGEntity entity)
@@ -364,7 +383,7 @@ namespace Origine.BGDatabase
             if (toLocale != null)
             {
                 var toRemove = new List<BGEntity>();
-                Store.ForEachKeyValue((from, to) =>
+                StoreForEachKeyValue((from, to) =>
                 {
                     var entity = toLocale[to];
                     if (entity == null) return;
@@ -377,12 +396,14 @@ namespace Origine.BGDatabase
             base.Delete();
         }
 
-        private BGEntity GetRelatedEntity(int entityIndex)
+        public BGEntity GetRelatedEntity(int entityIndex)
         {
-            var id = Store[entityIndex];
+            var id = StoreGet(entityIndex);
             if (id == BGId.Empty) return null;
             var toMeta = To;
             return toMeta?[id];
         }
+
+        public void SetRelatedEntity(int entityIndex, BGEntity entity) => throw new NotImplementedException();
     }
 }

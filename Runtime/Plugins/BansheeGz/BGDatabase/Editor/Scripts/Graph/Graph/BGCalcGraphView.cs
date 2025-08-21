@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcGraphView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -267,7 +267,7 @@ namespace Origine.BGDatabase.Editor
         public Vector2 GetGraphMousePosition(Vector2 pos)
         {
             var windowRoot = BGCalcWindow.LastWindow.rootVisualElement;
-            var windowMousePosition = windowRoot.ChangeCoordinatesTo(windowRoot.parent, pos - BGCalcWindow.LastWindow.position.position);
+            var windowMousePosition = windowRoot.ChangeCoordinatesTo(windowRoot.parent, pos - BGCalcWindow.LastWindow.position.position - new Vector2(0, 22));
             var graphMousePosition = ToGraphCoordinates(windowMousePosition);
             return graphMousePosition;
         }

@@ -1,9 +1,10 @@
 /*
 <copyright file="BGToolClearFieldValues.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -12,8 +13,7 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGToolClearFieldValues : BGEntityTool
     {
-        private int fieldIndex;
-        private string fieldName;
+        private BGField field;
         private bool selectedRowsOnly;
 
         public override string Title => "Clear field values";
@@ -21,22 +21,17 @@ namespace Origine.BGDatabase.Editor
         public override string Description => "This utility clears all values for a chosen field";
 
         protected override Vector2 Size => new Vector2(400, 300);
+        protected override bool RequireWindow => true;
+
+        public override bool IsEnabled(BGMetaEntity meta) => !BGLocalizationUglyHacks.IsLocalesTable(meta);
 
         public override void Ui()
         {
             //field
-            var fieldList = new List<string> { "No field" };
-            var meta = Meta;
-            meta.ForEachField(field => fieldList.Add(field.Name), field =>
+            ShowField(Meta, field, f => field = f, f =>
             {
-                if (field.ReadOnly) return field is BGStorable<string>;
+                if (f.ReadOnly) return f is BGStorable<string>;
                 return true;
-            });
-
-            BGEditorUtility.Popup("Field", fieldIndex, fieldList.ToArray(), newVal =>
-            {
-                fieldIndex = newVal;
-                fieldName = fieldIndex == 0 ? null : fieldList[fieldIndex];
             });
 
             BGEditorUtility.Horizontal(() =>
@@ -48,15 +43,14 @@ namespace Origine.BGDatabase.Editor
 
         public override void DoIt()
         {
-            BGEditorUtility.ExitIf(string.IsNullOrEmpty(fieldName), "Please, choose the field");
-            BGEditorUtility.ExitIf(!Meta.HasField(fieldName), "Please, choose the field");
+            BGEditorUtility.ExitIf(field == null, "Please choose the field");
+            BGEditorUtility.ExitIf(field.IsDeleted, "Please reopen the window because the context was lost");
             BGEditorUtility.ExitIf(selectedRowsOnly && Selection.Count == 0, "No rows selected");
-
-            var field = Meta.GetField(fieldName);
 
             var repoProtection = BGAddonManagerModding.RepoProtection;
             Meta.ForEachEntity(entity => field.ClearValue(entity.Index), entity => (!selectedRowsOnly || Selection.IsSelected(entity)) &&
                                                                                    (repoProtection == null || !repoProtection.IsEditDisabled(field.MetaId, field.Id, entity.Id)));
         }
+
     }
 }

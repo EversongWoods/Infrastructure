@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerEnumShort.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,9 +10,6 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGFieldManagerEnumShort : BGFieldManagerEnumAbstract<short>
     {
-        protected override void NewField(BGMetaEntity meta, string name, Type enumType)
-        {
-            new BGFieldEnumShort(meta, name, enumType);
-        }
+        protected override void NewField(BGMetaEntity meta, string name, Type enumType) => new BGFieldEnumShort(meta, name, enumType);
     }
 }

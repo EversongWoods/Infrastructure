@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldArrayByte.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Field with byte array value type
     /// </summary>
     [FieldDescriptor(Name = "byteArray", Folder = "Special", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerArrayByte")]
-    public class BGFieldArrayByte : BGFieldCachedStructArrayA<byte>
+    public class BGFieldArrayByte : BGFieldCachedStructArrayA<byte>, BGBinaryBulkLoaderClass
     {
         public const ushort CodeType = 1;
         
@@ -49,9 +49,31 @@ namespace Origine.BGDatabase
         {
             var segmentCount = segment.Count;
             if (segmentCount == 0) ClearValueNoEvent(entityIndex);
-            else Store[entityIndex] = BGUtil.ToArray(segment);
+            else StoreItems[entityIndex] = BGUtil.ToArray(segment);
         }
 
+        /// <inheritdoc />
+        public virtual void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            for (var i = 0; i < length; i++)
+            {
+                var cellRequest = requests[i];
+                try
+                {
+                    var result = new byte[cellRequest.Count];
+                    Buffer.BlockCopy(array, cellRequest.Offset, result, 0, cellRequest.Count);
+                    StoreItems[cellRequest.EntityIndex] = result;
+                }
+                catch (Exception e)
+                {
+                    request.OnError?.Invoke(e);
+                }
+            }
+        }
+        
         /// <inheritdoc/>
         public override string ToString(int entityIndex)
         {
@@ -69,7 +91,7 @@ namespace Origine.BGDatabase
             else
             {
                 if (value.Length > 1 && value[0] == '\'') value = value.Substring(1);
-                Store[entityIndex] = Convert.FromBase64String(value);
+                StoreItems[entityIndex] = Convert.FromBase64String(value);
             }
         }
 

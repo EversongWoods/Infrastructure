@@ -1,11 +1,12 @@
 /*
 <copyright file="BGPaneSettingsEnums.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -43,7 +44,9 @@ namespace Origine.BGDatabase.Editor
                 {
                     BGEditorUtility.Horizontal(BGStyle.TableBack, () =>
                     {
-                        if (BGEditorUtility.Button("Help")) Application.OpenURL("https://www.Origine.com/BGDatabase/SupportedFields/guide_change_enum_type.html");
+                        if (BGEditorUtility.Button(new GUIContent("Help", "Open help page about changing enum type in your browser"))) 
+                            Application.OpenURL("https://www.Origine.com/BGDatabase/SupportedFields/guide_change_enum_type.html");
+                        
                         using (BGUsingEditor.DisableGUI(mappingTable.MappingData?.items?.Count==0))
                         {
                             BGEditorUtility.Label("Once the conflict is solved- press on both buttons->");
@@ -91,12 +94,14 @@ namespace Origine.BGDatabase.Editor
             private set => BGEditorPrefs.EnumsMap = value == null ? null : JsonUtility.ToJson(value);
         }
 
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         [Serializable]
         internal class MappingData
         {
             public List<MappingItem> items = new List<MappingItem>();
         }
 
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         [Serializable]
         internal class MappingItem
         {

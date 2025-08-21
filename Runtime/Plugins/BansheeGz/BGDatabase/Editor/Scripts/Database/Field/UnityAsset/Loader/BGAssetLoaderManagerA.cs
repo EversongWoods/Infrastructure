@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAssetLoaderManagerA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,11 +27,33 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        public static BGAssetLoaderManagerA GetManager(Type fieldType) => BGUtil.Get(Type2Manager, fieldType);
+        public static BGAssetLoaderManagerA GetManager(Type loaderType) => BGUtil.Get(Type2Manager, loaderType);
 
         public class AssetLoaderManagerDescriptor : BGAttribute
         {
             public Type Target;
+        }
+
+        private static readonly BGAssetLoaderManagerResources resourcesManager = new BGAssetLoaderManagerResources();
+        private static readonly BGAssetLoaderManagerAddressables addressablesManager = new BGAssetLoaderManagerAddressables();
+
+        public static BGAssetLoaderManagerA GetShared(BGAssetLoaderA loader)
+        {
+            BGAssetLoaderManagerA loaderManager;
+            switch (loader)
+            {
+                case BGAssetLoaderResources _:
+                    loaderManager = resourcesManager;
+                    break;
+                case BGAssetLoaderAddressables _:
+                    loaderManager = addressablesManager;
+                    break;
+                default:
+                    loaderManager = GetManager(loader.GetType());
+                    break;
+            }
+
+            return loaderManager;
         }
 
         //================================================================================================

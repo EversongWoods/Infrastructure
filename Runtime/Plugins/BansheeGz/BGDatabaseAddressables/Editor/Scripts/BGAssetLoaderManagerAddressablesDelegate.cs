@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace Origine.BGDatabase.Editor
 {
-    [BGPlugin(Version = "1.3")]
+    [BGPlugin(Version = "1.5")]
     public class BGAssetLoaderManagerAddressablesDelegate : BGAssetLoaderManagerAddressables.BGAssetLoaderManagerDelegate
     {
         private static readonly SubAssetsCache cache = new SubAssetsCache();
@@ -33,11 +33,11 @@ namespace Origine.BGDatabase.Editor
 
                 BGEditorUtility.ExitIf(!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out var guid, out long _), "Can not find asset GUID for path", relativePath);
 
-                var settings = AddressableAssetSettingsDefaultObject.GetSettings(false);
+                var settings = AddressableAssetSettingsDefaultObject.Settings;
 
                 BGEditorUtility.ExitIf(settings == null, "There are no addressables settings in the project! Default location is [Assets/AddressableAssetsData/AddressableAssetSettings]");
 
-                var entry = FindByGuid(settings, guid);
+                var entry = Find(guid);
                 BGEditorUtility.ExitIf(entry == null, "Asset is not addressable!");
 
                 newPathAction(loader is BGAssetLoaderAddressablesByGuid ? entry.guid : entry.address);
@@ -53,9 +53,10 @@ namespace Origine.BGDatabase.Editor
             var guid = AssetDatabase.AssetPathToGUID(assetPath);
             BGException.ThrowIf(guid == null, "Can not find asset guid: $" + assetPath);
 
-            var settings = AddressableAssetSettingsDefaultObject.GetSettings(false);
+            var settings = AddressableAssetSettingsDefaultObject.Settings;
             BGException.ThrowIf(settings == null, "There is no addressables setting in the project");
-            var assetEntry = FindByGuid(settings, guid);
+            
+            var assetEntry = Find(guid);
             BGException.ThrowIf(assetEntry == null, "Asset is not addressable!");
 
             return assetLoader is BGAssetLoaderAddressablesByGuid ? guid : assetEntry.address;
@@ -89,23 +90,29 @@ namespace Origine.BGDatabase.Editor
             return result.Length == 0 ? null : result.ToArray();
         }
 
-        private static AddressableAssetEntry FindByGuid(AddressableAssetSettings settings, string guid)
-        {
-            return settings.FindAssetEntry(guid) ?? Find(guid, true);
-        }
+        // private static AddressableAssetEntry FindByGuid(string guid) => Find(guid);
 
-        private static AddressableAssetEntry Find(string path, bool forceCacheUpdate = false)
+        public static AddressableAssetEntry Find(string path)
         {
             var settings = AddressableAssetSettingsDefaultObject.GetSettings(false);
             if (settings == null) return null;
 
-            var useGuid = Guid.TryParse(path, out var guid);
+            var useGuid = Guid.TryParse(path, out _);
+            
+            //Step 1 use cache with subassets (subassets are added automatically under folders)
+            var cachedEntry = GetFromCache(useGuid, path);
+            if (cachedEntry != null) return cachedEntry;
 
-            //Step 1 shallow search (by entries)
+
+            //Step 2 search (by entries)
             if (useGuid)
             {
-                var entry = settings.FindAssetEntry(guid.ToString());
-                if (entry != null) return entry;
+                var entry = settings.FindAssetEntry(path);
+                if (entry != null)
+                {
+                    cache.AddGuid(path, entry);
+                    return entry;
+                }
             }
             else
             {
@@ -117,27 +124,18 @@ namespace Origine.BGDatabase.Editor
                     if (entries == null) continue;
                     foreach (var entry in entries)
                     {
-                        var found = string.Equals(entry.address, path);
-                        if (!found) continue;
-
+                        if (!string.Equals(entry.address, path)) continue;
+                        cache.AddAddress(path, entry);
                         return entry;
                     }
                 }
             }
-
-            //Step 2 use cache with subassets (subassets are added automatically under folders)
-            return GetFromCache(useGuid, path);
+            return null;
         }
 
-        private static AddressableAssetEntry GetFromCache(bool useGuid, string path)
-        {
-            return useGuid ? cache.GetByGuid(path) : cache.GetByAddress(path);
-        }
+        private static AddressableAssetEntry GetFromCache(bool useGuid, string path) => useGuid ? cache.GetByGuid(path) : cache.GetByAddress(path);
 
-        public static void UpdateCache()
-        {
-            cache.ForceUpdate();
-        }
+        public static void UpdateCache() => cache.ForceUpdate();
 
         /// <summary>
         /// retrieving subassets (assets under folders) is super slow, so we need this cache
@@ -157,7 +155,7 @@ namespace Origine.BGDatabase.Editor
             //entry was found inside cache- but AssetDatabase was not able to find the actual asset 
             public bool cacheObsolete = true;
 
-            private bool ShouldRun => (cacheObsolete);
+            private bool ShouldRun => cacheObsolete;
 
 
             public AddressableAssetEntry GetByGuid(string guid)
@@ -203,6 +201,8 @@ namespace Origine.BGDatabase.Editor
                     address2entry[entry.address] = entry;
                 }
             }
+            public void AddGuid(string guid, AddressableAssetEntry entry) => guid2entry[guid] = entry;
+            public void AddAddress(string address, AddressableAssetEntry entry) => address2entry[address] = entry;
 
             /*
             private void OnModification(AddressableAssetSettings arg1, AddressableAssetSettings.ModificationEvent arg2, object arg3)

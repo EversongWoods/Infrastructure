@@ -1,25 +1,31 @@
 /*
 <copyright file="BGAddonSettings.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase
 {
     /// <summary>
-    /// Let you to fine-tune some parameters. 
+    /// Let you fine-tune some parameters. 
     /// See  <a href="http://www.Origine.com/BGDatabase/Addons/Settings/">this link</a> for more details.
     /// </summary>
     [AddonDescriptor(Name = "Settings", ManagerType = "Origine.BGDatabase.Editor.BGAddonManagerSettings")]
     public partial class BGAddonSettings : BGAddon
     {
+        public enum FormatEnum : byte
+        {
+            Binary,
+            Json
+        }
+
+        private FormatEnum format;
         private bool multiThreadedLoading;
         private bool zippedContent;
+        private bool useCustomFormatters;
 
         private string encryptorType;
         private string encryptorConfig;
@@ -113,6 +119,34 @@ namespace Origine.BGDatabase
                 return encryptor;
             }
         }
+
+        /// <summary>
+        /// format to use while serialization 
+        /// </summary>
+        public FormatEnum Format
+        {
+            get => format;
+            set
+            {
+                if (format == value) return;
+                format = value;
+                FireChange();
+            }
+        }
+        
+        /// <summary>
+        /// Enables the usage of custom string value formatters for JSON serialization 
+        /// </summary>
+        public bool UseCustomFormatters
+        {
+            get => useCustomFormatters;
+            set
+            {
+                if (useCustomFormatters == value) return;
+                useCustomFormatters = value;
+                FireChange();
+            }
+        }
         //================================================================================================
         //                                              Configuration
         //================================================================================================
@@ -126,7 +160,9 @@ namespace Origine.BGDatabase
                 ZippedContent = zippedContent,
                 EncryptorType = encryptorType,
                 EncryptorConfig = encryptorConfig,
-                EncryptSaveLoadAddon = encryptSaveLoadAddon
+                EncryptSaveLoadAddon = encryptSaveLoadAddon,
+                Format = format,
+                UseCustomFormatters = useCustomFormatters
             });
             return configToString;
         }
@@ -140,6 +176,8 @@ namespace Origine.BGDatabase
             encryptorType = fromJson.EncryptorType;
             encryptorConfig = fromJson.EncryptorConfig;
             encryptSaveLoadAddon = fromJson.EncryptSaveLoadAddon;
+            format = fromJson.Format;
+            useCustomFormatters = fromJson.UseCustomFormatters;
         }
 
         [Serializable]
@@ -150,6 +188,8 @@ namespace Origine.BGDatabase
             public string EncryptorType;
             public string EncryptorConfig;
             public bool EncryptSaveLoadAddon;
+            public FormatEnum Format;
+            public bool UseCustomFormatters;
         }
 
         /// <inheritdoc />
@@ -158,7 +198,7 @@ namespace Origine.BGDatabase
             var writer = new BGBinaryWriter(32);
 
             //version
-            writer.AddInt(2);
+            writer.AddInt(4);
 
             //fields
             writer.AddBool(multiThreadedLoading);
@@ -166,6 +206,12 @@ namespace Origine.BGDatabase
             writer.AddString(encryptorType);
             writer.AddString(encryptorConfig);
             writer.AddBool(encryptSaveLoadAddon);
+
+            //v3
+            writer.AddByte((byte)format);
+            
+            //v4
+            writer.AddBool(useCustomFormatters);
 
             return writer.ToArray();
         }
@@ -184,12 +230,16 @@ namespace Origine.BGDatabase
                     break;
                 }
                 case 2:
+                case 3:
+                case 4:
                 {
                     multiThreadedLoading = reader.ReadBool();
                     zippedContent = reader.ReadBool();
                     encryptorType = reader.ReadString();
                     encryptorConfig = reader.ReadString();
                     encryptSaveLoadAddon = reader.ReadBool();
+                    if (version >= 3) format = (FormatEnum)reader.ReadByte();
+                    if (version >= 4) useCustomFormatters = reader.ReadBool();
                     break;
                 }
                 default:
@@ -209,7 +259,9 @@ namespace Origine.BGDatabase
                 zippedContent = zippedContent,
                 encryptorType = encryptorType,
                 encryptorConfig = encryptorConfig,
-                encryptSaveLoadAddon = encryptSaveLoadAddon
+                encryptSaveLoadAddon = encryptSaveLoadAddon,
+                format = format,
+                useCustomFormatters = useCustomFormatters,
             };
             return clone;
         }
@@ -221,6 +273,12 @@ namespace Origine.BGDatabase
             if (encryptorClass == null) throw new BGException("Can not find encryptor type $", type);
             if (!typeof(BGEncryptor).IsAssignableFrom(encryptorClass)) throw new BGException("Encryptor type $ does not implement BGEncryptor interface ", type);
             return (BGEncryptor)Activator.CreateInstance(encryptorClass);
+        }
+
+        public static FormatEnum GetFormat(BGRepo repo)
+        {
+            var settingsAddon = repo.Addons.Get<BGAddonSettings>();
+            return settingsAddon==null ? FormatEnum.Binary : settingsAddon.format;
         }
     }
 }

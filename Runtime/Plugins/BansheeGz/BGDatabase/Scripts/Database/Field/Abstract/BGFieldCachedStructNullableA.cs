@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedStructNullableA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// <summary>
     /// Basic class for a field with nullable struct value type
     /// </summary>
-    public abstract partial class BGFieldCachedStructNullableA<T> : BGFieldCachedA<T?>, BGStructNullableI where T : struct
+    public abstract partial class BGFieldCachedStructNullableA<T> : BGFieldCachedA<T?>, BGStructNullableI, BGBinaryBulkLoaderClass where T : struct
     {
         protected abstract int ValueSize { get; }
 
@@ -38,10 +38,10 @@ namespace Origine.BGDatabase
                     if (Nullable.Equals(oldValue, value)) return;
                     var entity = Meta[entityIndex];
                     FireBeforeValueChanged(entity, oldValue, value);
-                    Store[entityIndex] = value;
+                    StoreSet(entityIndex, value);
                     FireValueChanged(entity, oldValue, value);
                 }
-                else Store[entityIndex] = value;
+                else StoreSet(entityIndex, value);
             }
         }
 
@@ -65,7 +65,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override byte[] ToBytes(int entityIndex)
         {
-            var value = Store[entityIndex];
+            var value = StoreItems[entityIndex];
             return value == null ? null : ValueToBytes(value.Value);
         }
 
@@ -78,9 +78,43 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestClass request)
+        {
+            var array = request.Array;
+            var requests = request.CellRequests;
+            var length = requests.Length;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < length; i++)
+                {
+                    var cellRequest = requests[i];
+                    try
+                    {
+                        StoreItems[cellRequest.EntityIndex] = ValueFromBytes(array, cellRequest.Offset);
+                    }
+                    catch (Exception e)
+                    {
+                        request.OnError?.Invoke(e);
+                    }
+                }
+            }
+            else
+            {
+                //this code is probably will never be used because Unity does not support any BigEndian platform!
+                for (var i = 0; i < length; i++)
+                {
+                    var cellRequest = requests[i];
+                    FromBytes(cellRequest.EntityIndex, new ArraySegment<byte>(array, cellRequest.Offset, ValueSize));
+                }
+            }
+        }
+
+        protected abstract T ValueFromBytes(byte[] array, int offset);
+
+        /// <inheritdoc />
         public override string ToString(int entityIndex)
         {
-            var value = Store[entityIndex];
+            var value = StoreItems[entityIndex];
             return value == null ? "" : ValueToString(value.Value);
         }
 

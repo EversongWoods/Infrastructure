@@ -1,11 +1,10 @@
 /*
 <copyright file="BGRelatedEntitiesTable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -40,10 +39,10 @@ namespace Origine.BGDatabase.Editor
             {
                 value.Clear();
                 var related = getter();
-                if (related != null && related.Count > 0) value.AddRange(related);
+                if (related?.Count > 0) value.AddRange(related);
                 return value;
             };
-            selection = new BGTableSelectionByIndex(this);
+            selection = new BGTableSelectionByIndex(() => Provider()?.Count ?? 0);
 
             Add(new Column("Included Entities")
             {
@@ -80,6 +79,8 @@ namespace Origine.BGDatabase.Editor
 
         public override void Gui()
         {
+            selection.Comply();
+            
             //toolbar
             BGEditorUtility.Horizontal(() =>
             {
@@ -225,83 +226,6 @@ namespace Origine.BGDatabase.Editor
             }
 
             public override void OnGui(BGEntity row, BGFieldViewContext context) => table.selection.ColumnGui(row, context, true);
-        }
-
-        private class BGTableSelectionByIndex : BGTableSelection
-        {
-            private readonly BGRelatedEntitiesTable table;
-            private readonly BitArray selected;
-            public bool InsideTableGui = false;
-            public int CurrentRow;
-
-            public BGTableSelectionByIndex(BGRelatedEntitiesTable table)
-            {
-                this.table = table;
-                selected = new BitArray(table.Provider()?.Count ?? 0);
-            }
-
-            public override int Count
-            {
-                get
-                {
-                    var count = 0;
-                    for (var i = 0; i < selected.Count; i++)
-                    {
-                        if (selected.Get(i)) count++;
-                    }
-
-                    return count;
-                }
-            }
-
-            public override void Clear() => selected.Length = 0;
-
-            public override bool Add(BGObject obj)
-            {
-                CheckInsideTableGui();
-                selected.Set(CurrentRow, true);
-                return true;
-            }
-
-            public override bool Remove(BGObject obj)
-            {
-                CheckInsideTableGui();
-                selected.Set(CurrentRow, false);
-                return true;
-            }
-
-            public override bool IsSelected(BGObject obj)
-            {
-                CheckInsideTableGui();
-                return selected.Get(CurrentRow);
-            }
-
-            private void CheckInsideTableGui()
-            {
-                if (!InsideTableGui) throw new Exception("incorrect BGTableSelectionByIndex usage- not inside table gui");
-            }
-
-            public void Comply()
-            {
-                var values = table.Provider();
-                if (values == null) return;
-                if (values.Count > selected.Count) selected.Length = values.Count;
-            }
-
-            public void RemoveAt(int currentRow)
-            {
-                for (var i = currentRow; i < selected.Count - 1; i++) selected[i] = selected[i + 1];
-                selected.Length -= 1;
-            }
-
-            public void Swap(int i1, int i2) => (selected[i1], selected[i2]) = (selected[i2], selected[i1]);
-
-            public bool Get(int i) => selected[i];
-
-            public void DeselectAll()
-            {
-                for (var i = 0; i < selected.Count; i++) selected[i] = false;
-            }
         }
     }
 }

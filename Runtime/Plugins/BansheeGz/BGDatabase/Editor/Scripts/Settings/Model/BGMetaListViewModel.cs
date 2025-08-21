@@ -1,14 +1,16 @@
 /*
 <copyright file="BGMetaListViewModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public class BGMetaListViewModel
     {
@@ -18,15 +20,9 @@ namespace Origine.BGDatabase.Editor
         public string Id;
         public string Name;
 
-        public bool IsHidden(BGMetaEntity meta)
-        {
-            return Hidden != null && Hidden.Contains(meta.Id.ToString());
-        }
+        public bool IsHidden(BGMetaEntity meta) => Hidden != null && Hidden.Contains(meta.Id.ToString());
 
-        protected bool Equals(BGMetaListViewModel other)
-        {
-            return Id == other.Id;
-        }
+        protected bool Equals(BGMetaListViewModel other) => Id == other.Id;
 
         public override bool Equals(object obj)
         {
@@ -36,19 +32,10 @@ namespace Origine.BGDatabase.Editor
             return Equals((BGMetaListViewModel)obj);
         }
 
-        public override int GetHashCode()
-        {
-            return Id.GetHashCode();
-        }
+        public override int GetHashCode() => Id.GetHashCode();
 
-        public static bool operator ==(BGMetaListViewModel left, BGMetaListViewModel right)
-        {
-            return Equals(left, right);
-        }
+        public static bool operator ==(BGMetaListViewModel left, BGMetaListViewModel right) => Equals(left, right);
 
-        public static bool operator !=(BGMetaListViewModel left, BGMetaListViewModel right)
-        {
-            return !Equals(left, right);
-        }
+        public static bool operator !=(BGMetaListViewModel left, BGMetaListViewModel right) => !Equals(left, right);
     }
 }

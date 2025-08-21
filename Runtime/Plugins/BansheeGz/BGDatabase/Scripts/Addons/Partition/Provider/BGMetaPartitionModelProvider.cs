@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaPartitionModelProvider.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -51,17 +51,21 @@ namespace Origine.BGDatabase
             //check if table supports partitioning
             if (!BGAddonPartition.SupportPartitioningField(meta)) return null;
 
-            if (meta is BGMetaNested)
+            if (meta is BGMetaNestedContract)
             {
                 //special case for nested tables
-                var chain = new List<BGFieldRelationSingle>();
+                var chain = new List<BGFieldRelationSingleContract>();
                 var currentMeta = meta;
-                while (currentMeta is BGMetaNested nested)
+                var counter = 0;
+                const int maxLevel = 10000;
+                while (currentMeta is BGMetaNestedContract nested && counter++ < maxLevel)
                 {
                     var relation = nested.OwnerRelation;
                     chain.Add(relation);
                     currentMeta = relation.To;
                 }
+
+                if (counter >= maxLevel) throw new Exception($"Unexpected error while trying to find top level nested table owner. More than {maxLevel} levels found");
 
                 for (var i = chain.Count - 1; i >= 0; i--)
                 {
@@ -69,7 +73,7 @@ namespace Origine.BGDatabase
                     var model = GetDefault(relation.To);
                     if (model == null) continue;
 
-                    var chainToDelegate = new BGFieldRelationSingle[i + 1];
+                    var chainToDelegate = new BGFieldRelationSingleContract[i + 1];
                     for (var j = 0; j <= i; j++) chainToDelegate[j] = chain[j];
                     return new BGMetaPartitionModelNested(chainToDelegate, model);
                 }
@@ -80,7 +84,13 @@ namespace Origine.BGDatabase
         }
 
         //get default partitioning model
-        protected static BGMetaPartitionModelDefault GetDefault(BGMetaEntity meta)
+        public static BGMetaPartitionModelDefault GetDefault(BGMetaEntity meta)
+        {
+            var field = GetPartitionField(meta);
+            return field != null ? new BGMetaPartitionModelDefault(field) : null;
+        }
+
+        private static BGField GetPartitionField(BGMetaEntity meta)
         {
             var field = meta.GetField(BGAddonPartition.PartitionFieldName, false);
             if (field == null) return null;
@@ -88,12 +98,15 @@ namespace Origine.BGDatabase
             var targetField = false;
             switch (field)
             {
-                case BGFieldByte _:
-                case BGFieldShort _:
-                case BGFieldInt _:
+                case BGFieldByteContract _:
+                case BGFieldShortContract _:
+                case BGFieldIntContract _:
+                case BGFieldByteNullable _:
+                case BGFieldShortNullable _:
+                case BGFieldIntNullable _:
                     targetField = true;
                     break;
-                case BGFieldRelationSingle single:
+                case BGFieldRelationSingleContract single:
                 {
                     if (string.Equals(single.RelatedMeta.Name, BGAddonPartition.PartitionMetaName)
                         && string.Equals(single.Name, BGAddonPartition.PartitionFieldName)) targetField = true;
@@ -101,9 +114,7 @@ namespace Origine.BGDatabase
                 }
             }
 
-            if (targetField) return new BGMetaPartitionModelDefault(field);
-
-            return null;
+            return targetField ? field : null;
         }
 
         /// <summary>

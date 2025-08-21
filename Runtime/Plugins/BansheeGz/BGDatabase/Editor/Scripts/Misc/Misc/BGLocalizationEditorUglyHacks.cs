@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationEditorUglyHacks.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -40,7 +40,7 @@ namespace Origine.BGDatabase.Editor
             var fullname = meta.GetType().FullName;
             if (string.Equals(fullname, "Origine.BGDatabase.BGMetaLocalizationSettings")) return false;
             if (string.Equals(fullname, "Origine.BGDatabase.BGMetaLocalization")) return false;
-            if (meta is BGMetaNested nested && string.Equals(nested.Name, "Locale"))
+            if (meta is BGMetaNestedContract nested && string.Equals(nested.Name, "Locale"))
             {
                 var relatedMeta = nested.OwnerRelation.RelatedMeta.GetType().FullName;
                 if (string.Equals(relatedMeta, "Origine.BGDatabase.BGMetaLocalizationSettings")) return false;
@@ -52,10 +52,8 @@ namespace Origine.BGDatabase.Editor
         //========================================================================
         //                 BGEditorDataBinderFieldGo
         //========================================================================
-        public static bool IsLocalizationSingleValue(BGMetaEntity meta)
-        {
-            return meta.GetType().FullName.Equals("Origine.BGDatabase.BGMetaLocalizationSingleValue");
-        }
+        public static bool IsLocalizationSingleValue(BGMetaEntity meta) => meta.GetType().FullName.Equals("Origine.BGDatabase.BGMetaLocalizationSingleValue");
+        public static bool IsLocalization(BGMetaEntity meta) => meta.GetType().FullName.Equals("Origine.BGDatabase.BGMetaLocalization");
 
         public static bool IsAssignableFrom(Type type, BGMetaEntity meta)
         {
@@ -81,7 +79,7 @@ namespace Origine.BGDatabase.Editor
             return property.GetValue(meta, (object[])null) as Type;
         }
 
-        public static void DataBinderFillSpecialFields(BGMetaEntity meta, List<BGFieldRelationSingle> basePath, List<BGDBField.FieldPath> fieldList)
+        public static void DataBinderFillSpecialFields(BGMetaEntity meta, List<BGFieldRelationSingleContract> basePath, List<BGDBField.FieldPath> fieldList)
         {
             if (IsLocalizationSingleValue(meta)) fieldList.Add(new BGDBField.FieldPath(DataBinderLocale, basePath));
         }
@@ -90,7 +88,7 @@ namespace Origine.BGDatabase.Editor
         //                 Settings
         //========================================================================
         public static string SettingsModelClass => "Origine.BGDatabase.Editor.BGSettingsLocalization";
-        
+
         //========================================================================
         //                 Bolt
         //========================================================================
@@ -105,13 +103,15 @@ namespace Origine.BGDatabase.Editor
         //========================================================================
         public static bool ExcludedFromBatchUpdate(BGField field)
         {
-            if (field is BGRelationI && field.GetType().FullName.Contains("BGFieldLocalized")) return true;
+            if (IsLocalizedField(field)) return true;
             if (field.GetType().FullName.StartsWith("Origine.BGDatabase.BGFieldLocale", StringComparison.Ordinal)) return true;
 
-            if (string.Equals(field.Meta.Name, "Locale") && field.Meta is BGMetaNested && field is BGFieldEntityName) return true;
+            if (string.Equals(field.Meta.Name, "Locale") && field.Meta is BGMetaNestedContract && field is BGFieldEntityName) return true;
 
             return false;
         }
+
+        public static bool IsLocalizedField(BGField field) => field is BGRelationI && field.GetType().FullName.Contains("BGFieldLocalized");
 
         //========================================================================
         //                 rows update
@@ -125,13 +125,14 @@ namespace Origine.BGDatabase.Editor
                     return true;
             }
 
-            if (meta is BGMetaNested && "Locale".Equals(meta.Name)) return true;
+            if (meta is BGMetaNestedContract && "Locale".Equals(meta.Name)) return true;
             return false;
         }
 
         public static void ResetStyles()
         {
-            var resourcesTypes = new[] { "Origine.BGDatabase.Editor.BGLocalizationResourcesLight", "Origine.BGDatabase.Editor.BGLocalizationResourcesDark" };
+            var resourcesTypes = new[]
+                { "Origine.BGDatabase.Editor.BGLocalizationResourcesLight", "Origine.BGDatabase.Editor.BGLocalizationResourcesDark" };
             var styleTypes = new[] { "Origine.BGDatabase.Editor.BGStyleLocalizationLight", "Origine.BGDatabase.Editor.BGStyleLocalizationDark" };
 
             foreach (var resourcesTypeStr in resourcesTypes)
@@ -165,6 +166,19 @@ namespace Origine.BGDatabase.Editor
                 var method = iconType.GetMethod("Reset", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
                 if (method != null) method.Invoke(null, null);
             }
+        }
+
+        public static void AddCopyPasteProcessors(List<BGCopyPasteProcessorI> prototypes)
+        {
+            AddCopyPasteProcessor(prototypes, "Origine.BGDatabase.Editor.BGCopyPasteProcessorLocalized");
+            AddCopyPasteProcessor(prototypes, "Origine.BGDatabase.Editor.BGCopyPasteProcessorLocale");
+            AddCopyPasteProcessor(prototypes, "Origine.BGDatabase.Editor.BGCopyPasteProcessorLocaleString");
+        }
+
+        private static void AddCopyPasteProcessor(List<BGCopyPasteProcessorI> prototypes, string clazz)
+        {
+            var type = BGUtil.GetType(clazz);
+            if (type != null) prototypes.Add((BGCopyPasteProcessorI)Activator.CreateInstance(type));
         }
     }
 }

@@ -1,7 +1,14 @@
 fileFormatVersion: 2
-guid: d01f00326f704d04783fc0967acb4cf2
+guid: 84c806cd00fe2fa4caffe81d56fc7542
 DefaultImporter:
   externalObjects: {}
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 114740
+  packageName: BG Localization
+  packageVersion: 1.9.1
+  assetPath: Assets/Origine/BGLocalization/Editor/Res/BGLocalizationDarkSkin.dat
+  uploadId: 778977

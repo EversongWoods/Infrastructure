@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerGradient.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -36,7 +36,7 @@ namespace Origine.BGDatabase.Editor
 
         protected override Gradient Edit(Rect position, Gradient value)
         {
-            //we need to use reflection cause Unity 2017 has this method as private 
+            //we need to use reflection because Unity 2017 has this method as private 
             return EditorMethod.Invoke(null, new object[] { position, value }) as Gradient;
         }
     }

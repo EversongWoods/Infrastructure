@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDsFileBased.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -52,7 +52,8 @@ namespace Origine.BGDatabase
         {
             return JsonUtility.ToJson(new Settings
             {
-                Path = Path
+                Path = Path,
+                ActionsType = ActionsType,
             });
         }
 
@@ -61,11 +62,13 @@ namespace Origine.BGDatabase
         {
             var settings = JsonUtility.FromJson<Settings>(config);
             Path = settings.Path;
+            ActionsType = settings.ActionsType;
         }
 
         [Serializable]
         protected class Settings
         {
+            public ActionsTypeEnum ActionsType;
             public string Path;
         }
     }

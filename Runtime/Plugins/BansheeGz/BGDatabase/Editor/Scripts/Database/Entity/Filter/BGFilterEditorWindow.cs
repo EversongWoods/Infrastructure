@@ -1,15 +1,17 @@
 /*
 <copyright file="BGFilterEditorWindow.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     public partial class BGFilterEditorWindow : EditorWindow
     {
         private FilterWindowContext filterContext;
@@ -69,7 +71,7 @@ namespace Origine.BGDatabase.Editor
             {
                 BGEditorUtility.UniformStyle(() =>
                 {
-                    GUILayout.Label("Please, re-open this window, cause context was lost.", BGStyle.Attention);
+                    GUILayout.Label("Please re-open this window, because the context was lost.", BGStyle.Attention);
                 });
                 return;
             }

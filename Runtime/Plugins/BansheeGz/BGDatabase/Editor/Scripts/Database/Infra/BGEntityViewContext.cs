@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntityViewContext.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,16 +14,23 @@ namespace Origine.BGDatabase.Editor
             Editor
         }
 
-        public readonly BGHistoryManager HistoryManager;
+        // public readonly BGHistoryManager HistoryManager;
         private readonly ModeEnum mode;
         public ViewSource Widget;
-
+        //the immediate table parent   
+        public readonly BGViewWithDelegate parentView;
+        
         public ModeEnum Mode => mode;
 
         public BGEntityViewContext(ModeEnum mode, BGHistoryManager historyManager)
         {
-            HistoryManager = historyManager;
+            // HistoryManager = historyManager;
             this.mode = mode;
+        }
+        public BGEntityViewContext(ModeEnum mode, BGHistoryManager historyManager, BGViewWithDelegate parentView)
+        {
+            this.mode = mode;
+            this.parentView = parentView;
         }
 
         public void SetLastUpdatedFieldId(BGId fieldId)

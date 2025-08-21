@@ -42,10 +42,11 @@ namespace Origine.BGDatabase.Editor
                     if (field == null || !BGSyncIdConfig.IsSupported(field)) return new BGExcelIdResolverId(logger);
                     switch (field)
                     {
-                        case BGFieldString fieldString:
-                            return new BGExcelIdResolverFieldString(logger, fieldString){PrintWarnings = printWarnings};
-                        case BGFieldInt fieldInt:
-                            return new BGExcelIdResolverFieldInt(logger, fieldInt){PrintWarnings = printWarnings};
+                        case BGFieldStringContract _:
+                        case BGFieldEntityNameContract _:
+                            return new BGExcelIdResolverFieldString(logger, (BGField<string>)field){PrintWarnings = printWarnings};
+                        case BGFieldIntContract fieldInt:
+                            return new BGExcelIdResolverFieldInt(logger, (BGField<int>)fieldInt){PrintWarnings = printWarnings};
                         default:
                             throw new BGException("Can not create id resolver, field type is $, field=$", field.GetType().FullName, field.FullName);
                     }

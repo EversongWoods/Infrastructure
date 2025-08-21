@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSplitPaneAddon.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -67,7 +67,8 @@ namespace Origine.BGDatabase.Editor
             if (string.IsNullOrEmpty(state.AddonCurrent)) return;
             try
             {
-                listView.Selected = listView.Provider().Find(view => view.Name.Equals(state.AddonCurrent));
+                var views = listView.Provider();
+                if (views != null) listView.Selected = views.Find(view => view.Name.Equals(state.AddonCurrent));
             }
             catch (ExitGUIException)
             {

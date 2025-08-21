@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFlowCanvasMetaAV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -29,7 +29,7 @@ namespace Origine.BGDatabase.Editor
                 customProcessor = Activator.CreateInstance(customProcessorType) as FlowCanvasCustomMetaProcessorI;
             
             ClassName = context.ClassNameProvider(context.Meta.Name) + (classNamePostfix ?? "");
-            Add(BGExtensionClassesMeta.GetMetaProperty(context.Meta));
+            Add(new BGExtensionClassesMetaProperty(context.Meta, context.AddonCodeGen, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
             var locator = Locator;
             locator?.AddGetIndexMethod(this);
@@ -57,7 +57,7 @@ namespace Origine.BGDatabase.Editor
             {
                 if (forSet && field.ReadonlyFinal) return;
                 FieldProcessor processor;
-                if (fieldType2Processor.TryGetValue(field.GetType(), out var processorType))
+                if (fieldType2Processor.TryGetValue(BGReplacementUtils.GetFieldType(field), out var processorType))
                 {
                     processor = Activator.CreateInstance(processorType) as FieldProcessor;
                     if (forSet && processor.DoNoSupportSetter) return;
@@ -81,12 +81,14 @@ namespace Origine.BGDatabase.Editor
             public readonly BGMetaEntity Meta;
             public readonly Func<BGField, string> FieldNameProvider;
             public readonly Func<string, string> ClassNameProvider;
+            public readonly BGAddonCodeGen AddonCodeGen;
 
-            public BuildContext(int version, BGMetaEntity meta, Func<BGField, string> fieldNameProvider, Func<string, string> classNameProvider, string category) : base(category)
+            public BuildContext(int version, BGMetaEntity meta, Func<BGField, string> fieldNameProvider, Func<string, string> classNameProvider, string category, BGAddonCodeGen addonCodeGen) : base(category)
             {
                 Meta = meta;
                 FieldNameProvider = fieldNameProvider;
                 ClassNameProvider = classNameProvider;
+                AddonCodeGen = addonCodeGen;
             }
         }
         

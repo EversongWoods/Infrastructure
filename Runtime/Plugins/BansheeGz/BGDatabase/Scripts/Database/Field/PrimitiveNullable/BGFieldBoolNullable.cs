@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldBoolNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// nullable bool Field 
     /// </summary>
     [FieldDescriptor(Name = "bool?", Folder = "Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerBoolNullable")]
-    public partial class BGFieldBoolNullable : BGFieldCachedStructNullableA<bool>
+    public partial class BGFieldBoolNullable : BGFieldCachedStructNullableA<bool>, BGFieldBoolNullableContract
     {
         public const ushort CodeType = 36;
 
@@ -43,6 +43,8 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override bool ValueFromBytes(ArraySegment<byte> segment) => BGFieldBool.ValueFromBytes(segment);
+
+        protected override bool ValueFromBytes(byte[] array, int offset) => array[offset] != 0;
 
         /// <inheritdoc/>
         protected override string ValueToString(bool value) => BGFieldBool.ValueToString(value);

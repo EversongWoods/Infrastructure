@@ -1,6 +1,6 @@
 /*
 <copyright file="BGImportStructureExcel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -42,7 +42,7 @@ namespace Origine.BGDatabase.Editor
                 {
                     BGEditorUtility.TextField(new GUIContent("Excel file path", "File path to excel file"), path, s => path = s);
 
-                    if (BGEditorUtility.Button("Choose a file", 90))
+                    if (BGEditorUtility.Button("Choose a file", 92))
                     {
                         string folder = null;
                         if (!string.IsNullOrEmpty(path))
@@ -82,13 +82,15 @@ namespace Origine.BGDatabase.Editor
                 BGEditorUtility.Horizontal(() =>
                 {
                     GUILayout.Label("Excel plugin is not installed", BGStyle.Attention);
-                    if (BGEditorUtility.Button("Download", 100)) Application.OpenURL(BGDsExcel.PluginPage);
+                    if (BGEditorUtility.Button(new GUIContent("Download", "Open plugin home page in your browser"), 100)) 
+                        Application.OpenURL(BGDsExcel.PluginPage);
                 });
             else if (!(service is BGExcelDataStructureProvider))
                 BGEditorUtility.Horizontal(() =>
                 {
                     GUILayout.Label("Excel plugin is outdated", BGStyle.Attention);
-                    if (GUILayout.Button("Download the latest version")) Application.OpenURL(BGDsExcel.PluginPage);
+                    if (GUILayout.Button(new GUIContent("Download the latest version", "Open plugin home page in your browser"))) 
+                        Application.OpenURL(BGDsExcel.PluginPage);
                 });
         }
 
@@ -107,7 +109,7 @@ namespace Origine.BGDatabase.Editor
             {
                 logger = logger,
                 content = fileContent,
-                useXml = useXml
+                useXml = useXml,
             });
         }
 

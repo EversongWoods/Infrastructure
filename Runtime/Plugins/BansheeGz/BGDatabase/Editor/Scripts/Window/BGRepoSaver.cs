@@ -1,6 +1,6 @@
 /*
 <copyright file="BGRepoSaver.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,6 +12,7 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGRepoSaver : BGSaverA
     {
+        //this window can be null
         private readonly BGRepoWindow window;
 
         public BGRepoSaver(BGRepoWindow window, Action refresh) : base(refresh) => this.window = window;
@@ -46,6 +47,13 @@ namespace Origine.BGDatabase.Editor
             base.Save();
         }
 
+        public static void SaveAndMarkAsSaved()
+        {
+            SaveRepo();
+            //if BGDatabase window is opened- mark database as saved
+            if (BGRepoWindow.Active) BGRepoWindow.Instance.MarkRepoSaved();
+        }
+
         public static void SaveRepo(BGRepoSaver saver = null)
         {
             if (!BGRepo.Ok) return;
@@ -55,18 +63,25 @@ namespace Origine.BGDatabase.Editor
             {
                 //partition addon
                 var partitionAddon = BGRepo.I.Addons.Get<BGAddonPartition>();
-                if (partitionAddon != null && partitionAddon.Enabled)
-                    throw new Exception("Saving runtime changes with partitions addon enabled is not supported, cause it may lead to unexpected results");
+                if (partitionAddon?.Enabled == true)
+                    throw new Exception("Saving runtime changes with partitions addon enabled is not supported because it may lead to unexpected results. " +
+                                        "You may disable partition addon temporarily in addon's settings after exiting play mode");
+                //minify addon
+                var minifyAddon = BGRepo.I.Addons.Get<BGAddonMinify>();
+                BGEditorUtility.ExitIf(minifyAddon != null && !minifyAddon.DisableTemporarily && minifyAddon.EmulateBuild,
+                    "Saving runtime changes with minify addon enabled and 'Emulate build runtime in play mode' parameter on is not supported because it may lead to unexpected results" +
+                    "You can disable minify addon temporarily or turn off 'Emulate build runtime in play mode' parameter in addon's settings after exiting play mode");
+
             }
 
             if (saver != null)
             {
-                saver.window.Operation = BGRepoWindow.RequestedOperation.Save;
+                if (saver.window?.Overlay != null) saver.window.Overlay.State = BGWindowOverlay.WindowState.Saving;
                 var changed = saver.Changed;
                 //invoke delayed is required to show "Save" overlay
                 BGEditorUtility.InvokeDelayed(2, () =>
                 {
-                    saver.window.Operation = BGRepoWindow.RequestedOperation.None;
+                    if (saver.window?.Overlay != null) saver.window.Overlay.State = BGWindowOverlay.WindowState.None;
                     try
                     {
                         SaveInternal();
@@ -78,7 +93,7 @@ namespace Origine.BGDatabase.Editor
                     }
                     finally
                     {
-                        saver.window.Repaint();
+                        if (saver.window != null) saver.window.Repaint();
                     }
                 }, null);
             }
@@ -94,7 +109,7 @@ namespace Origine.BGDatabase.Editor
 
                 if (databaseAssetPath == null)
                 {
-                    Debug.LogWarning("Can not save database, cause database location is not known!");
+                    Debug.LogWarning("Can not save database because database location is not known!");
                     return;
                 }
 
@@ -103,38 +118,17 @@ namespace Origine.BGDatabase.Editor
                     BGDeltaManager.OnSave(databaseAssetPath);
                 else
                 {
-                    var repoAddons = BGRepo.I.Addons.Addons;
-                    var addonManagers = new BGAddonManagerA[repoAddons.Count];
-                    for (var i = 0; i < addonManagers.Length; i++) addonManagers[i] = BGAddonManagerA.GetManager(repoAddons[i].GetType());
-
-                    //onBeforeSave addons
-                    for (var i = 0; i < addonManagers.Length; i++) addonManagers[i].OnBeforeSave();
-
                     //common mode
                     BGBackups.BackUpIfNeeded(databaseAssetPath);
 
-                    //context
-                    var context = new BGRepoSavingContext();
-
-                    //partitioning
-                    var addonPartitioning = BGRepo.I.Addons.Get<BGAddonPartition>();
-
-                    if (addonPartitioning == null || !addonPartitioning.Enabled)
-                    {
-                        var result = BGRepo.I.Save();
-                        context.Add(new BGRepoSavingContext.SavingResource(databaseAssetPath, result));
-                    }
-                    else BGAddonManagerPartition.SaveRepo(addonPartitioning, databaseAssetPath, context);
-
-                    //onsave addons
-                    for (var i = 0; i < addonManagers.Length; i++) addonManagers[i].Save(context);
+                    //fill data
+                    var context = GetSavingContext(databaseAssetPath);
 
                     //commit
                     context.Commit();
 
                     BGRepo.SetDefaultRepoContentModel(null);
                     // if (BGRepo.DefaultRepoCustomLoaderModel != null) BGRepo.DefaultRepoCustomLoaderModel.MainDatabaseResource.Content = result;
-
 
                     //inject SO
                     if (BGSettingsEditor.Ok && BGSettingsEditor.Model.InjectScriptableObjects) BGPaneDataBinding.BindSO();
@@ -145,6 +139,36 @@ namespace Origine.BGDatabase.Editor
                 EditorUtility.DisplayDialog("Can not save database!", "Can not save database: " + e.Message, "Ok");
                 throw;
             }
+        }
+
+        public static BGRepoSavingContext GetSavingContext(string databaseAssetPath)
+        {
+            if (string.IsNullOrEmpty(databaseAssetPath)) throw new Exception("Can not save database because the database path is null!");
+
+            //get addon managers
+            var repoAddons = BGRepo.I.Addons.Addons;
+            var addonManagers = new BGAddonManagerA[repoAddons.Count];
+            for (var i = 0; i < addonManagers.Length; i++) addonManagers[i] = BGAddonManagerA.GetManager(repoAddons[i].GetType());
+
+            //onBeforeSave addons
+            for (var i = 0; i < addonManagers.Length; i++) addonManagers[i].OnBeforeSave();
+
+            //context
+            var context = new BGRepoSavingContext();
+
+            //partitioning
+            var addonPartitioning = BGRepo.I.Addons.Get<BGAddonPartition>();
+
+            if (addonPartitioning == null || !addonPartitioning.Enabled)
+            {
+                var result = BGRepo.I.Save();
+                context.Add(new BGRepoSavingContext.SavingResource(databaseAssetPath, result));
+            }
+            else BGAddonManagerPartition.SaveRepo(addonPartitioning, databaseAssetPath, context);
+
+            //onsave addons
+            for (var i = 0; i < addonManagers.Length; i++) addonManagers[i].Save(context);
+            return context;
         }
 
         public static string DatabaseAssetPath

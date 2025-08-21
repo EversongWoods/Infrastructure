@@ -1,6 +1,6 @@
 /*
 <copyright file="BGListViewAddons.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -43,7 +43,7 @@ namespace Origine.BGDatabase.Editor
 
         protected override void ItemUi(ListItemWithView item, GUIStyle guiStyle, bool isCurrent)
         {
-            GUILayout.Label(item.Name, guiStyle);
+            GUILayout.Label(item.Name, guiStyle, GUILayout.Height(BGEditorUtility.MinRowHeight));
             if (!BGEditorUtility.EventIsRepaint) return;
 
             var included = BGRepo.I.Addons.Has(Name2Type[item.Name]);

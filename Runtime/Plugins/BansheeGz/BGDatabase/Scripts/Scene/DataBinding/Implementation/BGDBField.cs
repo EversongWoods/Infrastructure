@@ -1,12 +1,11 @@
 /*
 <copyright file="BGDBField.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
-using System.Security.Permissions;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -22,10 +21,13 @@ namespace Origine.BGDatabase
         [SerializeField] private string metaIdString;
         [SerializeField] private string entityIdString;
         [SerializeField] private string fieldIdString;
+        [SerializeField] private short functionCode;
+        [SerializeField] private string functionClass;
 
         //-------------------- Non serializable
         [NonSerialized] private FieldValueProvider valueProvider;
         [NonSerialized] private readonly FieldBindSourceProvider sourceProvider;
+        [NonSerialized] private BGFBFuntion function;
 
         /// <summary>
         /// helper class (for the source provider)
@@ -64,6 +66,54 @@ namespace Origine.BGDatabase
         {
             get => fieldIdString;
             set => fieldIdString = value;
+        }
+
+        public short FunctionCode
+        {
+            get => functionCode;
+            set => functionCode = value;
+        }
+
+        public string FunctionClass
+        {
+            get => functionClass;
+            set => functionClass = value;
+        }
+
+        public BGFBFuntion Function
+        {
+            get
+            {
+                if (functionCode == 0) return null;
+                if (function != null)
+                {
+                    if (functionCode == BGFBFuntionToString.Code && function is BGFBFuntionToString) return function;
+                    if (functionCode == BGFBFuntion.CustomCode && function.GetType().FullName == functionClass) return function;
+                }
+
+                function = null;
+                switch (functionCode)
+                {
+                    case BGFBFuntionToString.Code:
+                    {
+                        return function = new BGFBFuntionToString();
+                    }
+                    case BGFBFuntion.CustomCode:
+                    {
+                        try
+                        {
+                            return function = (BGFBFuntion)Activator.CreateInstance(BGUtil.GetType(functionClass));
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogException(e);
+                            break;
+                        }
+                    }
+                }
+
+                return null;
+            }
         }
 
 
@@ -127,81 +177,41 @@ namespace Origine.BGDatabase
                 EnsureTarget();
                 if (error != null) return null;
 
-                var buildSourceProvider = BindSourceProvider;
-                if (error != null) return null;
+                var valueToBind = GetValue();
 
-                /*
-                if (string.IsNullOrEmpty(metaIdString) || string.Equals(metaIdString, "AAAAAAAAAAAAAAAAAAAAAA"))
+                //auto-convert
+                if (functionCode != 0)
                 {
-                    error = "Meta is not defined";
-                    return null;
+                    var func = Function;
+                    if (func != null) valueToBind = func.Convert(Field, Entity, valueToBind);
                 }
 
-                var meta = Meta;
-                if (meta == null)
-                {
-                    error = "Can not find meta with id " + metaIdString;
-                    return null;
-                }
-
-                //field
-                BGField field = null;
-                if (IsUsingSpecialField)
-                {
-                    if (ValueProvider == null)
-                    {
-                        error = "Value provider for " + fieldIdString + " is not found";
-                        return null;
-                    }
-                }
-                else
-                {
-                    if (string.IsNullOrEmpty(fieldIdString) || string.Equals(fieldIdString, "AAAAAAAAAAAAAAAAAAAAAA"))
-                    {
-                        error = "Field is not defined";
-                        return null;
-                    }
-
-                    field = Field;
-                    if (field == null)
-                    {
-                        error = "Can not find field with id " + fieldIdString;
-                        return null;
-                    }
-                }
-
-                //entity
-                if (string.IsNullOrEmpty(entityIdString) || string.Equals(entityIdString, "AAAAAAAAAAAAAAAAAAAAAA"))
-                {
-                    error = "Entity is not defined";
-                    return null;
-                }
-
-                var entity = Entity;
-                if (entity == null)
-                {
-                    error = "Can not find entity with id " + entityIdString;
-                    return null;
-                }
-
-                if (entity.IsDeleted)
-                {
-                    error = "Entity is deleted. id " + entityIdString;
-                    return null;
-                }
-                */
-                object value;
-                if (IsUsingSpecialField) value = ValueProvider.GetValue(buildSourceProvider.TargetEntity);
-                else value = buildSourceProvider.TargetField.GetValue(buildSourceProvider.TargetEntity.Index);
-
-                return value;
+                return valueToBind;
             }
         }
 
-        public BGDBField()
+        public override object GetValue()
         {
-            sourceProvider = new FieldBindSourceProvider(this);
+            var buildSourceProvider = BindSourceProvider;
+            if (error != null) return null;
+
+            object value;
+            if (IsUsingSpecialField) value = ValueProvider.GetValue(buildSourceProvider.TargetEntity);
+            else value = buildSourceProvider.TargetField.GetValue(buildSourceProvider.TargetEntity.Index);
+
+            return value;
         }
+
+        /*private object GetAutoConvertedValue(object valueToBind)
+        {
+            var targetType = IsTargetProperty ? targetProperty.PropertyType : targetField.FieldType;
+            if (targetType != typeof(string)) return valueToBind;
+            if (valueToBind is string) return valueToBind;
+            return valueToBind.ToString();
+        }*/
+
+
+        public BGDBField() => sourceProvider = new FieldBindSourceProvider(this);
 
 
         /// <inheritdoc/>
@@ -217,24 +227,31 @@ namespace Origine.BGDatabase
                 if (field == null)
                 {
                     error = "Can not find field with id " + fieldIdString;
-                    return null;
+                    return error;
                 }
 
                 var entity = BindSourceProvider.TargetEntity;
                 if (entity == null)
                 {
                     error = "Can not find entity with id " + entityIdString;
-                    return null;
+                    return error;
                 }
 
                 if (entity.IsDeleted)
                 {
                     error = "Entity is deleted. id " + entityIdString;
-                    return null;
+                    return error;
                 }
 
                 var valueToAssign = IsTargetProperty ? targetProperty.GetValue(target, null) : targetField.GetValue(target);
+                if (valueToAssign != null && !field.ValueType.IsInstanceOfType(valueToAssign))
+                {
+                    error = "Object of type " + valueToAssign.GetType().FullName + " is not compatible with field " + field.FullName + " value type " + field.ValueType.FullName;
+                    return error;
+                }
+
                 field.SetValue(entity.Index, valueToAssign);
+                error = null;
             }
             catch (Exception e)
             {
@@ -279,10 +296,10 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Source database field path (using single relations)
         /// </summary>
-        public class FieldPath
+        public class FieldPath 
         {
-            private readonly BGField targetField;
-            private readonly List<BGFieldRelationSingle> relations;
+            private BGField targetField;
+            private List<BGFieldRelationSingleContract> relations;
             private readonly string fieldNameOverride;
 
             /// <summary>
@@ -293,7 +310,7 @@ namespace Origine.BGDatabase
             /// <summary>
             /// Relations is any
             /// </summary>
-            public List<BGFieldRelationSingle> Relations => relations;
+            public List<BGFieldRelationSingleContract> Relations => relations;
 
             /// <summary>
             /// Convert source field to dotted delimited names path
@@ -365,13 +382,13 @@ namespace Origine.BGDatabase
             /// </summary>
             public bool UseSpecial => !string.IsNullOrEmpty(fieldNameOverride) && fieldNameOverride[0] == '$';
 
-            public FieldPath(BGField targetField, List<BGFieldRelationSingle> relations)
+            public FieldPath(BGField targetField, List<BGFieldRelationSingleContract> relations)
             {
                 this.targetField = targetField;
                 this.relations = relations;
             }
 
-            public FieldPath(string fieldNameOverride, List<BGFieldRelationSingle> relations)
+            public FieldPath(string fieldNameOverride, List<BGFieldRelationSingleContract> relations)
             {
                 this.fieldNameOverride = fieldNameOverride;
                 this.relations = relations;
@@ -428,7 +445,7 @@ namespace Origine.BGDatabase
                 return e1 && e2;
             }
 
-            private bool AreEquals(List<BGFieldRelationSingle> r1, List<BGFieldRelationSingle> r2)
+            private bool AreEquals(List<BGFieldRelationSingleContract> r1, List<BGFieldRelationSingleContract> r2)
             {
                 var empty1 = r1 == null || r1.Count == 0;
                 var empty2 = r2 == null || r2.Count == 0;
@@ -478,7 +495,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Data container for source information
         /// </summary>
-        public class FieldBindSourceProvider
+        public class FieldBindSourceProvider 
         {
             private string error;
 
@@ -523,10 +540,7 @@ namespace Origine.BGDatabase
             public FieldPath FieldPath => fieldPath;
 
 
-            public FieldBindSourceProvider(BGDBField source)
-            {
-                this.source = source;
-            }
+            public FieldBindSourceProvider(BGDBField source) => this.source = source;
 
             /// <summary>
             /// Initialize internal state using BGDBField object configuration
@@ -596,7 +610,7 @@ namespace Origine.BGDatabase
                 //relations
                 var targetMeta = sourceMeta;
                 BGField targetField = null;
-                List<BGFieldRelationSingle> relations = null;
+                List<BGFieldRelationSingleContract> relations = null;
                 for (var i = 0; i < fieldIdString.Length; i += 22)
                 {
                     var currentId = fieldIdString.Substring(i, 22);
@@ -611,13 +625,13 @@ namespace Origine.BGDatabase
 
                     if (i + 22 != fieldIdString.Length || isUsingSpecialField)
                     {
-                        if (!(currentField is BGFieldRelationSingle relation))
+                        if (!(currentField is BGFieldRelationSingleContract relation))
                         {
                             SetError("invalid field id: path field is not relation " + currentId);
                             return;
                         }
 
-                        relations = relations ?? new List<BGFieldRelationSingle>();
+                        relations = relations ?? new List<BGFieldRelationSingleContract>();
                         relations.Add(relation);
                         targetMeta = relation.To;
                     }
@@ -707,6 +721,28 @@ namespace Origine.BGDatabase
             /// get value type 
             /// </summary>
             Type GetValueType(BGMetaEntity meta);
+        }
+
+        public void AssignFunction(BGFBFuntion function)
+        {
+            if (function == null)
+            {
+                FunctionCode = 0;
+                FunctionClass = null;
+            }
+            else
+            {
+                if (function is BGFBFuntionToString)
+                {
+                    FunctionCode = BGFBFuntionToString.Code;
+                    FunctionClass = null;
+                }
+                else
+                {
+                    FunctionCode = BGFBFuntion.CustomCode;
+                    FunctionClass = function.GetType().FullName;
+                }
+            }
         }
     }
 }

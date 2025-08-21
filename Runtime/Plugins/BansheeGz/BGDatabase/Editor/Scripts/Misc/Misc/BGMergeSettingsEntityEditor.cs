@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMergeSettingsEntityEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -19,6 +19,9 @@ namespace Origine.BGDatabase.Editor
 
         public BGMergeSettingsEntity Settings => settings;
 
+        internal TreeViewSettings TypesTree => typesTree;
+
+        public bool CheckSaveLoadAddonVersionController;
         public BGMergeSettingsEntityEditor(BGMergeSettingsEntity settings, Predicate<BGMetaEntity> metaFilter = null, Predicate<BGField> fieldFilter = null)
         {
             this.settings = settings;
@@ -43,8 +46,12 @@ namespace Origine.BGDatabase.Editor
             const int labelWidth = 200;
             using (BGUsingEditor.LabelWidth(labelWidth))
             {
-                settings.ControllerType = EditorGUILayout.TextField(new GUIContent("Controller Type", "Controller Type is C# class, which allows row level control for merging operation"),
-                    settings.ControllerType, BGStyle.Editor_textField);
+                BGEditorUtility.Horizontal(() =>
+                {
+                    settings.ControllerType = EditorGUILayout.TextField(new GUIContent("Controller Type", "Controller Type is C# class, which allows row level control for merging operation"),
+                        settings.ControllerType, BGStyle.Editor_textField);
+                    if (BGEditorUtility.Button("Check status", 110)) CheckControllerStatus();
+                });
                 settings.Mode = (BGMergeModeEnum)EditorGUILayout.EnumPopup("Merge Mode", settings.Mode, BGStyle.Editor_MiniPopup);
                 using (BGUsingEditor.DisableGUI(settings.Mode == BGMergeModeEnum.Transfer))
                 {
@@ -69,8 +76,65 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
+        private void CheckControllerStatus()
+        {
+            var result = "";
+            Type type = null;
+            if (string.IsNullOrWhiteSpace(settings.ControllerType)) result = "Controller type name is not set!";
+            else
+            {
+                type = BGUtil.GetType(settings.ControllerType);
+                result = type == null ? $"Error: controller type {settings.ControllerType} can not be found!" : "Success: controller type is found!";
+            }
+            
+            var interfaces = new[]
+            {
+                typeof(BGMergeSettingsEntity.IMergeReceiver),
+                typeof(BGMergeSettingsEntity.IAddMissingReceiver),
+                typeof(BGMergeSettingsEntity.IRemoveOrphanedReceiver),
+                typeof(BGMergeSettingsEntity.IUpdateMatchingReceiver),
+                typeof(BGMergeSettingsEntity.IUpdateMatchingFieldReceiver),
+                typeof(BGMergeSettingsEntity.ISaveLoadAddonSavedEntityFilter),
+                typeof(BGMergeSettingsEntity.ICopyValueProcessor)
+            };
 
-        private class TreeViewSettings : BGTreeViewMeta
+            for (var i = 0; i < interfaces.Length; i++)
+            {
+                var interfaceToCheck = interfaces[i];
+                result += Environment.NewLine + i + ") " + interfaceToCheck.Name + ": ";
+                if (type != null && interfaceToCheck.IsAssignableFrom(type)) result += "IMPLEMENTED!";
+                else result += " not implemented";
+            }
+
+            if (CheckSaveLoadAddonVersionController)
+            {
+                //SaveLoad status
+                result += Environment.NewLine;
+                result += Environment.NewLine;
+                result += "SaveLoad addon builtin controller status: ";
+                var versionProvider = new BGSaveLoadAddonVersionHandler.VersionProvider(BGRepo.I);
+                var error = versionProvider.Error;
+                if (error != null) result += " error, " + error;
+                else
+                {
+                    if (!versionProvider.AreSettingsOk(settings)) result += " error, meta " + BGSaveLoadAddonVersionHandler.MetaName + " (or its fields) is not included into settings";
+                    else
+                    {
+                        var providers = BGSaveLoadAddonVersionHandler.GetProviders(BGRepo.I, settings);
+                        result += "ok! " + providers.Count + " metas affected";
+                        /*
+                        if (providers.Count == 0) result += " error, no metas found";
+                        else result += "ok! " + providers.Count + " metas found";
+                    */
+                    }
+                }
+            }
+
+            BGEditorUtility.ShowInfo(result);
+        }
+
+
+        internal class TreeViewSettings : BGTreeViewMeta
         {
             private readonly BGMergeSettingsEntity settings;
             private readonly Predicate<BGMetaEntity> metaFilter;
@@ -104,7 +168,7 @@ namespace Origine.BGDatabase.Editor
                             GUIUtility.ExitGUI();
                         }
 
-                        if (GUI.Button(new Rect(lastRect) { x = lastRect.x + 90, width = 80, height = 16, y = lastRect.y + 2 }, "Collapse All", BGStyle.Button))
+                        if (GUI.Button(new Rect(lastRect) { x = lastRect.x + 90, width = 82, height = 16, y = lastRect.y + 2 }, "Collapse All", BGStyle.Button))
                         {
                             foreach (var root in Roots) root.Collapsed = true;
                             GUIUtility.ExitGUI();
@@ -153,7 +217,7 @@ namespace Origine.BGDatabase.Editor
 
                     GUILayout.Label("Meta [" + meta.DisplayName + "] " + meta.Name, style, GUILayout.ExpandWidth(true), GUILayout.Height(BGEditorUtility.MinRowHeight));
 
-                    if (metaNotAvailable) GUILayout.Label(" [not available]", style);
+                    if (metaNotAvailable) GUILayout.Label(" [not available]", style, BGEditorUtility.MinRowHeightOption);
                     else
                     {
                         if (settings.Has(meta.Id))

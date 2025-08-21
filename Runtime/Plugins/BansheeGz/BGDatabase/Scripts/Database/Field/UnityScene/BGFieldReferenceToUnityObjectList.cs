@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReferenceToUnityObjectList.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// reference to BGWithId components. Single ID value is used to reference multiple components
     /// </summary>
     [FieldDescriptor(Name = "objectListReference", Folder = "Unity Scene", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerReferenceToUnityObjectList")]
-    public partial class BGFieldReferenceToUnityObjectList : BGFieldReferenceA<List<BGWithId>>
+    public partial class BGFieldReferenceToUnityObjectList : BGFieldReferenceA<List<BGWithId>>, BGFieldReferenceToUnityObjectListContract
     {
         public const ushort CodeType = 79;
         

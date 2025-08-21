@@ -1,54 +1,45 @@
 /*
 <copyright file="BGExtensionClassesKey.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 
 namespace Origine.BGDatabase.Editor
 {
     public class BGExtensionClassesKey : BGCodeGenClass.Property
     {
-        public BGExtensionClassesKey(BGKey key)
+        private const string KeyNamePrefix = "_edeht3sdad33_";
+        public BGExtensionClassesKey(BGKey key, BGAddonCodeGen.InitializationStrategyEnum initStrategy)
         {
             IsPublic = true;
             IsStatic = true;
             var name = key.Name;
-            ProperyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(name);
+            ProperyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(name);
             Type = typeof(BGKey).FullName;
 
-            var keyName = "_edeht3sdad33_" + name;
-            PreBuild = b =>
+            var keyName = GetKeyPrivateField(name);
+            PreBuild = b => b.AppendLine("private static $ $;", Type, keyName);
+            switch (initStrategy)
             {
-                b.AppendLine("private static $ $;", Type, keyName);
-            };
-            Getter = b =>
-            {
-                key.Id.ToULongKeys(out var key1, out var key2);
-                b.AppendLine("$ ?? ($ = BGCodeGenUtils.GetKey($, new BGId($UL, $UL), () => $ = null));",
-                    keyName, keyName, BGExtensionClassesMeta.MetaPropertyName, key1, key2, keyName );
-
-                /*
-                b.AppendLine("if($ == null)", keyName);
-                using (b.Braces)
-                {
-                    b.AppendLine("$ = $.GetKey(new BGId($UL,$UL));", keyName, BGExtensionClassesMeta.MetaPropertyName, key1, key2);
-                    b.AppendLine("void __Unloaded(BGObject f)");
-                    using (b.Braces)
+                case BGAddonCodeGen.InitializationStrategyEnum.OnDemand:
+                    Getter = b =>
                     {
-                        b.AppendLine("if($ != null) $.OnUnload -= __Unloaded;", keyName, keyName);
-                        b.AppendLine("$ = null;", keyName);
-                    }
-
-                    b.AppendLine("$.OnUnload += __Unloaded;", keyName);
-                }
-
-                b.AppendLine("return $;", keyName);
-            */
-            };
+                        key.Id.ToULongKeys(out var key1, out var key2);
+                        b.AppendLine("$ ?? ($ = BGCodeGenUtils.GetKey($, new BGId($UL, $UL), () => $ = null));",
+                            keyName, keyName, BGExtensionClassesMeta.MetaPropertyName, key1, key2, keyName );
+                    };
+                    break;
+                case BGAddonCodeGen.InitializationStrategyEnum.Manual:
+                case BGAddonCodeGen.InitializationStrategyEnum.OnDatabaseLoad:
+                    Getter = b => b.AppendLine("return $;", keyName);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(initStrategy), initStrategy, null);
+            }
         }
 
         public static void AddGetMethods(BGExtensionClassesMeta classesMeta, BGExtensionClassesGenerator generator, BGKey key)
@@ -62,7 +53,7 @@ namespace Origine.BGDatabase.Editor
                 for (var j = 0; j <= i; j++)
                 {
                     var field = key.GetField(j);
-                    var fieldBuilder = BGExtensionClassesMeta.GetFieldBuilder(field.GetType(), field, generator.GetFieldName(field), generator);
+                    var fieldBuilder = BGExtensionClassesMeta.GetFieldBuilder(field, generator);
                     var type = fieldBuilder is BGExtensionClassesField.CustomFieldTypeProvider provider
                         ? provider.GetFieldType()
                         : BGCodeGeneratorA.GetValueType(field.ValueType);
@@ -76,6 +67,7 @@ namespace Origine.BGDatabase.Editor
                 var methodName = "GetEntityByKey" + key.Name;
 
 
+                var keyPropertyName = GetKeyField(key.Name, generator.Addon.InitializationStrategy);
                 if (args.Length <= 4)
                 {
                     var genericParams = "<";
@@ -89,14 +81,14 @@ namespace Origine.BGDatabase.Editor
 
                     classesMeta.Add(new BGCodeGenClass.Method(methodName, metaClass, b =>
                     {
-                        b.AppendLine("return ($) $.GetEntityByKey$($);", metaClass, BGExtensionClassesFieldMeta.GetFieldPropertyName(key.Name), genericParams, methodArgs);
+                        b.AppendLine("return ($) $.GetEntityByKey$($);", metaClass, keyPropertyName, genericParams, methodArgs);
                     }, args) { isStatic = true });
                 }
                 else
                 {
                     classesMeta.Add(new BGCodeGenClass.Method(methodName, metaClass, b =>
                     {
-                        b.AppendLine("return ($) $.GetEntityByKey($);", metaClass, BGExtensionClassesFieldMeta.GetFieldPropertyName(key.Name), methodArgs);
+                        b.AppendLine("return ($) $.GetEntityByKey($);", metaClass, keyPropertyName, methodArgs);
                     }, args) { isStatic = true });
                 }
 
@@ -118,18 +110,23 @@ namespace Origine.BGDatabase.Editor
                     {
                         classesMeta.Add(new BGCodeGenClass.Method(keyName, keyReturnType, b =>
                         {
-                            b.AppendLine("return $.GetEntitiesByKey$(result, $);", BGExtensionClassesFieldMeta.GetFieldPropertyName(key.Name), genericParams, methodArgs);
+                            b.AppendLine("return $.GetEntitiesByKey$(result, $);", keyPropertyName, genericParams, methodArgs);
                         }, args) { isStatic = true });
                     }
                     else
                     {
                         classesMeta.Add(new BGCodeGenClass.Method(keyName, keyReturnType, b =>
                         {
-                            b.AppendLine("return $.GetEntitiesByKey<$>(result, $);", BGExtensionClassesFieldMeta.GetFieldPropertyName(key.Name), metaClass, methodArgs);
+                            b.AppendLine("return $.GetEntitiesByKey<$>(result, $);", keyPropertyName, metaClass, methodArgs);
                         }, args) { isStatic = true });
                     }
                 }
             }
         }
+        public static string GetKeyPrivateField(string name) => KeyNamePrefix + name;
+        public static string GetKeyField(string name, BGAddonCodeGen.InitializationStrategyEnum initStrategy) 
+            => initStrategy == BGAddonCodeGen.InitializationStrategyEnum.OnDemand
+            ? BGExtensionClassesFieldProperty.GetFieldPropertyName(name)
+            : GetKeyPrivateField(name);
     }
 }

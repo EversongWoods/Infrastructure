@@ -1,12 +1,11 @@
 /*
 <copyright file="BGFieldVector3Nullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
-
 
 namespace Origine.BGDatabase
 {
@@ -14,10 +13,10 @@ namespace Origine.BGDatabase
     /// nullable vector3 Field 
     /// </summary>
     [FieldDescriptor(Name = "vector3?", Folder = "Unity Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerVector3Nullable")]
-    public class BGFieldVector3Nullable : BGFieldCachedStructNullableA<Vector3>
+    public class BGFieldVector3Nullable : BGFieldCachedStructNullableA<Vector3>, BGFieldVector3NullableContract
     {
         public const ushort CodeType = 74;
-        
+
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
@@ -42,6 +41,13 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         protected override Vector3 ValueFromBytes(ArraySegment<byte> segment) => BGFieldVector3.ValueFromBytes(segment);
+
+        protected override Vector3 ValueFromBytes(byte[] array, int offset) => new Vector3
+        (
+            BitConverter.ToSingle(array, offset),
+            BitConverter.ToSingle(array, offset + 4),
+            BitConverter.ToSingle(array, offset + 8)
+        );
 
         /// <inheritdoc />
         protected override string ValueToString(Vector3 value) => BGFieldVector3.ValueToString(value);

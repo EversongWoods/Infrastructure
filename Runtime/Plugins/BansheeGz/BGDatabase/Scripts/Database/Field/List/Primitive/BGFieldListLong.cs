@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldListLong.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Field with list of longs value
     /// </summary>
     [FieldDescriptor(Name = "listLong", Folder = "List/Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerListLong")]
-    public partial class BGFieldListLong : BGFieldCachedStructListA<long>
+    public partial class BGFieldListLong : BGFieldCachedStructListA<long>, BGFieldListLongContract
     {
         public const ushort CodeType = 18;
 
@@ -40,6 +40,16 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc/>
         protected override long ValueFromBytes(ArraySegment<byte> segment) => BGFieldLong.ValueFromBytes(segment);
+
+        protected override long ValueFromBytes(byte[] array, int offset) => ((long)array[offset + 7] << 56) | 
+                                                                            ((long)array[offset + 6] << 48) | 
+                                                                            ((long)array[offset + 5] << 40) |
+                                                                            ((long)array[offset + 4] << 32) |
+                                                                            ((long)array[offset + 3] << 24) | 
+                                                                            ((long)array[offset + 2] << 16) | 
+                                                                            ((long)array[offset + 1] << 8) | 
+                                                                            (long)array[offset];
+
 
         /// <inheritdoc/>
         protected override string ValueToString(long value) => BGFieldLong.ValueToString(value);

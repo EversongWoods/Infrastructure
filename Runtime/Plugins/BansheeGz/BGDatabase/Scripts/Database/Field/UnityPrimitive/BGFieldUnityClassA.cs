@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldUnityClassA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -84,16 +84,14 @@ namespace Origine.BGDatabase
         //                                              Value
         //================================================================================================
         /// <inheritdoc />
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGField<T>)fromField;
-            var otherValue = otherField[fromEntityIndex];
-            if (otherValue == null) ClearValueNoEvent(index);
-            else Store[index] = CloneValue(otherValue);
+            request.Copy(this, () =>
+            {
+                var otherValue = ((BGField<T>)request.FromField)[request.FromEntityIndex];
+                if (otherValue == null) ClearValueNoEvent(request.ToEntityIndex);
+                else StoreSet(request.ToEntityIndex, CloneValue(otherValue));                
+            });
         }
 
         /// <summary>

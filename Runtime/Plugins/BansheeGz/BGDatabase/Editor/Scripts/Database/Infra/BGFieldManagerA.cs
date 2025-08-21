@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -27,6 +27,8 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
+        public virtual bool CanReceiveKeyboardFocus => true;
+
         public static BGFieldManagerA GetManager(Type fieldType, bool createNew = false)
         {
             var manager = BGUtil.Get(Type2Manager, fieldType);
@@ -49,24 +51,11 @@ namespace Origine.BGDatabase.Editor
         //================================================================================================
         //                                              field editing
         //================================================================================================
+        public virtual Action<BGField> GetEditSettings() => null;
 
+        public virtual string SettingsToString(BGField field) => field.ConfigToString();
 
-        public virtual Action<BGField> GetEditSettings()
-        {
-            return null;
-        }
-
-
-        public virtual string SettingsToString(BGField field)
-        {
-            return field.ConfigToString();
-        }
-
-        public virtual AddHandler GetAddHandler()
-        {
-            return null;
-        }
-
+        public virtual AddHandler GetAddHandler() => null;
 
         //================================================================================================
         //                                              field Value editing

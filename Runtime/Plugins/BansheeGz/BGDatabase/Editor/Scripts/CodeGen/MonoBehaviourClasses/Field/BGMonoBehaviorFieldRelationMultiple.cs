@@ -1,57 +1,32 @@
 /*
 <copyright file="BGMonoBehaviorFieldRelationMultiple.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 namespace Origine.BGDatabase.Editor
 {
-    [BGMonoBehaviorClassesGenerator.FieldBuilderForExtensionAddon(FieldTypes = new[] { typeof(BGFieldRelationMultiple) })]
+    [BGMonoBehaviorClassesGenerator.FieldBuilderForExtensionAddon(FieldTypes = new[] { typeof(BGFieldRelationMultipleContract) })]
     public class BGMonoBehaviorFieldRelationMultiple : BGMonoBehaviorField
     {
-        public override void Init(BGMonoBehaviorClassesGenerator generator, BGField field)
+        public override void Init(BGMonoBehaviorClassesGenerator generator, BGField field, bool assignMethods)
         {
-            base.Init(generator, field);
+            base.Init(generator, field, false);
 
-            var relation = (BGFieldRelationMultiple)field;
+            var relation = (BGFieldRelationMultipleContract)field;
 
-            var codeGenAddon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
+            var codeGenAddon = generator.CodeGenAddon;
             var metaClass = codeGenAddon.GetMetaTypeWithPackage(relation.To.Name);
 
             Type = BGCodeGenClass.GenericList(metaClass);
 
-            var fieldProperty = GetMetaFieldPropertyName(generator, field);
-            // var reusedListName = "___" + field.Name;
+            //try optimizations
+            TryOptimization(generator, field);
 
-/*
-            PreBuild = b =>
-            {
-                b.AppendLine("private List<$> $;", metaClass, reusedListName);
-            };
-*/
-            Getter = b =>
-            {
-                b.AppendLine("BGCodeGenUtils.MultipleRelationGet<$>($, Entity.Index);", metaClass, fieldProperty);
-                /*
-                b.AppendLine("var val = $[Entity.Index];", fieldProperty);
-                b.AppendLine("if(val==null || val.Count==0) return null;");
-                b.AppendLine("var $ = new List<$>();", reusedListName, metaClass);
-                b.AppendLine("for (var i = 0; i < val.Count; i++) $.Add(($) val[i]);", reusedListName, metaClass);
-                b.AppendLine("return $;", reusedListName);
-            */
-            };
-            if (!generator.IsReadonly(field))
-                Setter = b =>
-                {
-                    b.AppendLine("BGCodeGenUtils.MultipleRelationSet<$>($, Entity.Index, value);", metaClass, fieldProperty);
-                    /*
-                    b.AppendLine("var val = $[Entity.Index];", fieldProperty);
-                    b.AppendLine("if(val==null) val = new List<BGEntity>();");
-                    b.AppendLine("val.Clear();");
-                    b.AppendLine("if(value!=null) for (var i = 0; i < value.Count; i++) val.Add(value[i]);");
-                    b.AppendLine("$[Entity.Index] = val;", fieldProperty);
-                */
-                };
+            //default
+            var fieldProperty = GetMetaFieldPropertyName(generator, field);
+            if (Getter == null) Getter = b => b.AppendLine("BGCodeGenUtils.MultipleRelationGet<$>($, Entity.Index);", metaClass, fieldProperty);
+            if (Setter == null && !generator.IsReadonly(field)) Setter = b => b.AppendLine("BGCodeGenUtils.MultipleRelationSet<$>($, Entity.Index, value);", metaClass, fieldProperty);
         }
 
         public override object Clone() => new BGMonoBehaviorFieldRelationMultiple();

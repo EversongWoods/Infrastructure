@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddon.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -38,6 +38,11 @@ namespace Origine.BGDatabase
         /// get addon name by it's type
         /// </summary>
         public static string GetName(Type type) => BGUtil.GetAttribute<AddonDescriptor>(type).Name;
+
+        /// <summary>
+        /// get addon from default repo
+        /// </summary>
+        public static T GetAddon<T>() where T : BGAddon => BGRepo.I.Addons.Get<T>();
 
         //================================================================================================
         //                                              Factory
@@ -219,6 +224,19 @@ namespace Origine.BGDatabase
         /// Called before addon is transferred. Addons is transferred when repo is merged with transfer mode
         /// </summary>
         public virtual void OnTransfer(BGRepo repo)
+        {
+        }
+
+        /// <summary>
+        /// transfer all event listeners to eventsHolder
+        /// </summary>
+        public virtual void TransferEventsTo(BGEventsHolder eventsHolder)
+        {
+        }
+        /// <summary>
+        /// transfer all event from eventsHolder to addon
+        /// </summary>
+        public virtual void TransferEventsFrom(BGEventsHolder eventsHolder)
         {
         }
     }

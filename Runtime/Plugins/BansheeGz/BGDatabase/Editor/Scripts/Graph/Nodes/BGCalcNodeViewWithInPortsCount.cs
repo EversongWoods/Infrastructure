@@ -1,8 +1,10 @@
 /*
 <copyright file="BGCalcNodeViewWithInPortsCount.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
+using System.Globalization;
 
 namespace Origine.BGDatabase.Editor
 {
@@ -20,7 +22,8 @@ namespace Origine.BGDatabase.Editor
         private void CheckPorts()
         {
             var count = UnitWithInPortCount.Count;
-            var inPorts = FindPorts(port => port.Port.PortType == BGCalcPortTypeEnum.ValueIn);
+            var inPorts = FindPorts(port => port.Port.PortType == BGCalcPortTypeEnum.ValueIn 
+                                            && int.TryParse(port.Port.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out _));
             var existingCount = inPorts.Count;
             if (count != existingCount)
             {

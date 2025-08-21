@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldByte.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase
     /// byte Field 
     /// </summary>
     [FieldDescriptor(Name = "byte", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerByte")]
-    public class BGFieldByte : BGFieldCachedStructA<byte>
+    public class BGFieldByte : BGFieldCachedStructA<byte>, BGFieldByteContract
     {
         public const ushort CodeType = 26;
 
@@ -22,7 +22,6 @@ namespace Origine.BGDatabase
         public override ushort TypeCode => CodeType;
 
         public const int SizeOfTheValue = 1;
-
         //================================================================================================
         //                                              Properties
         //================================================================================================
@@ -53,6 +52,15 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++) StoreItems[i] = array[offset + i];
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

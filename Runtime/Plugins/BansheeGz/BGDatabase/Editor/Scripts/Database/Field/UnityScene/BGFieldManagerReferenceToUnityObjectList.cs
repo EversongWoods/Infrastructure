@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerReferenceToUnityObjectList.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,6 +12,8 @@ namespace Origine.BGDatabase.Editor
     public partial class BGFieldManagerReferenceToUnityObjectList : BGFieldManagerReferenceA<List<BGWithId>>
     {
         // private static readonly CacheForAsset cache = new CacheForAsset();
+
+        public override bool CanReceiveKeyboardFocus => false;
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationUglyHacks.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -24,6 +24,9 @@ namespace Origine.BGDatabase
 
             var localizationFieldFactoryType = BGUtil.GetType("Origine.BGDatabase.BGFieldLocalizationTypeCodeFactory");
             if (localizationFieldFactoryType != null) LocalizationFieldFactory = Activator.CreateInstance(localizationFieldFactoryType) as BGFieldTypeCodeFactory.BGFieldTypeCodeFactoryI;
+
+            var excludeLocaleFieldsProcessorType = BGUtil.GetType("Origine.BGDatabase.BGExcludeLocaleFieldsProcessor");
+            if (excludeLocaleFieldsProcessorType != null) excludeLocaleFieldsProcessor = Activator.CreateInstance(excludeLocaleFieldsProcessorType) as ExcludeLocaleFieldsProcessor;
         }
 
         //========================================================================
@@ -91,10 +94,7 @@ namespace Origine.BGDatabase
             "Origine.BGDatabase.BGFieldLocalizedTexture"
         };
 
-        public static bool GoogleSheetsHasField(string type)
-        {
-            return GoogleSheetsSpecialFieldTypeNames.Contains(type);
-        }
+        public static bool GoogleSheetsHasField(string type) => GoogleSheetsSpecialFieldTypeNames.Contains(type);
 
         public static bool SupportPartitioning(BGMetaEntity meta)
         {
@@ -136,6 +136,7 @@ namespace Origine.BGDatabase
             if (localizedType == null) return false;
             return localizedType.IsInstanceOfType(field);
         }
+
         public static bool IsLocaleField(Type fieldType)
         {
             var localizedType = BGUtil.GetType("Origine.BGDatabase.BGFieldLocalizationI");
@@ -143,9 +144,24 @@ namespace Origine.BGDatabase
             return localizedType.IsAssignableFrom(fieldType);
         }
 
-        public static bool HasLocalizationAddon(BGRepo repo)
+        public static bool HasLocalizationAddon(BGRepo repo) => repo.Addons.Has("Origine.BGDatabase.BGAddonLocalization");
+        public static bool IsLocalizationSettings(BGMetaEntity meta) => meta.GetType().FullName == "Origine.BGDatabase.BGMetaLocalizationSettings";
+
+        public static bool IsLocalesTable(BGMetaEntity meta) => meta is BGMetaNested nested && IsLocalizationSettings(nested.Owner);
+
+        private static ExcludeLocaleFieldsProcessor excludeLocaleFieldsProcessor;
+
+        public static BGMergeSettingsEntity ExcludeNonCurrentLocaleFields(BGRepo repo, BGMergeSettingsEntity settings)
         {
-            return repo.Addons.Has("Origine.BGDatabase.BGAddonLocalization");
+            if (excludeLocaleFieldsProcessor == null) return settings;
+            var result = (BGMergeSettingsEntity) settings.Clone();
+            excludeLocaleFieldsProcessor.Process(repo, result);
+            return result;
+        }
+
+        public interface ExcludeLocaleFieldsProcessor
+        {
+            void Process(BGRepo repo, BGMergeSettingsEntity settings);
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDBA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,7 +15,7 @@ namespace Origine.BGDatabase
     /// Abstract binder implementation class
     /// </summary>
     [Serializable]
-    public abstract class BGDBA
+    public abstract class BGDBA 
     {
         //-------------------- Serializable
         //target
@@ -27,6 +27,18 @@ namespace Origine.BGDatabase
         [SerializeField] private bool includePrivate;
         [SerializeField] private bool liveUpdate;
 
+        //-------------------- Non serializable
+        [NonSerialized] protected string error;
+        [NonSerialized] private Type targetType;
+        [NonSerialized] protected object target;
+        [NonSerialized] protected PropertyInfo targetProperty;
+        [NonSerialized] protected FieldInfo targetField;
+        [NonSerialized] private int pathHashCode;
+        [NonSerialized] protected readonly List<FieldEventHandler> eventHandlers = new List<FieldEventHandler>();
+
+        private static readonly Dictionary<string, MemberInfo> Name2Member = new Dictionary<string, MemberInfo>();
+
+        
         /// <summary>
         /// Target GameObject
         /// </summary>
@@ -95,7 +107,9 @@ namespace Origine.BGDatabase
                     for (var i = 0; i < path.Count; i++)
                     {
                         var pathItem = path[i];
-                        var bindingFlags = includePrivate ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic : BindingFlags.Instance | BindingFlags.Public;
+                        var bindingFlags = includePrivate
+                            ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+                            : BindingFlags.Instance | BindingFlags.Public;
                         if (pathItem.IsProperty)
                         {
                             var typeProperty = obj.GetType().GetProperty(pathItem.Field, bindingFlags);
@@ -156,21 +170,13 @@ namespace Origine.BGDatabase
                 var v = ValueToBind;
                 return error;
             }
+            set => error = value;
         }
 
         /// <summary>
         /// Does this binder support reverse binding?
         /// </summary>
         public virtual bool SupportReverseBinding => true;
-
-        //-------------------- Non serializable
-        [NonSerialized] protected string error;
-        [NonSerialized] private Type targetType;
-        [NonSerialized] protected object target;
-        [NonSerialized] protected PropertyInfo targetProperty;
-        [NonSerialized] protected FieldInfo targetField;
-        [NonSerialized] private int pathHashCode;
-        [NonSerialized] protected readonly List<FieldEventHandler> eventHandlers = new List<FieldEventHandler>();
 
         /// <summary>
         /// Target member type
@@ -217,16 +223,31 @@ namespace Origine.BGDatabase
             if (!InitPath()) return;
 
             if (IsError(string.IsNullOrEmpty(targetFieldName), "Target field/property name is not defined")) return;
+
+            //Target field/property
+            var fullName = target.GetType().FullName + '.' + targetFieldName;
             if (isTargetProperty)
             {
-                targetProperty = target.GetType().GetProperty(targetFieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                if (IsError(targetProperty == null, "Can not find property: " + targetFieldName)) return;
+                //dictionary lookup is faster than GetProperty/GetField calls
+                if (Name2Member.TryGetValue(fullName, out var member) && member != null) targetProperty = (PropertyInfo)member;
+                else
+                {
+                    targetProperty = target.GetType().GetProperty(targetFieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (IsError(targetProperty == null, "Can not find property: " + targetFieldName)) return;
+                    Name2Member[fullName] = targetProperty;
+                }
+
                 targetType = targetProperty.PropertyType;
             }
             else
             {
-                targetField = target.GetType().GetField(targetFieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                if (IsError(targetField == null, "Can not find field: " + targetFieldName)) return;
+                if (Name2Member.TryGetValue(fullName, out var member) && member != null) targetField = (FieldInfo)member;
+                else
+                {
+                    targetField = target.GetType().GetField(targetFieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (IsError(targetField == null, "Can not find field: " + targetFieldName)) return;
+                    Name2Member[fullName] = targetField;
+                }
                 targetType = targetField.FieldType;
             }
 
@@ -253,6 +274,8 @@ namespace Origine.BGDatabase
         /// final value to inject
         /// </summary>
         public abstract object ValueToBind { get; }
+
+        public abstract object GetValue();
 
         //=================================================================================================================
         //                      Bind
@@ -291,7 +314,9 @@ namespace Origine.BGDatabase
             for (var i = 0; i < path.Count; i++)
             {
                 var pathItem = path[i];
-                var bindingFlags = includePrivate ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic : BindingFlags.Instance | BindingFlags.Public;
+                var bindingFlags = includePrivate
+                    ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+                    : BindingFlags.Instance | BindingFlags.Public;
                 if (pathItem.IsProperty)
                 {
                     var typeProperty = target.GetType().GetProperty(pathItem.Field, bindingFlags);
@@ -350,7 +375,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public virtual void RemoveFieldsListeners()
         {
-            if (eventHandlers.Count <= 0) return;
+            if (eventHandlers.Count == 0) return;
             foreach (var eventHandler in eventHandlers) eventHandler.Release();
             eventHandlers.Clear();
         }
@@ -382,8 +407,7 @@ namespace Origine.BGDatabase
 
             public void Release()
             {
-                var meta = BGRepo.I.GetMeta(metaId);
-                var field = meta?.GetField(fieldId, false);
+                var field = BGRepo.I.GetMeta(metaId)?.GetField(fieldId, false);
                 if (field != null) field.ValueChanged -= FieldListener;
             }
 

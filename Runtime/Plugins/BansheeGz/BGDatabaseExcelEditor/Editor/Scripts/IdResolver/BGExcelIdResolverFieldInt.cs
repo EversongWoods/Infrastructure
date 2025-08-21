@@ -10,13 +10,9 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGExcelIdResolverFieldInt : BGExcelIdResolverFieldA<int>
     {
-        public BGExcelIdResolverFieldInt(BGLogger logger, BGFieldInt field) : base(logger, field)
+        public BGExcelIdResolverFieldInt(BGLogger logger, BGField<int> field) : base(logger, field)
         {
         }
-
-        protected override int Convert(string value)
-        {
-            return int.Parse(value, CultureInfo.InvariantCulture);
-        }
+        protected override int Convert(string value) => int.Parse(value, CultureInfo.InvariantCulture);
     }
 }

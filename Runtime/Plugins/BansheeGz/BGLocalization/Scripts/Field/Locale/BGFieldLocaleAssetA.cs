@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldLocaleAssetA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -261,7 +261,7 @@ namespace Origine.BGDatabase
             {
                 // var value = delegateField[index];
                 delegateField.ClearValue(index);
-                //no need to fire event- cause delegate field will fire it (MyListener method) 
+                //no need to fire event because delegate field will fire it (MyListener method) 
                 // if (!Equals(value, default(T))) FireValueChanged(entity);
             }
             else delegateField.ClearValue(index);
@@ -273,20 +273,25 @@ namespace Origine.BGDatabase
             DelegateField.ForEachValue(action);
         }
 
+        /// <inheritdoc />
         public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+            => CopyValue(new BGCopyCellRequest
+            {
+                FromField = fromField,
+                FromEntityIndex = fromEntityIndex,
+                ToEntityIndex = Meta.FindEntityIndex(toEntityId),
+            });
+
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
         {
             EnsureStoreOnWrite();
-            if (fromField.IsDeleted) return;
+            if (request.FromField.IsDeleted) return;
 
-            // var delegateField = DelegateField;
-            var fromFieldTyped = (BGStorableString)fromField;
-            if (fromEntityIndex < 0) fromEntityIndex = fromField.Meta.FindEntityIndex(fromEntityId);
-            if (fromEntityIndex < 0) return;
-            var toEntityIndex = Meta.FindEntityIndex(toEntityId);
-            if (toEntityIndex < 0) return;
-            var storedValue = fromFieldTyped.GetStoredValue(fromEntityIndex);
-            SetStoredValue(toEntityIndex, storedValue);
+            SetStoredValue(request.ToEntityIndex, ((BGStorableString)request.FromField).GetStoredValue(request.FromEntityIndex));
+            //should we add events support?
         }
+
 
         public override void DuplicateValue(BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
         {
@@ -338,12 +343,13 @@ namespace Origine.BGDatabase
             get
             {
                 var index = Meta.FindEntityIndex(entityId);
-                return index == -1 ? default : this[index];
+                if (index == -1) throw new BGException("Can not find entity with specified id=$, meta=$, field=$.", entityId, MetaName, Name);
+                return this[index];
             }
             set
             {
                 var index = Meta.FindEntityIndex(entityId);
-                if (index == -1) return;
+                if (index == -1) throw new BGException("Can not find entity with specified id=$, meta=$, field=$.", entityId, MetaName, Name);
                 this[index] = value;
             }
         }
@@ -369,7 +375,7 @@ namespace Origine.BGDatabase
                 {
                     // var oldValue = delegateField[delegateEntityIndex];
                     delegateField[delegateEntityIndex] = value;
-                    //no need to fire event- cause delegate field will fire it (MyListener method) 
+                    //no need to fire event because delegate field will fire it (MyListener method) 
                     // if (!Equals(oldValue, value)) FireValueChanged(entity);
                 }
                 else delegateField[delegateEntityIndex] = value;
@@ -391,10 +397,16 @@ namespace Origine.BGDatabase
             return delegateEntityIndex;
         }
 
-        public override BGField CloneTo(BGMetaEntity meta, bool copyValues)
+        /// <inheritdoc/>
+        [Obsolete("Use CloneTo(BGCloneContextField context) instead")]
+        public override BGField CloneTo(BGMetaEntity meta, bool copyValues) => CloneTo(new BGCloneContextField(meta, copyValues));
+
+        /// <inheritdoc/>
+        public override BGField CloneTo(BGCloneContextField context)
         {
-            var clone = base.CloneTo(meta, copyValues);
-            if (!copyValues) return clone;
+            var clone = base.CloneTo(context);
+            context.OnAfterFieldCreated?.Invoke(clone);
+            if (!context.copyValues) return clone;
 
             //try to transfer values
             var fieldDelegate = DelegateField;
@@ -463,15 +475,9 @@ namespace Origine.BGDatabase
         //================================================================================================
         //                                              BGFieldUnityAssetI 
         //================================================================================================
-        public string GetAssetPath(int entityIndex)
-        {
-            return GetStoredValue(entityIndex);
-        }
+        public string GetAssetPath(int entityIndex) => GetStoredValue(entityIndex);
 
-        public void SetAssetPath(int entityIndex, string path)
-        {
-            SetStoredValue(entityIndex, path);
-        }
+        public void SetAssetPath(int entityIndex, string path) => SetStoredValue(entityIndex, path);
 
         //================================================================================================
         //                                             BGAddressablesAssetI

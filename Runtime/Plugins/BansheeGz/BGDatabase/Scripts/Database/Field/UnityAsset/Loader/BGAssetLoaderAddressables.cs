@@ -1,13 +1,15 @@
 /*
 <copyright file="BGAssetLoaderAddressables.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if !BG_SA
 using Object = UnityEngine.Object;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -15,13 +17,18 @@ namespace Origine.BGDatabase
     /// loader for loading assets from Addressables system
     /// </summary>
     [AssetLoaderDescriptor(Name = "Addressables", ManagerType = "Origine.BGDatabase.Editor.BGAssetLoaderManagerAddressables")]
-    public class BGAssetLoaderAddressables : BGAssetLoaderA
+    public class BGAssetLoaderAddressables : BGAssetLoaderA//, BGAssetLoaderA.ListLoader
     {
         public const string NoPluginWarning =
-            "Important!! Addressables plug-in for BGDatabase is not installed or outdated. Please, download latest version here: www.Origine.com/BGDatabase/Downloads/";
+            "Important!! Addressables plug-in for BGDatabase is not installed or outdated! Please download the latest version: https://www.Origine.com/BGDatabase/Downloads/RuntimeAddressables/";
+
+        public const string OutdatedWarning =
+            "Important!! Addressables plug-in for BGDatabase is outdated and will not function properly! Please download the latest version: https://www.Origine.com/BGDatabase/Downloads/RuntimeAddressables/";
 
         private static AddressablesLoader loaderDelegate;
+        // private static AddressablesLoaderV2 loaderDelegateV2;
         private static bool loaderDelegateLoadAttempted;
+        private static bool outdatedWarningPrinted;
 
         /// <inheritdoc />
         public override string Name => "Addressables";
@@ -91,6 +98,32 @@ namespace Origine.BGDatabase
 */
         }
 
+        /*
+        public IList<T> LoadList<T>(List<string> paths) where T : Object
+        {
+            InitDelegate();
+            if (loaderDelegateV2 == null)
+            {
+                if (!outdatedWarningPrinted && loaderDelegate != null)
+                {
+                    outdatedWarningPrinted = true;
+                    Debug.Log(OutdatedWarning);
+                }
+                return null;
+            }
+
+            try
+            {
+                return loaderDelegateV2.LoadList<T>(paths);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                return null;
+            }
+        }
+        */
+
         private static void InitDelegate()
         {
             if (loaderDelegate == null && !loaderDelegateLoadAttempted)
@@ -99,6 +132,7 @@ namespace Origine.BGDatabase
                 try
                 {
                     loaderDelegate = BGUtil.Create<AddressablesLoader>("Origine.BGDatabase.BGAddressablesLoader", false);
+                    // loaderDelegateV2 = loaderDelegate as AddressablesLoaderV2;
                 }
                 catch (Exception e)
                 {
@@ -118,11 +152,18 @@ namespace Origine.BGDatabase
             /// Load Unity asset using supplied key
             /// </summary>
             T Load<T>(string path) where T : Object;
-            
+
             /// <summary>
             /// Load all Unity asset using supplied key
             /// </summary>
             IList<T> LoadAll<T>(string path) where T : Object;
         }
+
+        /*
+        public interface AddressablesLoaderV2
+        {
+            public IList<T> LoadList<T>(List<string> paths) where T : Object;
+        }
+    */
     }
 }

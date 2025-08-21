@@ -1,6 +1,6 @@
 /*
 <copyright file="BGExcelServiceI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -56,6 +56,10 @@ namespace Origine.BGDatabase
         public BGSyncIdConfig idConfig;
         public BGSyncRelationsConfig relationsConfig;
         public bool printWarnings;
+        public BGSyncAssetsConfig assetsConfig;
+        public BGSyncCustomFieldValuesManager customValuesManager;
+        public BGSyncHeaderRowConfig HeaderRowConfig;
+        public object Controller;
     }
 
     public class BGExcelServiceV3ExportTask : BGExcelServiceV2ExportTask
@@ -63,6 +67,10 @@ namespace Origine.BGDatabase
         public BGSyncIdConfig idConfig;
         public BGSyncRelationsConfig relationsConfig;
         public bool printWarnings;
+        public BGSyncAssetsConfig assetsConfig;
+        public BGSyncCustomFieldValuesManager customValuesManager;
+        public BGSyncHeaderRowConfig HeaderRowConfig;
+        public object Controller;
     }
 
     //================================= Data structure

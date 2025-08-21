@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcVarLiteContainer.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -70,10 +70,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public void CloneTo(BGCalcVarsLiteOwnerI owner)
         {
-            for (var i = 0; i < vars.Count; i++)
-            {
-                vars[i].CloneTo(owner, true);
-            }
+            for (var i = 0; i < vars.Count; i++) vars[i].CloneTo(owner, true);
         }
 
         //================================================================================================

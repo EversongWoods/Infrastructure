@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPartitionedMetaTable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,14 +21,15 @@ namespace Origine.BGDatabase.Editor
         private float nestedWidth = 200;
         private float disableWidth = 60;
 
-        public BGPartitionedMetaTable() : base("Partitioned metas", null)
+        public BGPartitionedMetaTable() : base(null, null)
         {
+            HeightProvider = () => BGRepoWindow.Instance.SplitPaneHeight - BGEditorUtility.MinRowHeight * 5;
             Add(new ColumnString("Meta", model => model.Meta.Name)
             {
                 GetWidth = () => metaNameWidth,
                 SetWidth = w => metaNameWidth = w
             });
-            Add(new ColumnString("Meta Type", model => BGMetaManagerA.GetManager(model.Meta.GetType()).MetaTypeName.ToUpper())
+            Add(new ColumnString("Meta Type", model => BGMetaManagerA.GetManager(BGReplacementUtils.GetMetaType(model.Meta)).MetaTypeName.ToUpper())
             {
                 GetWidth = () => metaTypeWidth,
                 SetWidth = w => metaTypeWidth = w

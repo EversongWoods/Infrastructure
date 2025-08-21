@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLiveUpdateDataSourceUrls.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -44,7 +44,7 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
-        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl notUsedUrl = null)
+        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl notUsedUrl = null, bool applyLastDataOnFailure = false)
         {
             if (!meta2Url.TryGetValue(meta.Id, out var url)) return;
             
@@ -54,9 +54,11 @@ namespace Origine.BGDatabase
             {
                 case BGLiveUpdateUrlTypeEnum.Json:
                     delegateDs = jsonDataSource = jsonDataSource ?? new BGLiveUpdateDataSourceGoogleSheetsAPI(contextClone);
+                    if (applyLastDataOnFailure) delegateDs.LocalFileID = "WSJ";
                     break;
                 case BGLiveUpdateUrlTypeEnum.Csv:
                     delegateDs = csvDataSource = csvDataSource ?? new BGLiveUpdateDataSourceChartsAPI(contextClone);
+                    if (applyLastDataOnFailure) delegateDs.LocalFileID = "WSC";
                     break;
                 /*
                 case BGLiveUpdateUrlTypeEnum.Excel:
@@ -68,7 +70,7 @@ namespace Origine.BGDatabase
             }
 
             //load data
-            delegateDs.Load(meta, actualSettings, url);
+            delegateDs.Load(meta, actualSettings, url, applyLastDataOnFailure);
         }
 
         /*

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldEnumByte.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// enum Field with byte underlying type 
     /// </summary>
     [FieldDescriptor(Name = "enumByte", Folder = "Enum", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerEnumByte")]
-    public class BGFieldEnumByte : BGFieldEnumA<byte>
+    public class BGFieldEnumByte : BGFieldEnumA<byte>, BGFieldEnumByteContract
     {
         public const ushort CodeType = 10;
         /// <inheritdoc/>
@@ -22,7 +22,7 @@ namespace Origine.BGDatabase
         //                                              Fields
         //================================================================================================
         /// <inheritdoc/>
-        protected override int ValueSize => 1;
+        protected override int ValueSize => BGFieldByte.SizeOfTheValue;
 
         //================================================================================================
         //                                              Constructors
@@ -59,13 +59,24 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
-            if (segment.Count != ValueSize) return;
-            var array = segment.Array;
-            var offset = segment.Offset;
-            var result = array[offset];
-            SetStoredValue(entityIndex, result);
+            if (segment.Count != ValueSize) ClearValueNoEvent(entityIndex);
+            else
+            {
+                var array = segment.Array;
+                var offset = segment.Offset;
+                var result = array[offset];
+                SetStoredValue(entityIndex, result);
+            }
         }
-
+        
+        /// <inheritdoc />
+        public override void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++) StoreItems[i] = array[offset + i];
+        }
         //================================================================================================
         //                                              Utilities
         //================================================================================================

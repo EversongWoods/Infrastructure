@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDataBinderBatchGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -168,32 +168,32 @@ namespace Origine.BGDatabase
         {
             if (listenersCount == 0 || !Application.isPlaying && !BGUtil.TestIsRunning) return;
 
-            BGRepo.OnLoad -= OnLoad;
-            BGRepo.I.Events.OnBatchUpdate -= OnBatch;
+                BGRepo.OnLoad -= OnLoad;
+                BGRepo.I.Events.OnBatchUpdate -= OnBatch;
 
-            if (fieldBinders != null)
-                foreach (var binder in fieldBinders)
-                {
-                    if (!binder.LiveUpdate) continue;
-                    binder.RemoveFieldsListeners();
-                }
+                if (fieldBinders != null)
+                    foreach (var binder in fieldBinders)
+                    {
+                        if (!binder.LiveUpdate) continue;
+                        binder.RemoveFieldsListeners();
+                    }
 
-            if (templateBinders != null)
-                foreach (var binder in templateBinders)
-                {
-                    if (!binder.LiveUpdate) continue;
-                    binder.RemoveFieldsListeners();
-                }
+                if (templateBinders != null)
+                    foreach (var binder in templateBinders)
+                    {
+                        if (!binder.LiveUpdate) continue;
+                        binder.RemoveFieldsListeners();
+                    }
 
-            if (graphBinders != null)
-                foreach (var binder in graphBinders)
-                {
-                    if (!binder.LiveUpdate) continue;
-                    binder.RemoveFieldsListeners();
-                }
+                if (graphBinders != null)
+                    foreach (var binder in graphBinders)
+                    {
+                        if (!binder.LiveUpdate) continue;
+                        binder.RemoveFieldsListeners();
+                    }
 
-            listenersCount = 0;
-        }
+                listenersCount = 0;
+            }
 
         public List<BGDBField> EnsureFieldBinders() => fieldBinders ?? (fieldBinders = new List<BGDBField>());
         public List<BGDBTemplate> EnsureTemplateBinders() => templateBinders ?? (templateBinders = new List<BGDBTemplate>());

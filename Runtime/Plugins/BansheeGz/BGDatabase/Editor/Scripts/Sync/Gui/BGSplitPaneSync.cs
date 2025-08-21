@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSplitPaneSync.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -33,13 +33,15 @@ namespace Origine.BGDatabase.Editor
 
         private BGSyncI jobManager;
         private string newJobName;
-        private int newJobIndex;
+        //1 is excel
+        private int newJobIndex = 1;
         private BGListViewSync jobsList;
         private BGView selectedJob;
 
         private BGPaneDs dsPane;
         private string newDsName;
-        private int newDsIndex;
+        //1 is excel
+        private int newDsIndex = 1;
         private BGListViewDs dsList;
         private BGView selectedDs;
 
@@ -83,10 +85,14 @@ namespace Origine.BGDatabase.Editor
                     newJobName = EditorGUILayout.TextField("Name", newJobName, BGStyle.Editor_textField);
                     transferFocus.End();
 
-                    newJobIndex = EditorGUILayout.Popup("Job Type", newJobIndex, BGSync.Jobs.ConvertAll(BGAttribute.GetName).ToArray(), BGStyle.Editor_MiniPopup);
+                    var jobTypes = BGSync.Jobs.ConvertAll(BGAttribute.GetName);
+                    jobTypes.Sort(string.CompareOrdinal);
+                    newJobIndex = EditorGUILayout.Popup("Job Type", newJobIndex, jobTypes.ToArray(), BGStyle.Editor_MiniPopup);
                     if (!GUILayout.Button("Add", BGStyle.Button)) return;
 
-                    var model = new BGSyncModel { JobType = BGSync.Jobs[newJobIndex].FullName, SyncName = newJobName };
+                    var jobTypeName = jobTypes[newJobIndex];
+                    var jobType = BGSync.Jobs.Find(type => BGAttribute.GetName(type) == jobTypeName);
+                    var model = new BGSyncModel { JobType = jobType.FullName, SyncName = newJobName };
                     BGSettingsEditor.Model.SyncList.Add(model);
                     BGSettingsEditor.FireChange();
                     popup.Close();
@@ -122,10 +128,14 @@ namespace Origine.BGDatabase.Editor
                     newDsName = EditorGUILayout.TextField("Name", newDsName, BGStyle.Editor_textField);
                     transferFocus.End();
 
-                    newDsIndex = EditorGUILayout.Popup("DataSource Type", newDsIndex, BGDataSource.DataSources.ConvertAll(BGAttribute.GetName).ToArray(), BGStyle.Editor_MiniPopup);
+                    var dsNames = BGDataSource.DataSources.ConvertAll(BGAttribute.GetName);
+                    dsNames.Sort(string.CompareOrdinal);
+                    newDsIndex = EditorGUILayout.Popup("DataSource Type", newDsIndex, dsNames.ToArray(), BGStyle.Editor_MiniPopup);
                     if (!GUILayout.Button("Add", BGStyle.Button)) return;
 
-                    var model = new BGDataSourceModel { Name = newDsName, DataSource = BGUtil.Create<BGDataSource>(BGDataSource.DataSources[newDsIndex], false) };
+                    var dateSourceTypeName = dsNames[newDsIndex];
+                    var dataSourceType = BGDataSource.DataSources.Find(type => BGAttribute.GetName(type) == dateSourceTypeName);
+                    var model = new BGDataSourceModel { Name = newDsName, DataSource = BGUtil.Create<BGDataSource>(dataSourceType, false) };
                     BGSettingsEditor.Model.DataSourceList.Add(model);
                     BGSettingsEditor.FireChange();
                     popup.Close();
@@ -150,7 +160,7 @@ namespace Origine.BGDatabase.Editor
             {
                 new DefaultView(jobsList.Gui),
                 new DefaultView(dsList.Gui)
-            }){ExpandHeight = true};
+            }) { ExpandHeight = true };
             tabbedView.OnChange += () => RightView.Delegate = tabbedView.SelectedTab == 0 ? selectedJob : selectedDs;
             LeftView.Delegate = tabbedView;
         }
@@ -160,24 +170,43 @@ namespace Origine.BGDatabase.Editor
             var model = FindDs(id);
             RightView.Delegate = null;
             selectedDs = null;
-            if (model == null || model.DataSource == null) return;
+            if (model?.DataSource == null) return;
 
             dsPane = BGUtil.Create<BGPaneDs>(GetEditor(model.DataSource.GetType()), false);
-            RightView.Delegate = new BGScrollView.DefaultScrollView(() =>
+            RightView.Delegate = new DefaultView(() =>
             {
-                BGEditorUtility.Horizontal(() =>
+                BGEditorUtility.Vertical(() =>
                 {
-                    BGEditorUtility.Vertical(() =>
-                    {
-                        EditorGUILayout.LabelField(model.DataSource == null ? "Model's datasource is null" : model.DataSource.Error,
-                            new GUIStyle { fontStyle = FontStyle.Bold, normal = { textColor = Color.red } });
+                    EditorGUILayout.LabelField(model.DataSource == null ? "Model's datasource is null" : model.DataSource.Error,
+                        new GUIStyle { fontStyle = FontStyle.Bold, normal = { textColor = Color.red } });
 
-                        model.Name = EditorGUILayout.TextField("Name", model.Name, BGStyle.Editor_textField);
-                        dsPane.Gui();
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        BGEditorUtility.Label("Name");
+                        var newName = GUILayout.TextField(model.Name ?? "", BGStyle.Editor_textField, GUILayout.Width(200));
+                        if (!BGUtil.AreEqual(newName, model.Name))
+                        {
+                            model.Name = newName;
+                            BGSettingsEditor.FireChange();
+                        }
+
+                        GUILayout.Space(12);
+                        BGEditorUtility.Label("Allowed actions");
+                        var newActions = (BGDataSource.ActionsTypeEnum)EditorGUILayout.EnumPopup(model.DataSource.ActionsType, BGStyle.Editor_MiniPopup, GUILayout.Width(90));
+                        if (newActions != model.DataSource.ActionsType)
+                        {
+                            model.DataSource.ActionsType = newActions;
+                            BGSettingsEditor.FireChange();
+                        }
+
+                        GUILayout.FlexibleSpace();
+                        // model.Name = EditorGUILayout.TextField("Name", model.Name, BGStyle.Editor_textField);
+                        // model.DataSource.ActionsType = (BGDataSource.ActionsTypeEnum) EditorGUILayout.EnumPopup("Allowed actions", model.DataSource.ActionsType, BGStyle.Editor_MiniPopup);
                     });
-                    GUILayout.Space(16);
+                    dsPane.Gui();
                 });
-            }, false, false);
+                // GUILayout.Space(16);
+            });
             selectedDs = RightView.Delegate;
             dsPane.Init(model);
             GUIUtility.keyboardControl = 0; //refresh

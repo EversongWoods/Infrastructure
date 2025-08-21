@@ -1,12 +1,11 @@
 /*
 <copyright file="BGFieldRelationSA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -52,31 +51,35 @@ namespace Origine.BGDatabase
         //                                              Configuration
         //================================================================================================
         /// <inheritdoc />
-        public override string ConfigToString()
-        {
-            return JsonUtility.ToJson(new JsonConfig { ToId = toId.ToString() });
-        }
+        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig { ToId = toId.ToString(), ReverseListOrdered = isReversedListOrderIgnored });
 
         /// <inheritdoc />
         public override void ConfigFromString(string config)
         {
-            toId = new BGId(JsonUtility.FromJson<JsonConfig>(config).ToId);
+            var jsonConfig = JsonUtility.FromJson<JsonConfig>(config);
+            toId = new BGId(jsonConfig.ToId);
+            isReversedListOrderIgnored = jsonConfig.ReverseListOrdered;
+            ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
         }
 
         [Serializable]
         private struct JsonConfig
         {
             public string ToId;
+            public bool ReverseListOrdered;
         }
 
         /// <inheritdoc />
         public override byte[] ConfigToBytes()
         {
-            var writer = new BGBinaryWriter(20);
+            var writer = new BGBinaryWriter(24);
             //version
-            writer.AddInt(1);
+            writer.AddInt(2);
             //toId
             writer.AddId(toId);
+            
+            //v2
+            writer.AddBool(isReversedListOrderIgnored);
 
             return writer.ToArray();
         }
@@ -89,8 +92,14 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
                     toId = reader.ReadId();
+                    if (version >= 2)
+                    {
+                        isReversedListOrderIgnored = reader.ReadBool();
+                        ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
+                    }
                     break;
                 }
                 default:

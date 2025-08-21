@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBoltMetaAV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -24,7 +24,7 @@ namespace Origine.BGDatabase.Editor
             this.context = context;
             ClassName = context.ClassNameProvider(context.Meta.Name) + (classNamePostfix ?? "");
          
-            Add(BGExtensionClassesMeta.GetMetaProperty(context.Meta));
+            Add(new BGExtensionClassesMetaProperty(context.Meta, context.AddonCodeGen, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
             var locator = Locator;
             if (locator != null)
@@ -72,14 +72,17 @@ namespace Origine.BGDatabase.Editor
         public class BuildContext : BGBoltV1.BuildContext
         {
             public readonly BGMetaEntity Meta;
+            public readonly BGAddonCodeGen AddonCodeGen;
             public readonly Func<BGField, string> FieldNameProvider;
             public readonly Func<string, string> ClassNameProvider;
 
-            public BuildContext(int version, BGMetaEntity meta, Func<BGField, string> fieldNameProvider, Func<string, string> classNameProvider, string category) : base(category)
+            public BuildContext(int version, BGMetaEntity meta, Func<BGField, string> fieldNameProvider, Func<string, string> classNameProvider, string category, BGAddonCodeGen addonCodeGen) 
+                : base(category)
             {
                 Meta = meta;
                 ClassNameProvider = classNameProvider;
                 FieldNameProvider = fieldNameProvider;
+                AddonCodeGen = addonCodeGen;
             }
         }
 

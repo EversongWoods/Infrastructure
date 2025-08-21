@@ -1,15 +1,20 @@
 /*
-<copyright file="KeyStorageKeyN.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+<copyright file="BGKeyStorageKeyN.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
+using System;
 
 namespace Origine.BGDatabase
 {
     //this is used inside dictionary as a N values key, where N>4
     internal class BGKeyStorageKeyN : BGKeyStorageKeyI
     {
-        public static readonly BGObjectPool<BGKeyStorageKeyN> Pool = new BGObjectPool<BGKeyStorageKeyN>(() => new BGKeyStorageKeyN(default)); 
+        public static readonly BGObjectPool<BGKeyStorageKeyN> Pool = new BGObjectPool<BGKeyStorageKeyN>(
+            () => new BGKeyStorageKeyN(Array.Empty<object>()),
+            k => k.Values = Array.Empty<object>()
+        );
 
         internal object[] Values;
 
@@ -29,10 +34,10 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public bool Equals(BGKeyStorageKeyI key)
         {
+            if (key == null) return false;
             for (var i = 0; i < Values.Length; i++)
             {
-                var value = Values[i];
-                if (!key.IsValueEquals(value, i)) return false;
+                if (!key.IsValueEquals(Values[i], i)) return false;
             }
             return true;
         }
@@ -50,6 +55,7 @@ namespace Origine.BGDatabase
                     value = Values[i];
                     hashCode = (hashCode * 397) ^ (value != null ? value.GetHashCode() : 0);
                 }
+
                 return hashCode;
             }
         }

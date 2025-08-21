@@ -1,18 +1,13 @@
 /*
 <copyright file="BGExtensionClassesGenerator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
-
-using NPOI.SS.Formula.Functions;
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-
 using UnityEditor;
-
-using static Origine.BGDatabase.BGJsonRepoModel;
 
 namespace Origine.BGDatabase.Editor
 {
@@ -22,16 +17,16 @@ namespace Origine.BGDatabase.Editor
         //                                              Static
         //================================================================================================
 
-        private static readonly Dictionary<Type, BGExtensionClassesMeta> MetaType2Builder = new Dictionary<Type, BGExtensionClassesMeta>();
+        private static readonly List<Tuple<Type, BGExtensionClassesMeta>> MetaTypeBuilders = new List<Tuple<Type, BGExtensionClassesMeta>>();
 
         private static BGExtensionClassesMeta GetMetaBuilder(Type type)
         {
-            if (MetaType2Builder.Count == 0)
+            if (MetaTypeBuilders.Count == 0)
                 BGEditorUtility.ForEachWithAttribute<MetaBuilder>(BGUtil.GetAllSubTypes(typeof(BGExtensionClassesMeta)), (t, a) =>
-                    MetaType2Builder[a.MetaType] = BGUtil.Create<BGExtensionClassesMeta>(t, false));
+                    MetaTypeBuilders.Add(Tuple.Create(a.MetaType, BGUtil.Create<BGExtensionClassesMeta>(t, false))));
 
-            var builderType = BGUtil.Get(MetaType2Builder, type);
-            return builderType == null ? new BGExtensionClassesMeta() : (BGExtensionClassesMeta)builderType.Clone();
+            var customBuilder = MetaTypeBuilders.Find(tuple => tuple.Item1.IsAssignableFrom(type));
+            return customBuilder == null ? new BGExtensionClassesMeta() : (BGExtensionClassesMeta)customBuilder.Item2.Clone();
         }
 
         //================================================================================================
@@ -83,6 +78,10 @@ namespace Origine.BGDatabase.Editor
                 $"'Rows list reference classes postfix' should be unique! Duplicate postfix={addon.ReferenceListClassPostfix}");
             BGEditorUtility.Throw(!string.IsNullOrEmpty(addon.FieldReferenceClassPostfix) && !postfixes.Add(addon.FieldReferenceClassPostfix),
                 $"'Field reference classes postfix' should be unique! Duplicate postfix={addon.FieldReferenceClassPostfix}");
+            BGEditorUtility.Throw(!string.IsNullOrEmpty(addon.RawPropertiesSuffix) && !postfixes.Add(addon.RawPropertiesSuffix),
+                $"'Raw properties postfix' should be unique! Duplicate postfix={addon.RawPropertiesSuffix}");
+            BGEditorUtility.Throw(addon.IsUsingCustomStorage && !postfixes.Add(addon.ValueFieldPostfix),
+                $"'Value field postfix' should be unique! Duplicate postfix={addon.ValueFieldPostfix}");
 
 
             CheckPrefix("Field", addon.FieldsNamePrefix);
@@ -97,8 +96,9 @@ namespace Origine.BGDatabase.Editor
             if (checkCrossErrors && batch)
             {
                 var mbGenerator = new BGMonoBehaviorClassesGenerator();
-                if (!string.IsNullOrEmpty(mbGenerator.MonoSettings.GeneratorClass)) CheckPrefixesEqual(batch, mbGenerator, addon.ClassesNamePrefix, mbGenerator.MonoSettings.ClassesNamePrefix);
+                if (!string.IsNullOrEmpty(mbGenerator.MonoSettings.GeneratorClass)) CheckPrefixesEqual(true, mbGenerator, addon.ClassesNamePrefix, mbGenerator.MonoSettings.ClassesNamePrefix);
             }
+            BGExtensionNameConflictDetector.Detect(addon);
         }
 
         public static void CheckPrefixesEqual(bool batch, BGCodeGeneratorA generator2, string prefix1, string prefix2)
@@ -119,18 +119,17 @@ namespace Origine.BGDatabase.Editor
             else if (prefixNull || prefixNull2) prefixesEqual = false;
             else prefixesEqual = string.Equals(prefix1, prefix2);
 
-            BGEditorUtility.Throw(prefixesEqual, "Both CodeGen addon (Addons->CodeGen) and Monobehaviour classes generator (Settings->Code generation) have the same 'Classes names prefix'=" +
-                                                 (prefixNull ? "[empty]" : prefix1) + ". This will result in classes names conflicts. Please, change one of the prefix to avoid naming collisions."
+            BGEditorUtility.Throw(prefixesEqual, "Both CodeGen addon (Addons->CodeGen) and MonoBehaviour classes generator (Settings->Code generation) have the same 'Classes names prefix'=" +
+                                                 (prefixNull ? "[empty]" : prefix1) + ". This will result in classes names conflicts. Please change one of the prefix to avoid naming collisions."
             );
         }
 
         protected override void GenerateInternal(BGCodeGeneratorIContext context)
         {
             var addon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
-            var classes = new BGCodeGenClasses(GetPackage(), new[] { "System", "System.Collections.Generic", "System.Threading.Tasks", "Origine" , "Origine.BGDatabase"  });
+            var classes = new BGCodeGenClasses(GetPackage(), new[] { "System", "System.Collections.Generic", "UnityEngine.Scripting", "Origine.BGDatabase" });
             classes.AddPragmaWarning(0414);
 
-            var classesList = new List<string>(BGRepo.I.CountMeta);
             BGRepo.I.ForEachMeta(meta =>
             {
                 var metaBuilder = GetMetaBuilder(meta.GetType());
@@ -145,98 +144,45 @@ namespace Origine.BGDatabase.Editor
                 PostProcess(processor => processor.PostExtensionClass(meta, metaBuilder));
                 PostProcess(metaBuilder, meta);
                 classes.AddClass(metaBuilder);
-                classesList.Add(metaBuilder.ClassName);
             });
-            BGRepo.I.ForEachView(view =>
-            {
-                classes.AddInterface(new BGExtensionClassesView(this, view, classes));
-            });
-
-            //classes.ForEachClass(classGen => PreventFactoryFromStripping(classGen, classesList));
+            BGRepo.I.ForEachView(view => classes.AddInterface(new BGExtensionClassesView(this, view, classes)));
 
             //do not move this line! it should be after preventing factories code and before referencing
             BGManyRelationsPostProcessor.Process(this, classes);
 
-            if (!string.IsNullOrEmpty(addon.ReferenceClassPostfix)) AddReferenceClasses(classes, addon, addon.ReferenceClassPostfix, "BGEntityReference");
-            if (!string.IsNullOrEmpty(addon.ReferenceListClassPostfix)) AddReferenceClasses(classes, addon, addon.ReferenceListClassPostfix, "BGEntityListReference");
-            if (!string.IsNullOrEmpty(addon.FieldReferenceClassPostfix)) AddFieldReferenceClasses(classes, addon, addon.FieldReferenceClassPostfix);
+            if (!string.IsNullOrEmpty(addon.ReferenceClassPostfix))
+            {
+                AddReferenceClasses(classes, addon.ReferenceClassPostfix, "BGEntityReference");
+                AddViewReferenceClasses(classes, addon.ReferenceClassPostfix);
+            }
+            if (!string.IsNullOrEmpty(addon.ReferenceListClassPostfix)) AddReferenceClasses(classes, addon.ReferenceListClassPostfix, "BGEntityListReference");
+            if (!string.IsNullOrEmpty(addon.FieldReferenceClassPostfix)) AddFieldReferenceClasses(classes, addon.FieldReferenceClassPostfix);
 
             PostProcess(classes);
 
-            File.WriteAllText(SourceFile, classes.ToCSharpContent());
-            if (context.paths == null) AssetDatabase.ImportAsset(Addon.SourceFile);
-            else context.paths.Add(Addon.SourceFile);
+            if (!string.IsNullOrEmpty(addon.EditorSourceFileForReadonlyExtensions)) new BGExtensionClassesReadonlyForEditor().Process(context, addon);
+            if (!string.IsNullOrEmpty(addon.RawPropertiesSuffix)) BGExtensionClassesRawProperties.Process(context, addon, this, classes);
+
+            classes.AddClass(new BGExtensionClassesRuntimeInitializer(this));
+            
+            BGExtensionClassesWriter.Write(context, classes, addon);
         }
 
-        private void AddReferenceClasses(BGCodeGenClasses builder, BGAddonCodeGen addon, string postfix, string extends)
-        {
-            BGRepo.I.ForEachMeta(meta =>
-            {
-                var metaClass = GetMetaClass(meta);
-                var genClass = new BGCodeGenClass(metaClass + postfix)
-                {
-                    Extends = BGCodeGenClass.Generic(extends, metaClass)
-                };
-                genClass.Add(new BGCodeGenClass.Attribute("Serializable"));
-                meta.Id.ToULongKeys(out var key1, out var key2);
-                genClass.Add(new BGCodeGenClass.Property()
-                {
-                    ProperyName = "TargetMetaId",
-                    Type = "BGId",
-                    IsOverride = true,
-                    Getter = b => b.AppendLine("return new BGId($UL,$UL);", key1, key2)
-                });
-                builder.AddClass(genClass);
-            });
-        }
+        private void AddReferenceClasses(BGCodeGenClasses builder, string postfix, string extends) => BGRepo.I.ForEachMeta(meta => builder.AddClass(new BGExtensionClassesEntityReference(meta, GetMetaClass(meta), postfix, extends)));
 
-        private void AddFieldReferenceClasses(BGCodeGenClasses builder, BGAddonCodeGen addon, string postfix)
-        {
-            BGRepo.I.ForEachMeta(meta =>
-            {
-                var metaClass = GetMetaClass(meta);
-                var genClass = new BGCodeGenClass(metaClass + postfix)
-                {
-                    Extends = "BGFieldReference"
-                };
-                genClass.Add(new BGCodeGenClass.Attribute("Serializable"));
-                meta.Id.ToULongKeys(out var key1, out var key2);
-                genClass.Add(new BGCodeGenClass.Property()
-                {
-                    ProperyName = "MetaIdConstraint",
-                    Type = "BGId",
-                    IsOverride = true,
-                    Getter = b =>
-                    {
-                        b.AppendLine("return new BGId($UL,$UL);", key1, key2);
-                    }
-                });
-                builder.AddClass(genClass);
-            });
-        }
+        private void AddViewReferenceClasses(BGCodeGenClasses builder, string postfix) => BGRepo.I.ForEachView(view => builder.AddClass(new BGExtensionClassesViewEntityReference(view, GetMetaClass(view.Name), postfix)));
+
+        private void AddFieldReferenceClasses(BGCodeGenClasses builder, string postfix) => BGRepo.I.ForEachMeta(meta => builder.AddClass(new BGExtensionClassesFieldReference(meta, GetMetaClass(meta), postfix)));
 
         public virtual void PostProcess(BGCodeGenClasses builder)
         {
-            BGRepo.I.ForEachMeta(meta =>
-            {
-                if (!meta.Singleton)
-                    return;
-                var metaClass = GetMetaClass(meta);
-                var genClass = builder.GetClass(metaClass);
-                genClass.Add(new BGCodeGenClass.Property()
-                {
-                    ProperyName = "Instance",
-                    IsStatic = true,
-                    Type = metaClass,
-                    Getter = b => b.AppendLine($"return ({metaClass})MetaDefault.EntityFirst;")
-                });
-            });
         }
 
         public virtual void PostProcess(BGExtensionClassesMeta builder, BGMetaEntity meta)
         {
         }
 
+        /*
         //factory class can get stripped so we create an instance to prevent it from stripping
         private void PreventFactoryFromStripping(BGCodeGenClass classGen, List<string> classes)
         {
@@ -254,6 +200,7 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
+        */
 
         //================================================================================================
         //                                              Helper classes
@@ -267,6 +214,25 @@ namespace Origine.BGDatabase.Editor
         public class MetaBuilder : Attribute
         {
             public Type MetaType;
+        }
+
+        /*
+        public string GetFieldPrivateName(BGField field)
+        {
+            
+        }
+    */
+        public void CheckForDelete(BGCodeGenBuilder.BuilderI builder)
+        {
+            if (!Addon.GenerateChecksForDeletion) return;
+
+            builder.AppendLine("if (deleted) throw new Exception($\"Access to a field of a deleted or unloaded entity with ID={Id} has been detected.\");");
+            
+            /*
+            builder.Append("if (deleted) throw new Exception($\"Access to a deleted or unloaded entity with ID={Id} has been detected.  " +
+                           "An entity may be automatically unloaded or deleted during runtime if the SaveLoad addon's Load method is utilized, " +
+                           "or when the entire database is reloaded. To locate a row by ID that has been deleted or unloaded, use the 'Search Anywhere' tool.");
+        */
         }
     }
 }

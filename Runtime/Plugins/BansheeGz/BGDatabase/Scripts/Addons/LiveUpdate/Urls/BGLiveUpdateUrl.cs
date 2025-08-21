@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLiveUpdateUrl.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -316,7 +316,7 @@ namespace Origine.BGDatabase
             public void CloneTo(BGLiveUpdateUrl url)
             {
                 var parameter = url.AddHttpParameter(Name, Value);
-                //we do not clone graph for performance reason, cause we know that reassigning the same graph will not result in any problem
+                //we do not clone graph for performance reason because we know that reassigning the same graph will not result in any problem
                 parameter.Graph = Graph;
             }
         }
@@ -333,7 +333,7 @@ namespace Origine.BGDatabase
             public HttpHeader CloneTo(BGLiveUpdateUrl url)
             {
                 var httpHeader = url.AddHttpHeader(Name, Value);
-                //we do not clone graph for performance reason, cause we know that reassigning the same graph will not result in any problem
+                //we do not clone graph for performance reason because we know that reassigning the same graph will not result in any problem
                 httpHeader.Graph = Graph;
                 return httpHeader;
             }

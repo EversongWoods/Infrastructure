@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcTypeCodeUShort.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,13 +14,13 @@ namespace Origine.BGDatabase
     public class BGCalcTypeCodeUShort : BGCalcTypeCode<ushort>
     {
         public const byte Code = 20;
-        
+
         /// <inheritdoc />
         public override bool SupportDefaultValue => true;
-        
+
         /// <inheritdoc />
         public override byte TypeCode => Code;
-        
+
         /// <inheritdoc />
         public override object DefaultValue => (ushort)0;
 
@@ -54,9 +54,8 @@ namespace Origine.BGDatabase
                 case BGCalcTypeCodeByte.Code:
                 case BGCalcTypeCodeSByte.Code:
                 case BGCalcTypeCodeShort.Code:
-                {
+                case BGCalcTypeCodeLong.Code:
                     return true;
-                }
             }
 
             return false;
@@ -68,26 +67,12 @@ namespace Origine.BGDatabase
             if (otherCode == null) return value;
             switch (otherCode.TypeCode)
             {
-                case BGCalcTypeCodeFloat.Code:
-                {
-                    return (ushort)(float)value;
-                }
-                case BGCalcTypeCodeByte.Code:
-                {
-                    return (ushort)(byte)value;
-                }
-                case BGCalcTypeCodeInt.Code:
-                {
-                    return (ushort)(int)value;
-                }
-                case BGCalcTypeCodeSByte.Code:
-                {
-                    return (ushort)(sbyte)value;
-                }
-                case BGCalcTypeCodeShort.Code:
-                {
-                    return (ushort)(short)value;
-                }
+                case BGCalcTypeCodeFloat.Code: return (ushort)(float)value;
+                case BGCalcTypeCodeByte.Code: return (ushort)(byte)value;
+                case BGCalcTypeCodeInt.Code: return (ushort)(int)value;
+                case BGCalcTypeCodeSByte.Code: return (ushort)(sbyte)value;
+                case BGCalcTypeCodeShort.Code: return (ushort)(short)value;
+                case BGCalcTypeCodeLong.Code: return (ushort)(long)value;
             }
 
             return value;

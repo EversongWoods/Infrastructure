@@ -1,10 +1,13 @@
 /*
 <copyright file="BGFieldReferenceToEntityGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+#if !BG_SA
+using Object = UnityEngine.Object;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -13,7 +16,7 @@ namespace Origine.BGDatabase
     /// </summary>
     [FieldDescriptor(Name = "entityReference", Folder = "Unity Scene", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerReferenceToEntityGo", 
         DeprecatedNote="Use objectReference field instead!")]
-    public partial class BGFieldReferenceToEntityGo : BGFieldReferenceSingleA<BGEntityGo>
+    public partial class BGFieldReferenceToEntityGo : BGFieldReferenceSingleA<BGEntityGo>, BGFieldReferenceToEntityGoContract
     {
         public const ushort CodeType = 76;
         
@@ -39,7 +42,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         protected override BGEntityGo GetById(BGId id)
         {
-            var candidates = UnityEngine.Object.FindObjectsOfType<BGEntityGo>();
+            var candidates = Object.FindObjectsOfType<BGEntityGo>();
             for (var i = 0; i < candidates.Length; i++)
             {
                 var candidate = candidates[i];

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerCalcA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,6 +15,7 @@ namespace Origine.BGDatabase.Editor
         // public abstract BGCalcTypeCode TypeCode { get; }
 
         protected virtual BGCalcGraphTypeEnum ContextType => BGCalcGraphTypeEnum.CalculatedField;
+        public override bool CanReceiveKeyboardFocus => false;
 
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
@@ -26,10 +27,11 @@ namespace Origine.BGDatabase.Editor
             var text = "";
             var tooltip = "";
             GUIStyle buttonStyle;
+            T calculatedValue = default;
             try
             {
-                var calculatedValue = calcField[entity.Id];
-                text = tooltip = GetValueText(calculatedValue);
+                calculatedValue = calcField[entity.Id];
+                text = tooltip = GetValueText(calcField, calculatedValue);
                 buttonStyle = BGFieldManagerWithButtonA.GetButtonStyle(fieldContext.Last, calcValue != null);
             }
             catch (Exception e)
@@ -48,59 +50,68 @@ namespace Origine.BGDatabase.Editor
 
             var table = GetTable(entity, calcField);
 
-            BGPopup.Popup("Edit", 300, 200, popup =>
+            BGPopup.Popup("Edit", 340, 240, popup =>
             {
-                BGEditorUtility.Horizontal(() =>
+                BGEditorUtility.TabPanel("Value", () => { ShowValue(calculatedValue); });
+                GUILayout.Space(4);
+                BGEditorUtility.TabPanel("Graph", () =>
                 {
-                    if (calcValue?.Graph != null)
-                        if (BGEditorUtility.Button("Edit [" + calcValue.Graph.UnitsCount + " nodes]"))
-                        {
-                            BGCalcWindow.OpenWindow(new BGCalcGraphViewContext(() => calcField.IsDeleted ? null : calcField.GetStoredValue(entity.Index).Graph,
-                                calcField.ResultCode, ContextType)
-                            );
-                            BGEditorUtility.ExitGui();
-                        }
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        if (calcValue?.Graph != null)
+                            if (BGEditorUtility.Button("Edit [" + calcValue.Graph.UnitsCount + " nodes]"))
+                            {
+                                //there was a issue in Unity 2022.2.5-2022.2.14, we need to close popup before opening another window
+                                //https://issuetracker.unity3d.com/issues/editor-crash-on-guiview-oninputevent-when-calling-editorwindow-dot-createwindow-from-inside-ongui
+                                popup.Close();
+                                BGCalcWindow.OpenWindow(new BGCalcGraphViewContext(
+                                    () => calcField.IsDeleted ? null : calcField.GetStoredValue(entity.Index).Graph,
+                                    calcField.ResultCode, ContextType)
+                                );
+                                // BGEditorUtility.ExitGui();
+                            }
 
-                    BGEditorUtility.Label("Graph");
-                    GUILayout.FlexibleSpace();
-                    if (calcValue?.Graph != null)
-                    {
-                        if (BGEditorUtility.Button("Delete", 50))
+                        // BGEditorUtility.Label("Graph");
+                        if (calcValue?.Graph != null)
                         {
-                            calcField.ClearValue(entity.Index);
-                            calcValue = null;
-                            table = GetTable(entity, calcField);
-                            GUIUtility.ExitGUI();
-                        }
-                    }
-                    else if (calcField.Graph != null)
-                    {
-                        BGEditorUtility.Label("[Inherited from field]");
-                        if (BGEditorUtility.Button("Create", 50))
-                        {
-                            calcValue = new BGFieldCalcValue(field, entity)
+                            if (BGEditorUtility.Button("Delete", 50))
                             {
-                                Graph = BGCalcGraph.NewGraph(calcField.ResultCode)
-                            };
-                            calcField.SetStoredValue(entity.Index, calcValue);
-                            table = GetTable(entity, calcField);
-                            GUIUtility.ExitGUI();
+                                calcField.ClearValue(entity.Index);
+                                calcValue = null;
+                                table = GetTable(entity, calcField);
+                                GUIUtility.ExitGUI();
+                            }
                         }
-                    }
-                    else
-                    {
-                        BGEditorUtility.Label("[None]");
-                        if (BGEditorUtility.Button("Create", 50))
+                        else if (calcField.Graph != null)
                         {
-                            calcValue = new BGFieldCalcValue(field, entity)
+                            BGEditorUtility.Label("[Inherited from field]");
+                            if (BGEditorUtility.Button("Create", 50))
                             {
-                                Graph = BGCalcGraph.NewGraph(calcField.ResultCode)
-                            };
-                            calcField.SetStoredValue(entity.Index, calcValue);
-                            table = GetTable(entity, calcField);
-                            GUIUtility.ExitGUI();
+                                calcValue = new BGFieldCalcValue(field, entity)
+                                {
+                                    Graph = BGCalcGraph.NewGraph(calcField.ResultCode)
+                                };
+                                calcField.SetStoredValue(entity.Index, calcValue);
+                                table = GetTable(entity, calcField);
+                                GUIUtility.ExitGUI();
+                            }
                         }
-                    }
+                        else
+                        {
+                            BGEditorUtility.Label("[None]");
+                            if (BGEditorUtility.Button("Create", 50))
+                            {
+                                calcValue = new BGFieldCalcValue(field, entity)
+                                {
+                                    Graph = BGCalcGraph.NewGraph(calcField.ResultCode)
+                                };
+                                calcField.SetStoredValue(entity.Index, calcValue);
+                                table = GetTable(entity, calcField);
+                                GUIUtility.ExitGUI();
+                            }
+                        }
+                        GUILayout.FlexibleSpace();
+                    });
                 });
 
                 try
@@ -115,10 +126,11 @@ namespace Origine.BGDatabase.Editor
             });
         }
 
-        protected virtual string GetValueText(T calculatedValue)
+        protected virtual void ShowValue(T value)
         {
-            return calculatedValue == null ? "N/A" : calculatedValue.ToString();
         }
+
+        protected virtual string GetValueText(BGFieldCalcA<T> field, T calculatedValue) => calculatedValue == null ? "N/A" : calculatedValue.ToString();
 
         public override string SettingsToString(BGField field)
         {
@@ -135,6 +147,7 @@ namespace Origine.BGDatabase.Editor
 
                 BGPopup2.Popup("Edit graph field settings", 300, 200, popup =>
                 {
+                    BeforeSettings(calcField);
                     BGEditorUtility.Horizontal(() =>
                     {
                         if (calcField.Graph != null)
@@ -150,8 +163,11 @@ namespace Origine.BGDatabase.Editor
                                 table = GetTable(calcField);
                             }
 
-                            BGCalcWindow.OpenWindow(new BGCalcGraphViewContext(() => calcField.IsDeleted ? null : calcField.Graph, calcField.ResultCode, ContextType));
-                            BGEditorUtility.ExitGui();
+                            //https://issuetracker.unity3d.com/issues/editor-crash-on-guiview-oninputevent-when-calling-editorwindow-dot-createwindow-from-inside-ongui
+                            popup.Close();
+                            BGCalcWindow.OpenWindow(new BGCalcGraphViewContext(() => calcField.IsDeleted ? null : calcField.Graph, calcField.ResultCode,
+                                ContextType));
+                            // BGEditorUtility.ExitGui();
                         }
 
                         if (calcField.Graph != null)
@@ -168,6 +184,8 @@ namespace Origine.BGDatabase.Editor
                 });
             };
         }
+
+        protected virtual void BeforeSettings(BGFieldCalcA<T> field){}
 
         private static bool throwException;
 

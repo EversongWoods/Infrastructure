@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddonLazyLoad.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,6 +14,7 @@ namespace Origine.BGDatabase
     /// See  <a href="http://www.Origine.com/BGDatabase/Addons/LazyLoad/">this link</a> for more details.
     /// </summary>
     [AddonDescriptor(Name = "LazyLoad", ManagerType = "Origine.BGDatabase.Editor.BGAddonManagerLazyLoad")]
+    [Obsolete]
     public partial class BGAddonLazyLoad : BGAddon
     {
         private bool disconnectEntity;
@@ -118,17 +119,17 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Check if addon is enabled for specified repo
         /// </summary>
-        public static bool Enabled(BGRepo repo)
+        public static bool Enabled(BGRepo repo) => false;
+        /*
         {
             if (!repo.Addons.Has<BGAddonLazyLoad>()) return false;
-            
+
             //localization addon does not play well with lazyload currently- we need to disable it temporarily
             if (BGLocalizationUglyHacks.HasLocalizationAddon(repo)) return false;
-                
-                
+
             var addon = repo.Addons.Get<BGAddonLazyLoad>();
 
             return addon.EnabledForPlayMode || Application.isEditor;
-        }
+        }*/
     }
 }

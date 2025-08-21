@@ -1,12 +1,15 @@
 /*
 <copyright file="BGInterfaceFinder.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if !BG_SA
+using Object = UnityEngine.Object;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -81,7 +84,7 @@ namespace Origine.BGDatabase
             var result = new List<T>();
             foreach (var type in types)
             {
-                var objects = searchForInActive ? Resources.FindObjectsOfTypeAll(type) : UnityEngine.Object.FindObjectsOfType(type);
+                var objects = searchForInActive ? Resources.FindObjectsOfTypeAll(type) : Object.FindObjectsOfType(type);
 
                 if (objects == null || objects.Length == 0) continue;
 

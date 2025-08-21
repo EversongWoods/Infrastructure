@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReferenceListMV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,10 +15,10 @@ namespace Origine.BGDatabase
     /// reference to multiple BGWithId components. Multiple IDs are used
     /// </summary>
     [FieldDescriptor(Name = "objectListMultiValueReference", Folder = "Unity Scene", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerReferenceListMV")]
-    public class BGFieldReferenceListMV : BGFieldCachedA<List<BGWithId>, List<BGId>>, BGSceneObjectReferenceI
+    public class BGFieldReferenceListMV : BGFieldCachedA<List<BGWithId>, List<BGId>>, BGFieldReferenceListMVContract
     {
         /// <inheritdoc />
-        public override bool ReadOnly => true;
+        // public override bool ReadOnly => true;
 
         public const ushort CodeType = 99;
 
@@ -60,20 +60,37 @@ namespace Origine.BGDatabase
 
                 return result;
             }
-            set { }
+            set
+            {
+                //there is NO reliable method to compare class based values
+                var entity = Meta[entityIndex];
+                List<BGId> newValue = null;
+                if (value != null)
+                {
+                    foreach (var withId in value)
+                    {
+                        var id = withId.Id;
+                        if(id.IsEmpty) continue;
+                        newValue = newValue ?? new List<BGId>();
+                        newValue.Add(id);
+                    }
+                }
+                
+                var oldValue = GetStoredValue(entityIndex);
+                StoreItems[entityIndex] = newValue;
+                FireStoredValueChanged(entity, oldValue, newValue);
+            }
         }
 
         /// <inheritdoc />
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGFieldReferenceListMV)fromField;
-            var otherValue = otherField.GetStoredValue(fromEntityIndex);
-            if (otherValue == null || otherValue.Count == 0) ClearValueNoEvent(index);
-            else SetStoredValue(index, new List<BGId>(otherValue));
+            request.Copy(this, () =>
+            {
+                var otherValue = ((BGFieldReferenceListMV)request.FromField).GetStoredValue(request.FromEntityIndex);
+                if (otherValue == null || otherValue.Count == 0) ClearValueNoEvent(request.ToEntityIndex);
+                else SetStoredValue(request.ToEntityIndex, new List<BGId>(otherValue));
+            });
         }
 
         /// <inheritdoc/>
@@ -142,7 +159,7 @@ namespace Origine.BGDatabase
             }
             else list = null;
 
-            Store[entityIndex] = list;
+            StoreItems[entityIndex] = list;
         }
 
         /// <inheritdoc />
@@ -175,7 +192,7 @@ namespace Origine.BGDatabase
             }
             else list = null;
 
-            Store[entityIndex] = list;
+            StoreItems[entityIndex] = list;
         }
 
         /// <summary>

@@ -1,11 +1,10 @@
 /*
 <copyright file="BGCalcUnitGetComponent.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -17,7 +16,7 @@ namespace Origine.BGDatabase
     public class BGCalcUnitGetComponent : BGCalcUnit
     {
         public const int Code = 126;
-
+        
         /// <inheritdoc />
         public override ushort TypeCode => Code;
 
@@ -34,7 +33,7 @@ namespace Origine.BGDatabase
             ValueOutput(BGCalcTypeCodeRegistry.Component, "component", "c", GetComponent);
         }
 
-        private UnityEngine.Component GetComponent(BGCalcFlowI flow)
+        private Component GetComponent(BGCalcFlowI flow)
         {
             var gameObject = flow.GetValue<GameObject>(gameObjectInput);
             if (gameObject == null) throw new Exception("Game Object is not set!");

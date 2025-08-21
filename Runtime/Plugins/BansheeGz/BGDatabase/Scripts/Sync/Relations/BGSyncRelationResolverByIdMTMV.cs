@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationResolverByIdMTMV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -28,7 +28,7 @@ namespace Origine.BGDatabase
                 foreach (var rowRefStr in ids)
                 {
                     var rowRef = BGFieldRelationMA<BGEntity, BGRowRef>.StringToRowRef(rowRefStr);
-                    if (rowRef == null) return value;
+                    if (rowRef.IsEmpty) continue;
                     if (builder.Length != 0) builder.Append('|');
                     //since it's an export- using backUpRepo works fine
                     builder.Append(BGFieldRelationMA<BGEntity, BGRowRef>.RowRefToString(rowRef, backUpRepo).Replace("|", ""));

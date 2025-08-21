@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMTFieldRelationSingle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -32,7 +32,7 @@ namespace Origine.BGDatabase
 
         internal BGMTFieldRelationSingle(BGField field) : base(field)
         {
-            var relation = (BGFieldRelationSingle)field;
+            var relation = (BGFieldRelationSingleContract)field;
             relatedMetaId = relation.RelatedMeta.Id;
         }
 
@@ -75,7 +75,7 @@ namespace Origine.BGDatabase
 
         public override void CopyTo(BGField field, BGEntity entity, BGMTEntity fromEntity)
         {
-            var relation = (BGFieldRelationSingle)field;
+            var relation = (BGFieldRelationSingleContract)field;
             relation.SetStoredValue(entity.Index, GetStoredValue(fromEntity.Index));
         }
     }

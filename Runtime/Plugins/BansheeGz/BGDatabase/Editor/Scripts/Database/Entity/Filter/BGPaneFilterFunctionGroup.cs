@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneFilterFunctionGroup.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,10 +21,13 @@ namespace Origine.BGDatabase.Editor
                 {
                     @group.Or = EditorGUILayout.Toggle("Use OR (not AND)", @group.Or, BGStyle.Editor_Toggle);
                     GUILayout.FlexibleSpace();
-                    if (GUILayout.Button("Delete Group", BGStyle.Button))
+                    using (BGUsingEditor.DisableGUI(@group.Parent==null))
                     {
-                        @group.Parent?.Remove(@group);
-                        onStructureChanged(null);
+                        if (GUILayout.Button("Delete Group", BGStyle.Button))
+                        {
+                            @group.Parent?.Remove(@group);
+                            onStructureChanged(null);
+                        }
                     }
 
                     if (GUILayout.Button("Add Group", BGStyle.Button))

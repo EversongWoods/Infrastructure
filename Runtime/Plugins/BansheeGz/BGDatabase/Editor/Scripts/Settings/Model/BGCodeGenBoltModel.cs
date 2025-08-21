@@ -1,21 +1,23 @@
 /*
 <copyright file="BGCodeGenBoltModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public class BGCodeGenBoltModel : BGCodeGenModel
     {
         public string SourceFile;
         public string UnitCategory = "Origine";
         public BoltCodeGenTarget TargetPlatform;
-
+        public bool UseAddonClasses;
 
         public BoltCodeGenTarget CalculatedTargetPlatform
         {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMonoBehaviorFieldEnum.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,17 +10,21 @@ namespace Origine.BGDatabase.Editor
     [BGMonoBehaviorClassesGenerator.FieldBuilder(FieldTypes = new[] { typeof(BGFieldEnum), typeof(BGFieldEnumByte), typeof(BGFieldEnumShort) })]
     public class BGMonoBehaviorFieldEnum : BGMonoBehaviorField
     {
-        public override void Init(BGMonoBehaviorClassesGenerator generator, BGField field)
+        public override void Init(BGMonoBehaviorClassesGenerator generator, BGField field, bool assignMethods)
         {
-            base.Init(generator, field);
+            base.Init(generator, field, false);
 
             var enumField = (BGFieldEnumI)field;
 
             Type = BGExtensionClassesFieldEnum.GetEnumTypeName(enumField.EnumType);
 
+            //try optimizations
+            TryOptimization(generator, field);
+
+            //default
             var fieldProperty = GetMetaFieldPropertyName(generator, field);
-            Getter = b => b.AppendLine("return ($) $[Entity.Index];", Type, fieldProperty);
-            if (!generator.IsReadonly(field)) Setter = b => b.AppendLine("$[Entity.Index] = value;", fieldProperty); 
+            if (Getter == null) Getter = b => b.AppendLine("return ($) $.GetStoredValue(Entity.Index);", Type, fieldProperty);
+            if (Setter == null && !generator.IsReadonly(field)) Setter = b => b.AppendLine("$.SetStoredValue(Entity.Index, ($) value);", fieldProperty, enumField.UnderlyingType);
         }
 
         public override object Clone() => new BGMonoBehaviorFieldEnum();

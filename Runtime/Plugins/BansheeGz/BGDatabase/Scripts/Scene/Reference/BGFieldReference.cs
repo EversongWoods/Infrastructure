@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReference.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,10 +16,14 @@ namespace Origine.BGDatabase
     [Serializable]
     public class BGFieldReference : BGMetaReference
     {
+        //serializable
         //referenced field ID
-        [SerializeField] private string fieldId;
+        [SerializeField] protected string fieldId;
 
+        //non serializable
         private BGField field;
+        private BGId lastFieldId;
+        private string lastFieldIdStr;
 
         public string FieldId => fieldId;
 
@@ -31,7 +35,7 @@ namespace Origine.BGDatabase
             get => GetField();
             set => SetField(value);
         }
-        
+
         public BGFieldReference()
         {
         }
@@ -44,11 +48,14 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGField GetField()
         {
-            if (field?.Meta != null && !field.Meta.IsDeleted && field.Id == BGId.Parse(fieldId)) return field;
+            if (field?.Meta?.IsDeleted == false && !field.IsDeleted && field.Id == lastFieldId && string.CompareOrdinal(lastFieldIdStr, fieldId) == 0)
+                return field;
 
             var meta = Meta;
             if (meta == null) return null;
-            field = meta.GetField(BGId.Parse(fieldId), false);
+            lastFieldId = BGId.Parse(fieldId);
+            lastFieldIdStr = fieldId;
+            field = meta.GetField(lastFieldId, false);
             return field;
         }
 
@@ -62,10 +69,12 @@ namespace Origine.BGDatabase
             {
                 var metaConstraintId = MetaIdConstraint;
                 if (!metaConstraintId.IsEmpty && field.MetaId != metaConstraintId)
-                    throw new Exception("Can not assign a field, cause meta is wrong. IDs mismatch "
+                    throw new Exception("Can not assign the field because the meta is wrong. Meta IDs mismatch "
                                         + field.MetaId + "!=" + metaConstraintId);
                 metaId = field.MetaId.ToString();
                 fieldId = field.Id.ToString();
+                lastFieldId = field.Id;
+                lastFieldIdStr = fieldId;
                 this.field = field;
             }
         }
@@ -73,10 +82,18 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Reset internal state
         /// </summary>
-        public void Reset()
+        public override void Reset()
         {
-            metaId = null;
+            base.Reset();
             fieldId = null;
+            field = null;
+            lastFieldId = BGId.Empty;
+            lastFieldIdStr = fieldId;
+        }
+
+        public override void ClearDatabaseReferences()
+        {
+            base.ClearDatabaseReferences();
             field = null;
         }
 
@@ -92,7 +109,10 @@ namespace Origine.BGDatabase
 
         public override int GetHashCode()
         {
-            unchecked { return (base.GetHashCode() * 397) ^ (fieldId != null ? fieldId.GetHashCode() : 0); }
+            unchecked
+            {
+                return (base.GetHashCode() * 397) ^ (fieldId != null ? fieldId.GetHashCode() : 0);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldBool.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// bool Field 
     /// </summary>
     [FieldDescriptor(Name = "bool", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerBool")]
-    public partial class BGFieldBool : BGFieldCachedStructA<bool>
+    public partial class BGFieldBool : BGFieldCachedStructA<bool>, BGFieldBoolContract 
     {
         public const ushort CodeType = 25;
 
@@ -45,6 +45,15 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++) StoreItems[i] = array[offset + i] != 0;
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

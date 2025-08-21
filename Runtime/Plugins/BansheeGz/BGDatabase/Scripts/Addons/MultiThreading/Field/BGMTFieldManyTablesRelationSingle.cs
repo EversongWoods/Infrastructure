@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMTFieldManyTablesRelationSingle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -39,7 +39,7 @@ namespace Origine.BGDatabase
 
         internal BGMTFieldManyTablesRelationSingle(BGField field) : base(field)
         {
-            var relation = (BGFieldManyRelationsSingle)field;
+            var relation = (BGFieldManyRelationsSingleContract)field;
             relatedMetaIds.AddRange(relation.ToIds);
         }
 
@@ -58,14 +58,14 @@ namespace Origine.BGDatabase
             get
             {
                 var tuple = GetStoredValue(entityIndex);
-                if (tuple == null) return null;
+                if (tuple.IsEmpty) return null;
 
                 var relatedMeta = Meta.Repo[tuple.MetaId];
                 return relatedMeta?[tuple.EntityId];
             }
             set
             {
-                if (value == null) SetStoredValue(entityIndex, null);
+                if (value == null) SetStoredValue(entityIndex, BGRowRef.Empty);
                 else
                 {
                     var relatedMeta = Meta.Repo[value.Value.Meta.Id];
@@ -91,7 +91,7 @@ namespace Origine.BGDatabase
 
         public override void CopyTo(BGField field, BGEntity entity, BGMTEntity fromEntity)
         {
-            var relation = (BGFieldManyRelationsSingle)field;
+            var relation = (BGFieldManyRelationsSingleContract)field;
             relation.SetStoredValue(entity.Index, GetStoredValue(fromEntity.Index));
         }
     }

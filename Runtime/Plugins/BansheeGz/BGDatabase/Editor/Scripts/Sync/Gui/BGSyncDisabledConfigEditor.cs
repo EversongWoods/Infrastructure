@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncDisabledConfigEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -56,7 +56,7 @@ namespace Origine.BGDatabase.Editor
             GUILayout.Space(8);
             BGEditorUtility.Horizontal(() =>
             {
-                newTableName = GUILayout.TextField(newTableName, BGStyle.Editor_textField, GUILayout.Width(100));
+                newTableName = GUILayout.TextField(newTableName ?? "", BGStyle.Editor_textField, GUILayout.Width(100));
                 if (BGEditorUtility.Button("Add a new table with fields"))
                 {
                     BGEditorUtility.ExitIf(string.IsNullOrEmpty(newTableName), "The table name can not be null!");
@@ -132,7 +132,7 @@ namespace Origine.BGDatabase.Editor
                     editor.changed?.Invoke();
                 })
                 {
-                    GetWidth = () => 22
+                    GetWidth = () => BGEditorUtility.MinRowHeight
                 });
 
                 OnAdd = () =>
@@ -182,7 +182,7 @@ namespace Origine.BGDatabase.Editor
                     editor.changed?.Invoke();
                 })
                 {
-                    GetWidth = () => 22
+                    GetWidth = () => BGEditorUtility.MinRowHeight
                 });
 
                 OnAdd = () =>

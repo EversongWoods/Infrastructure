@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationResolverFieldMT.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -58,7 +58,7 @@ namespace Origine.BGDatabase
                 {
                     var entityReference = idFieldString.Substring(dotIndex + 1, idFieldString.Length - dotIndex - 1);
                     var rowRef = resolver.FromString(entityReference);
-                    if (rowRef == null) throw new BGException("Can not resolve entity for $ field, using $ value", relation.FullName, idFieldString);
+                    if (rowRef.IsEmpty) throw new BGException("Can not resolve entity for $ field, using $ value", relation.FullName, idFieldString);
                     return rowRef;
                 }
             }
@@ -67,7 +67,7 @@ namespace Origine.BGDatabase
             {
                 var rowResolver = pair.Value;
                 var rowRef = rowResolver.FromString(idFieldString);
-                if (rowRef != null) return rowRef;
+                if (!rowRef.IsEmpty) return rowRef;
             }
             throw new BGException("Can not resolve entity for $ field, using $ value", relation.FullName, idFieldString);
         }

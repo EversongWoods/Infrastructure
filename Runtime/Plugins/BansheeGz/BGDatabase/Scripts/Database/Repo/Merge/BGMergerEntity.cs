@@ -1,13 +1,12 @@
 /*
 <copyright file="BGMergerEntity.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
-using UnityEngine.Networking;
+using UnityEngine;
 
 namespace Origine.BGDatabase
 {
@@ -76,74 +75,20 @@ namespace Origine.BGDatabase
         //=================================================================================================================
         //                      Merge
         //=================================================================================================================
-        //this operation merge 2 repos
+        //this operation merges 2 repos
         private MergeResultCombine Combine()
         {
+            var eventsOn = To.Events.On;
+            var atomicEvents = To.Events.UseAtomicEventsInBatchMode;
+
             ClearTempLists();
             var result = new MergeResultCombine();
 
+            var controller = BGMergerEntityController.Create(settings, logger);
+            //used by QA
+            if (controller != null) result.Controller = controller.Controller;
 
-            //setup controller
-            BGMergeSettingsEntity.IMergeReceiver mergeReceiver = null;
-            BGMergeSettingsEntity.IAddMissingReceiver addMissingReceiver = null;
-            var addMissingReceiverError = false;
-            BGMergeSettingsEntity.IRemoveOrphanedReceiver removeOrphanedReceiver = null;
-            var removeOrphanedReceiverError = false;
-            BGMergeSettingsEntity.IUpdateMatchingReceiver updateMatchingReceiver = null;
-            var updateMatchingReceiverError = false;
-            BGMergeSettingsEntity.IUpdateMatchingFieldReceiver updateMatchingFieldReceiver = null;
-            var updateMatchingFieldReceiverError = false;
-
-            object controller = null;
-            if (settings.Controller == null)
-            {
-                var controllerType = settings.ControllerType;
-                if (!string.IsNullOrEmpty(controllerType))
-                    try
-                    {
-                        controller = BGUtil.Create<object>(controllerType, false);
-                    }
-                    catch (Exception e)
-                    {
-                        AppendLine("Controller Type is set up, however the object can not be created (the error is $). Skipping..", e.Message);
-                    }
-            }
-            else controller = settings.Controller;
-
-            if (controller != null)
-            {
-                result.Controller = controller;
-
-                var implementedInterfaces = "";
-                CheckInterface(controller, ref mergeReceiver, ref implementedInterfaces);
-                CheckInterface(controller, ref addMissingReceiver, ref implementedInterfaces);
-                CheckInterface(controller, ref removeOrphanedReceiver, ref implementedInterfaces);
-                CheckInterface(controller, ref updateMatchingReceiver, ref implementedInterfaces);
-                CheckInterface(controller, ref updateMatchingFieldReceiver, ref implementedInterfaces);
-
-                if (string.IsNullOrEmpty(implementedInterfaces)) AppendLine("Controller was set up $, however controller does not implement any receiver interfaces.", settings.ControllerType);
-                else AppendLine("Controller was set up $. The following receivers was assigned: $.", settings.ControllerType, implementedInterfaces);
-            }
-
-
-            if (mergeReceiver != null)
-            {
-                var cancelMerge = false;
-                try
-                {
-                    cancelMerge = mergeReceiver.OnBeforeMerge(From, To);
-                }
-                catch (Exception e)
-                {
-                    AppendWarning("Error from mergeReceiver.OnBeforeMerge:" + e.Message);
-                }
-
-                if (cancelMerge)
-                {
-                    AppendLine("Attention!!! Merge was cancelled by a controller.");
-                    return result;
-                }
-            }
+            if (controller?.OnBeforeMerge(From, To) == true) return result;
 
             From.ForEachMeta(metaFrom =>
             {
@@ -191,33 +136,21 @@ namespace Origine.BGDatabase
                     //==================================== take actions
                     if (isAddingMissing)
                     {
+                        Predicate<BGField> fieldsFilter = null;
+                        if (settings.AddMissingFieldFilter != null) fieldsFilter = fieldTo => settings.AddMissingFieldFilter(fieldTo);
+                        var fields = new BGMergerEntityCopyHandlerMissing(metaFrom, metaTo, fieldsFilter, controller);
+
                         var addedCount = 0;
                         foreach (var e in Missing)
                         {
-                            var entity = e;
-                            try
-                            {
-                                if (addMissingReceiver != null && addMissingReceiver.OnBeforeAdd(entity)) continue;
-                            }
-                            catch (Exception ex)
-                            {
-                                if (!addMissingReceiverError)
-                                {
-                                    addMissingReceiverError = true;
-                                    AppendWarning("addMissingReceiver controller raised an error: $ ", ex.Message);
-                                }
-                            }
-
-
+                            var fromEntity = e;
+                            if (controller?.OnBeforeAdd(fromEntity) == true) continue;
+                            
+                            if (addedCount == 0 && eventsOn && !atomicEvents) To.Events.EnsureBatch().AddMetaWithAddedEntities(metaTo.Id);
                             addedCount++;
-                            metaTo.NewEntity(entity.Id);
-                            metaTo.ForEachField(fieldTo =>
-                            {
-                                if (settings.AddMissingFieldFilter != null && !settings.AddMissingFieldFilter(fieldTo)) return;
-                                var fieldFrom = metaFrom.GetField(fieldTo.Id, false);
-                                if (fieldFrom == null) return;
-                                fieldTo.CopyValue(fieldFrom, entity.Id, entity.Index, entity.Id);
-                            });
+                            // var toEntity = metaTo.NewEntity(fromEntity.Id);
+                            // fields.CopyValues(fromEntity, toEntity)
+                            metaTo.NewEntity(new BGMetaEntity.NewEntityContext(fromEntity.Id, toEntity => fields.CopyValues(fromEntity, toEntity)));
                         }
 
                         result.AddedCount += addedCount;
@@ -231,19 +164,9 @@ namespace Origine.BGDatabase
                         var removedCount = 0;
                         foreach (var entity in Orphaned)
                         {
-                            try
-                            {
-                                if (removeOrphanedReceiver != null && removeOrphanedReceiver.OnBeforeDelete(entity)) continue;
-                            }
-                            catch (Exception ex)
-                            {
-                                if (!removeOrphanedReceiverError)
-                                {
-                                    removeOrphanedReceiverError = true;
-                                    AppendWarning("removeOrphanedReceiver controller raised an error: $ ", ex.Message);
-                                }
-                            }
+                            if (controller?.OnBeforeDelete(entity) == true) continue;
 
+                            if(removedCount==0 && eventsOn && !atomicEvents) To.Events.EnsureBatch().AddMetaWithDeletedEntities(metaTo.Id);
                             removedCount++;
                             entity.Delete();
                         }
@@ -256,6 +179,8 @@ namespace Origine.BGDatabase
 
                     if (isUpdatingMatching)
                     {
+                        var fields = new BGMergerEntityCopyHandlerMatching(metaFrom, metaTo, fieldFrom => settings.IsFieldIncluded(fieldFrom), controller, atomicEvents && eventsOn);
+
                         var updatedCount = 0;
                         var updatedFieldsCount = 0;
                         var fieldUpdateCancelled = 0;
@@ -264,47 +189,13 @@ namespace Origine.BGDatabase
                             var fromEntity = pair.Key;
                             var toEntity = pair.Value;
 
-                            try
-                            {
-                                if (updateMatchingReceiver != null && updateMatchingReceiver.OnBeforeUpdate(fromEntity, toEntity)) continue;
-                            }
-                            catch (Exception ex)
-                            {
-                                if (!updateMatchingReceiverError)
-                                {
-                                    updateMatchingReceiverError = true;
-                                    AppendWarning("updateMatchingReceiverError controller raised an error: $ ", ex.Message);
-                                }
-                            }
+                            if (controller?.OnBeforeUpdate(fromEntity, toEntity) == true) continue;
 
+                            if(updatedCount==0  && eventsOn && !atomicEvents) To.Events.EnsureBatch().AddMetaWithUpdatedEntities(metaTo.Id);
                             updatedCount++;
-
-                            metaTo.ForEachField(fieldTo =>
-                            {
-                                var fieldFrom = metaFrom.GetField(fieldTo.Id, false);
-                                if (fieldFrom == null) return;
-                                if (!settings.IsFieldIncluded(fieldFrom)) return;
-
-                                try
-                                {
-                                    if (updateMatchingFieldReceiver != null && updateMatchingFieldReceiver.OnBeforeFieldUpdate(fieldFrom, fieldTo, fromEntity, toEntity))
-                                    {
-                                        fieldUpdateCancelled++;
-                                        return;
-                                    }
-                                }
-                                catch (Exception ex)
-                                {
-                                    if (!updateMatchingFieldReceiverError)
-                                    {
-                                        updateMatchingFieldReceiverError = true;
-                                        AppendWarning("updateMatchingFieldReceiverError controller raised an error: $ ", ex.Message);
-                                    }
-                                }
-
-                                updatedFieldsCount++;
-                                fieldTo.CopyValue(fieldFrom, fromEntity.Id, fromEntity.Index, fromEntity.Id);
-                            });
+                            var tuple = fields.CopyValues(fromEntity, toEntity);
+                            updatedFieldsCount += tuple.Item1;
+                            fieldUpdateCancelled += tuple.Item2;
                         }
 
                         result.UpdatedCount += updatedCount;
@@ -312,7 +203,8 @@ namespace Origine.BGDatabase
                         result.UpdatedFieldsCount += updatedFieldsCount;
                         result.UpdatedFieldsSkippedCount += fieldUpdateCancelled;
 
-                        AppendLine("$ matching entities updated. $ skipped. $ field update operations was cancelled.", updatedCount, Other2Mine.Count - updatedCount, fieldUpdateCancelled);
+                        AppendLine("$ matching entities updated. $ skipped. $ field update operations was cancelled.", updatedCount,
+                            Other2Mine.Count - updatedCount, fieldUpdateCancelled);
                     }
                     else AppendLine("$ matching entities found. No action was taken", Other2Mine.Count);
 
@@ -320,66 +212,11 @@ namespace Origine.BGDatabase
                 }, "Processing $ meta.", metaFrom.Name);
             });
 
-            if (mergeReceiver != null) BGUtil.Catch(() => mergeReceiver.OnAfterMerge(From, To), exception => AppendWarning("Error from mergeReceiver.OnAfterMerge:" + exception.Message));
+            controller?.OnAfterMerge(From, To);
 
             AppendLine("$ metas processed.", From.CountMeta);
             return result;
         }
-
-        private void CheckInterface<T>(object controller, ref T receiverInterface, ref string log) where T : class
-        {
-            if (!(controller is T controller1)) return;
-
-            receiverInterface = controller1;
-            log += typeof(T).Name + " ";
-        }
-
-
-        /*private void Split(Action<Action<BGEntity>, Predicate<BGEntity>, Comparison<BGEntity>> myObjectsIterator,
-            Action<Action<BGEntity>, Predicate<BGEntity>, Comparison<BGEntity>> otherObjectsIterator,
-            Action<BGEntity> missingAction, Action<BGEntity> orphanedAction, Action<BGEntity, BGEntity> matchingAction)
-        {
-            ClearTempLists();
-
-            myObjectsIterator(myObject => Id2EntityMine.Add(myObject.Id, myObject), null, null);
-            otherObjectsIterator(otherObject => Id2EntityOther.Add(otherObject.Id, otherObject), null, null);
-
-            //======= sort out
-            foreach (var pair in Id2EntityMine)
-            {
-                if (!Id2EntityOther.ContainsKey(pair.Key)) Orphaned.Add(pair.Value);
-                else Other2Mine[Id2EntityOther[pair.Key]] = pair.Value;
-            }
-
-            foreach (var pair in Id2EntityOther)
-                if (!Id2EntityMine.ContainsKey(pair.Key))
-                    Missing.Add(pair.Value);
-
-
-            //======= take actions
-            if (missingAction != null)
-            {
-                foreach (var entity in Missing) missingAction(entity);
-                AppendLine("$ missing entities added.", Missing.Count);
-            }
-            else AppendLine("$ missing entities found. No action was taken", Missing.Count);
-
-            if (orphanedAction != null)
-            {
-                foreach (var entity in Orphaned) orphanedAction(entity);
-                AppendLine("$ orphaned entities removed.", Orphaned.Count);
-            }
-            else AppendLine("$ orphaned entities found. No action was taken", Orphaned.Count);
-
-            if (matchingAction != null)
-            {
-                foreach (var pair in Other2Mine) matchingAction(pair.Key, pair.Value);
-                AppendLine("$ matching entities updated.", Other2Mine.Count);
-            }
-            else AppendLine("$ matching entities found. No action was taken", Other2Mine.Count);
-
-            ClearTempLists();
-        }*/
 
         //=================================================================================================================
         //                      Helper methods
@@ -424,7 +261,10 @@ namespace Origine.BGDatabase
             public int UpdatedCount;
             public int UpdatedSkippedCount;
             public int UpdatedFieldsCount;
+
             public int UpdatedFieldsSkippedCount;
+
+            //used by QA classes
             public object Controller;
         }
 

@@ -1,12 +1,11 @@
 /*
 <copyright file="BGIdList.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
-using JetBrains.Annotations;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -23,7 +22,7 @@ namespace Origine.BGDatabase
         {
         }
 
-        public BGIdList([NotNull] IEnumerable<BGId> collection) : base(collection)
+        public BGIdList(IEnumerable<BGId> collection) : base(collection)
         {
         }
 

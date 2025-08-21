@@ -17,23 +17,19 @@ namespace Origine.BGDatabase.Editor
         //                                              Static
         //================================================================================================
 
-        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew)
-        {
-            ReadEntities(book, info, repo, logger, ignoreNew, null);
-        }
+        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew) => ReadEntities(book, info, repo, logger, ignoreNew, null);
 
-        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew, BGSyncNameMapConfig nameMapConfig)
-        {
+        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew, BGSyncNameMapConfig nameMapConfig) =>
             ReadEntities(book, info, repo, logger, ignoreNew, nameMapConfig, null);
-        }
 
-        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory IdResolverFactory)
-        {
-            ReadEntities(book, info, repo, logger, ignoreNew, nameMapConfig, IdResolverFactory, null, false);
-        }
+        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory IdResolverFactory) =>
+            ReadEntities(book, info, repo, logger, ignoreNew, nameMapConfig, IdResolverFactory, null, false, null);
 
-        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory IdResolverFactory,
-            BGSyncRelationsResolver relationsResolver, bool printWarnings)
+        public static void ReadEntities(IWorkbook book, BGBookInfo info, BGRepo repo, BGLogger logger, bool ignoreNew,
+            BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverFactory IdResolverFactory,
+            BGSyncRelationsResolver relationsResolver, bool printWarnings,
+            BGSyncCustomFieldValuesManager customValuesManager, BGSyncHeaderRowConfig headerRowConfig = null,
+            object controller = null)
         {
             logger.AppendLine("Reading entities: iterating sheets..");
             var readers = new List<BGExcelSheetReaderEntity>();
@@ -51,8 +47,9 @@ namespace Origine.BGDatabase.Editor
                 logger.SubSection(() =>
                 {
                     var meta = nameMapConfig == null ? repo[sheet.SheetName] : nameMapConfig.Map(repo, sheet.SheetName);
-                    if (BGSyncUtil.AppendWarning(logger, printWarnings,meta == null, "Sheet [$] is skipped. No meta with such name found or no proper mapping.", sheet.SheetName)) return;
-                    if (BGSyncUtil.AppendWarning(logger, printWarnings,info.HasEntitySheet(meta.Id), "Sheet [$] is skipped. Duplicate name, meta [$] was already been processed.", sheet.SheetName, meta.Name)) return;
+                    if (BGSyncUtil.AppendWarning(logger, printWarnings, meta == null, "Sheet [$] is skipped. No meta with such name found or no proper mapping.", sheet.SheetName)) return;
+                    if (BGSyncUtil.AppendWarning(logger, printWarnings, info.HasEntitySheet(meta.Id), "Sheet [$] is skipped. Duplicate name, meta [$] was already been processed.", sheet.SheetName,
+                            meta.Name)) return;
 
                     BGExcelSheetReaderEntity reader;
                     if (sheet.PhysicalNumberOfRows == 0)
@@ -63,12 +60,12 @@ namespace Origine.BGDatabase.Editor
                     else
                     {
                         logger.AppendLine("Sheet [$] is mapped ok to [$] meta. $ rows found.", sheet.SheetName, meta.Name, sheet.LastRowNum + 1);
-                        var headersRow = sheet.GetRow(0);
+                        var headersRow = sheet.GetRow(BGSyncHeaderRowConfig.GetHeaderRow(headerRowConfig, meta.Id) - 1);
                         reader = new BGExcelSheetReaderEntity(i, meta, ignoreNew, headersRow, logger, sheet.SheetName, nameMapConfig,
                             IdResolverFactory == null
                                 ? new BGExcelIdResolverId(logger)
-                                : IdResolverFactory.Create(meta.Id, logger, printWarnings), 
-                            printWarnings
+                                : IdResolverFactory.Create(meta.Id, logger, printWarnings),
+                            printWarnings, customValuesManager, controller
                         );
                     }
 
@@ -130,14 +127,16 @@ namespace Origine.BGDatabase.Editor
             : this(sheetNumber, meta, ignoreNew, headersRow, logger, sheetName, nameMapConfig, null)
         {
         }
+
         //this is an old constructor which was not removed to keep compatibility with existing code
-        public BGExcelSheetReaderEntity(int sheetNumber, BGMetaEntity meta, bool ignoreNew, IRow headersRow, BGLogger logger, string sheetName, BGSyncNameMapConfig nameMapConfig, BGExcelIdResolverA idResolver)
-            : this(sheetNumber, meta, ignoreNew, headersRow, logger, sheetName, nameMapConfig, idResolver, false)
+        public BGExcelSheetReaderEntity(int sheetNumber, BGMetaEntity meta, bool ignoreNew, IRow headersRow, BGLogger logger, string sheetName, BGSyncNameMapConfig nameMapConfig,
+            BGExcelIdResolverA idResolver)
+            : this(sheetNumber, meta, ignoreNew, headersRow, logger, sheetName, nameMapConfig, idResolver, false, null, null)
         {
         }
 
         public BGExcelSheetReaderEntity(int sheetNumber, BGMetaEntity meta, bool ignoreNew, IRow headersRow, BGLogger logger, string sheetName, BGSyncNameMapConfig nameMapConfig,
-            BGExcelIdResolverA idResolver, bool printWarnings) : this(sheetNumber, meta, ignoreNew, sheetName)
+            BGExcelIdResolverA idResolver, bool printWarnings, BGSyncCustomFieldValuesManager customValuesManager, object controller = null) : this(sheetNumber, meta, ignoreNew, sheetName)
         {
             this.idResolver = idResolver ?? new BGExcelIdResolverId(logger);
             this.logger = logger;
@@ -154,19 +153,20 @@ namespace Origine.BGDatabase.Editor
                     string name;
                     if (cell.CellType == CellType.Formula)
                     {
-                        if (BGSyncUtil.AppendWarning(logger, printWarnings,cell.CachedFormulaResultType != CellType.String, "[$]->[error:header is formula, but formula type is not a string (type=$)],",
-                            i, cell.CachedFormulaResultType.ToString())) return;
+                        if (BGSyncUtil.AppendWarning(logger, printWarnings, cell.CachedFormulaResultType != CellType.String,
+                                "[$]->[header error: header is formula, but formula type is not a string (type=$)],",
+                                i, cell.CachedFormulaResultType.ToString())) return;
                         name = cell.StringCellValue;
                     }
                     else
                     {
-                        if (BGSyncUtil.AppendWarning(logger, printWarnings,cell.CellType != CellType.String, "[$]->[error:not a string and not a formula],", i)) return;
+                        if (BGSyncUtil.AppendWarning(logger, printWarnings, cell.CellType != CellType.String, "[$]->[header error: not a string and not a formula],", i)) return;
                         name = cell.StringCellValue;
                     }
 
                     var index = cell.ColumnIndex;
 
-                    if (BGSyncUtil.AppendWarning(logger, printWarnings,string.IsNullOrEmpty(name), "[$]->[error:empty string],", i)) return;
+                    if (BGSyncUtil.AppendWarning(logger, printWarnings, string.IsNullOrEmpty(name), "[$]->[header error: empty string],", i)) return;
 
                     switch (name)
                     {
@@ -179,7 +179,7 @@ namespace Origine.BGDatabase.Editor
 
                             var field = nameMapConfig == null ? meta.GetField(name, false) : nameMapConfig.Map(meta, name);
 
-                            if (BGSyncUtil.AppendWarning(logger, printWarnings,field == null, "[column #$ $]->[warning: no field with such name or no proper mapping- skipping,", i, name)) return;
+                            if (BGSyncUtil.AppendWarning(logger, printWarnings, field == null, "[column #$ $]->[warning: no field with such name or no proper mapping- skipping,", i, name)) return;
 
                             logger.AppendLine("[column #$ $]->[$],", i, name, field.Name);
                             info.AddField(field.Id, index);
@@ -192,14 +192,18 @@ namespace Origine.BGDatabase.Editor
             if (!Info.HasAnyData) return;
 
             //read data
+            var rowFilter = controller as BGExcelRowFilter;
             var columns = Info.GetFieldsInfo(meta);
-            data = new BGEntitySheetDataInfo(BGEntitySheetInfo.GetFieldsArray(columns));
-            ForEachRowNoHeader(headersRow.Sheet, row =>
+            data = new BGEntitySheetDataInfo(BGEntitySheetInfo.GetFieldsArray(columns), customValuesManager);
+            ForEachRow(headersRow.Sheet, headersRow.RowNum + 1, row =>
             {
                 if (row == null) return;
                 if (row.RowNum == 0) return;
 
                 RowsCount++;
+
+                //should be filtered?
+                if (rowFilter?.ShouldTheRowBeExcluded(BGExcelRowFilterRequest.GetInstance(sheetName, meta, row)) ?? false) return;
 
                 //----------- id
                 BGId entityId;
@@ -209,7 +213,7 @@ namespace Origine.BGDatabase.Editor
                 }
                 catch (Exception e)
                 {
-                    BGSyncUtil.AppendWarning(logger, printWarnings,"Exception while trying to fetch entity's id, row number=$. Error=$", row.RowNum, e.Message);
+                    BGSyncUtil.AppendWarning(logger, printWarnings, "Exception while trying to fetch entity's id, row number=$. Error=$", row.RowNum, e.Message);
                     throw new ExitException();
                 }
 
@@ -219,7 +223,7 @@ namespace Origine.BGDatabase.Editor
                     if (info.HasRow(entityId))
                     {
                         //duplicate entity
-                        BGSyncUtil.AppendWarning(logger, printWarnings,"Duplicate entity found. id=$", entityId);
+                        BGSyncUtil.AppendWarning(logger, printWarnings, "Duplicate entity found. id=$", entityId);
                         throw new ExitException();
                     }
 
@@ -270,6 +274,13 @@ namespace Origine.BGDatabase.Editor
                     if (field is BGAbstractRelationI) continue;
                     var value = rowsData.GetValue(j);
                     if (string.IsNullOrEmpty(value)) continue;
+                    var fieldParser = data.GetFieldValueParser(j);
+                    if (fieldParser != null)
+                    {
+                        fieldParser.ToDatabase(entity, value, null);
+                        continue;
+                    }
+
                     try
                     {
                         BGUtil.FromString(field, entity.Index, value);
@@ -300,13 +311,20 @@ namespace Origine.BGDatabase.Editor
                     var rowsData = data.GetRow(i);
                     var value = rowsData.GetValue(j);
                     if (string.IsNullOrEmpty(value)) continue;
+                    var fieldParser = data.GetFieldValueParser(j);
+                    if (fieldParser != null)
+                    {
+                        fieldParser.ToDatabase(field.Meta.GetEntity(i), value, null);
+                        continue;
+                    }
+
                     try
                     {
                         resolver.ToDatabase(i, value);
                     }
                     catch (Exception e)
                     {
-                        BGSyncUtil.AppendWarning(logger, printWarnings,"Can not fetch field $ value for entity with id=$. Value=$. Error=$", field.Name, rowsData.EntityId, value, e.Message);
+                        BGSyncUtil.AppendWarning(logger, printWarnings, "Can not fetch field $ value for entity with id=$. Value=$. Error=$", field.Name, rowsData.EntityId, value, e.Message);
                     }
                 }
             }
@@ -351,7 +369,5 @@ namespace Origine.BGDatabase.Editor
             rowsData.Entity = entity;
             return entity;
         }
-        
-
     }
 }

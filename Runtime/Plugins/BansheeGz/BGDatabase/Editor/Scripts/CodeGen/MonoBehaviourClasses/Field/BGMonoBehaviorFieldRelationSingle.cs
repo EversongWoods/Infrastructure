@@ -1,26 +1,29 @@
 /*
 <copyright file="BGMonoBehaviorFieldRelationSingle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 namespace Origine.BGDatabase.Editor
 {
-    [BGMonoBehaviorClassesGenerator.FieldBuilderForExtensionAddon(FieldTypes = new[] { typeof(BGFieldRelationSingle) })]
+    [BGMonoBehaviorClassesGenerator.FieldBuilderForExtensionAddon(FieldTypes = new[] { typeof(BGFieldRelationSingleContract) })]
     public partial class BGMonoBehaviorFieldRelationSingle : BGMonoBehaviorField
     {
-        public override void Init(BGMonoBehaviorClassesGenerator generator, BGField field)
+        public override void Init(BGMonoBehaviorClassesGenerator generator, BGField field, bool assignMethods)
         {
-            base.Init(generator, field);
+            base.Init(generator, field, false);
 
-            var relation = (BGFieldRelationSingle)field;
+            var relation = (BGFieldRelationSingleContract)field;
 
-            var codeGenAddon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
-            Type = codeGenAddon.GetMetaTypeWithPackage(relation.To.Name);
+            Type = generator.CodeGenAddon.GetMetaTypeWithPackage(relation.To.Name);
 
+            //try optimizations
+            TryOptimization(generator, field);
+            
+            //default
             var fieldProperty = GetMetaFieldPropertyName(generator, field);
-            Getter = b => b.AppendLine("return ($) $[Entity.Index];", Type, fieldProperty);
-            if (!generator.IsReadonly(field)) Setter = b => b.AppendLine("$[Entity.Index] = value;", fieldProperty); 
+            if (Getter == null) Getter = b => b.AppendLine("return ($) $[Entity.Index];", Type, fieldProperty);
+            if (Setter == null && !generator.IsReadonly(field)) Setter = b => b.AppendLine("$[Entity.Index] = value;", fieldProperty); 
         }
 
         public override object Clone() => new BGMonoBehaviorFieldRelationSingle();

@@ -1,10 +1,11 @@
 /*
 <copyright file="BGCalcPort.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace Origine.BGDatabase
@@ -18,10 +19,10 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public string Name { get; }
-        
+
         /// <inheritdoc />
         public string Id { get; }
-        
+
         /// <inheritdoc />
         public BGCalcPortTypeEnum PortType { get; }
 
@@ -95,10 +96,10 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public abstract void Connect(BGCalcPortI port, bool connectBoth = true);
-        
+
         /// <inheritdoc />
         public abstract void Disconnect(BGCalcPortI port, bool disconnectBoth = true);
-        
+
         /// <inheritdoc />
         public abstract void DisconnectAll();
 
@@ -149,23 +150,42 @@ namespace Origine.BGDatabase
         /// </summary>
         public void FireOnAnyChange() => Unit.Graph.FireOnAnyChange();
 
-        //does 2 ports lists are equal
+        //=======================================================================
+        //                          Equals
+        //=======================================================================
+        public virtual bool IsEqual(BGCalcPortI other)
+        {
+            if (other == null) return false;
+            return Name == other.Name && Id == other.Id && PortType == other.PortType && Type == other.Type && Equals(TypeCode, other.TypeCode) && IsConnected == other.IsConnected;
+        }
+        
+        //does 2 ports lists are equal. The order can be different! 
         protected static bool ListEqual<T>(List<T> list1, List<T> list2) where T : BGCalcPortI
         {
             if (list1.Count != list2.Count) return false;
+            var bitArray = new BitArray(list1.Count);
             for (var i = 0; i < list1.Count; i++)
             {
                 var port1 = list1[i];
-                var port2 = list2[i];
-                if (port1.Id != port2.Id) return false;
+                // var port2 = list2[i];
+                BGCalcPortI port2 = null;
+                for (var j = 0; j < list2.Count; j++)
+                {
+                    if (bitArray[j]) continue;
+                    var portI = list2[j];
+                    if (port1.Id != portI.Id) continue;
+                    bitArray[j] = true;
+                    port2 = portI;
+                    break;
+                }
+
+                if (port2 == null) return false;
             }
 
             return true;
         }
 
-        //=======================================================================
-        //                          Equals
-        //=======================================================================
+        /*
         protected virtual bool Equals(BGCalcPort other)
         {
             return Name == other.Name && Id == other.Id && PortType == other.PortType && Type == other.Type && Equals(TypeCode, other.TypeCode) && IsConnected == other.IsConnected;
@@ -192,5 +212,6 @@ namespace Origine.BGDatabase
                 return hashCode;
             }
         }
+        */
     }
 }

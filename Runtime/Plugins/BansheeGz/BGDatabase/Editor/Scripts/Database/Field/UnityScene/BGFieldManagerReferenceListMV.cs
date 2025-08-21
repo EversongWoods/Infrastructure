@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerReferenceListMV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -156,7 +156,8 @@ namespace Origine.BGDatabase.Editor
 
             protected override void ItemUi(BGWithId item, GUIStyle guiStyle, bool isCurrent)
             {
-                if (!GUILayout.Button(new GUIContent(item.gameObject.name, "Click to ping the object in Hierarchy window" ), BGStyle.CellButton)) return;
+                if (!GUILayout.Button(new GUIContent(item.gameObject.name, "Click to ping the object in Hierarchy window" ), 
+                        BGStyle.CellButton, GUILayout.Height(BGEditorUtility.MinRowHeight))) return;
                 EditorGUIUtility.PingObject(item.gameObject);
             }
         }
@@ -216,7 +217,7 @@ namespace Origine.BGDatabase.Editor
                 })
                 {
                     Tooltip = () => "Delete ID",
-                    GetWidth = () => 22
+                    GetWidth = () => BGEditorUtility.MinRowHeight
                 });
             }
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaNested.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,9 +14,49 @@ namespace Origine.BGDatabase
     /// meta to use when nested field is used
     /// </summary>
     [MetaDescriptor(Name = "nested", ManagerType = "Origine.BGDatabase.Editor.BGMetaManagerNested", SkipInList = true)]
-    public partial class BGMetaNested : BGMetaEntity
+    public partial class BGMetaNested : BGMetaNested<BGEntity>
+    {
+        //========================================================================================
+        //              Constructors
+        //========================================================================================
+
+        //for new models!
+        public BGMetaNested(BGRepo repo, string name, BGMetaEntity owner) : base(repo, name)
+        {
+            if (owner == null)
+            {
+                Unregister();
+                throw new BGException("Owner can not be null");
+            }
+
+            try
+            {
+                ownerRelationId = new BGFieldRelationSingle(this, owner.Name, owner) { System = true }.Id;
+            }
+            catch 
+            {
+                //is it possible?
+                Unregister();
+                throw;
+            }
+        }
+
+        //for serialization of existing models!
+        protected internal BGMetaNested(BGRepo repo, BGId id, string name) : base(repo, id, name)
+        {
+        }
+
+        //========================================================================================
+        //              Utilities
+        //========================================================================================
+        public static bool IsNestedRelation(BGFieldRelationSingleContract relationSingle) => relationSingle.Meta is BGMetaNestedContract nestedMeta && nestedMeta.OwnerRelationId == relationSingle.Id;
+    }
+
+    public abstract partial class BGMetaNested<T> : BGMetaEntityWithEntities<T>, BGMetaNestedContract where T : BGEntity
     {
         public const ushort CodeType = 2;
+        public override ushort TypeCode => CodeType;
+
         //========================================================================================
         //              Fields
         //========================================================================================
@@ -36,35 +76,22 @@ namespace Origine.BGDatabase
         /// <summary>
         /// owner relation 
         /// </summary>
-        public BGFieldRelationSingle OwnerRelation => (BGFieldRelationSingle)GetField(ownerRelationId);
+        public BGFieldRelationSingleContract OwnerRelation => (BGFieldRelationSingleContract)GetField(ownerRelationId);
 
         //========================================================================================
         //              Constructors
         //========================================================================================
-
-        //for new models!
-        public BGMetaNested(BGRepo repo, string name, BGMetaEntity owner) : base(repo, name)
-        {
-            if (owner == null)
-            {
-                Unregister();
-                throw new BGException("Owner can not be null");
-            }
-
-            ownerRelationId = new BGFieldRelationSingle(this, owner.Name, owner) { System = true }.Id;
-        }
-
-        //for serialization of existing models!
-        protected internal BGMetaNested(BGRepo repo, BGId id, string name) : base(repo, id, name)
+        protected BGMetaNested(BGRepo repo, string name) : base(repo, name)
         {
         }
 
+        protected BGMetaNested(BGRepo repo, BGId id, string name) : base(repo, id, name)
+        {
+        }
         //========================================================================================
         //              Factory
         //========================================================================================
         protected override Func<BGRepo, BGId, string, BGMetaEntity> CreateMetaFactory() => (repo, id, name) => new BGMetaNested(repo, id, name);
-
-        public override ushort TypeCode => CodeType;
 
         //========================================================================================
         //              Configuration
@@ -124,19 +151,28 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Creates new entity and assign it to specified owner
         /// </summary>
-        public BGEntity NewEntity(BGEntity owner) => NewEntity(new NewEntityContext(entity => entity.Set(ownerRelationId, owner)));
+        public BGEntity NewEntity(BGEntity owner)
+        {
+            CheckOwner(owner);
+            return NewEntity(new BGMetaEntity.NewEntityContext(entity => entity.Set(ownerRelationId, owner)));
+        }
 
         /// <summary>
         /// Creates new entity with known id and assign it to specified owner
         /// </summary>
-        public BGEntity NewEntity(BGEntity owner, BGId entityId) => NewEntity(new NewEntityContext(entityId, entity => entity.Set(ownerRelationId, owner)));
+        public BGEntity NewEntity(BGEntity owner, BGId entityId)
+        {
+            CheckOwner(owner);
+            return NewEntity(new BGMetaEntity.NewEntityContext(entityId, entity => entity.Set(ownerRelationId, owner)));
+        }
 
         /// <summary>
         /// Creates new entity and assign it to specified owner
         /// </summary>
-        public BGEntity NewEntity(BGEntity owner, NewEntityContext context)
+        public BGEntity NewEntity(BGEntity owner, BGMetaEntity.NewEntityContext context)
         {
-            var result = NewEntity(new NewEntityContext(entity =>
+            CheckOwner(owner);
+            var result = NewEntity(new BGMetaEntity.NewEntityContext(entity =>
             {
                 entity.Set(ownerRelationId, owner);
                 context?.Callback?.Invoke(entity);
@@ -144,7 +180,17 @@ namespace Origine.BGDatabase
             return result;
         }
 
-        /// <summary>
+        private void CheckOwner(BGEntity owner)
+        {
+            if (owner == null) return;
+            if (owner.MetaId == OwnerRelation.ToId) return;
+            
+            var toMeta = OwnerRelation.To;
+            if (toMeta != null) throw new BGException("Can not create a nested entity because the owner entity has a wrong meta, expected [$] actual [$]", toMeta.Name, owner.MetaName);
+            throw new BGException("Can not create a nested entity because the owner entity has the wrong meta, expected meta ID [$] actual meta ID [$]", OwnerRelation.ToId, owner.MetaId);
+        }
+
+                /// <summary>
         /// Get nested list by owner
         /// </summary>
         public List<BGEntity> GetNested(BGEntity owner, List<BGEntity> result = null)
@@ -153,9 +199,23 @@ namespace Origine.BGDatabase
             if (ownerRelation.To.Id != owner.Meta.Id)
                 throw new BGException("Error from Nested meta $. Incorrect type of owner ($). The type should be equal to $", Name, owner.Meta.Name, ownerRelation.To.Name);
 
-            result = result ?? new List<BGEntity>();
-            result.Clear();
+            if (result == null) result = new List<BGEntity>();
+            else result.Clear(); 
             ownerRelation.GetRelatedIn(owner.Id, result);
+            return result;
+        }
+        /// <summary>
+        /// Get nested list by owner
+        /// </summary>
+        public List<T> GetNestedGeneric<T>(BGEntity owner, List<T> result = null) where T:BGEntity
+        {
+            var ownerRelation = OwnerRelation;
+            if (ownerRelation.To.Id != owner.Meta.Id)
+                throw new BGException("Error from Nested meta $. Incorrect type of owner ($). The type should be equal to $", Name, owner.Meta.Name, ownerRelation.To.Name);
+
+            if (result == null) result = new List<T>();
+            else result.Clear(); 
+            ownerRelation.GetRelatedInGeneric(owner.Id, result);
             return result;
         }
 
@@ -164,21 +224,25 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGEntity GetOwner(BGEntity nestedEntity) => nestedEntity?.Get<BGEntity>(ownerRelationId);
 
-        /*
-        public override BGMetaEntity Duplicate(string newMetaName)
+        /// <summary>
+        /// get top level owner
+        /// </summary>
+        public BGMetaEntity TopLevelOwner
         {
-            //we can not recreate nested here cause there is not enough information
-            return Duplicate(newMetaName, () => new BGMetaRow(Repo, newMetaName));
+            get
+            {
+                BGMetaEntity meta = this;
+                var counter = 0;
+                while (meta is BGMetaNestedContract metaNested && counter++ < 1000) meta = metaNested.Owner;
+                if (counter >= 1000) throw new Exception("can not get meta top owner with over 1000 recursive calls");
+                return meta;
+            }
         }
-        
-        public BGMetaNested Duplicate(string newMetaName, BGId parentMetaId)
-        {
-            var clone = base.Duplicate(newMetaName) as BGMetaNested;
-            var relation = clone.GetField(OwnerRelation.Name) as BGFieldRelationSingle;
-            clone.ownerRelationId = relation.Id;
-            relation.toId = parentMetaId;
-            return clone;
-        }
-    */
+
+        /// <summary>
+        /// returns nested field from parent table
+        /// </summary>
+        public BGFieldNested OwnerNestedField => (BGFieldNested)Owner.FindField(field => field is BGFieldNested nested && nested.RelatedMeta.Id==Id);
+
     }
 }

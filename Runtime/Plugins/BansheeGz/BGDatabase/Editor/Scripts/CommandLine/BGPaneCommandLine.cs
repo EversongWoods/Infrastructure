@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneCommandLine.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -56,7 +56,8 @@ namespace Origine.BGDatabase.Editor
                             Run(File.ReadAllText(path));
                         });
 
-                    if (BGEditorUtility.Button(new GUIContent("Help", "Show help in browser"), 100)) Application.OpenURL("http://www.Origine.com/BGDatabase/Misc/index.html#commandline");
+                    if (BGEditorUtility.Button(new GUIContent("Help", "Open help in your browser"), 100)) 
+                        Application.OpenURL("https://www.Origine.com/BGDatabase/Misc/CommandLine");
                 }, GUILayout.Width(100));
             });
         }

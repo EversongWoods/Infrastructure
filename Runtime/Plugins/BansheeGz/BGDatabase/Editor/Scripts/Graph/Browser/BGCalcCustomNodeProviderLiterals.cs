@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcCustomNodeProviderLiterals.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,7 +30,12 @@ namespace Origine.BGDatabase.Editor
             */
             var codes = new BGCalcTypeCode[]
             {
-                BGCalcTypeCodeRegistry.Bool, BGCalcTypeCodeRegistry.String, BGCalcTypeCodeRegistry.Int, BGCalcTypeCodeRegistry.Float
+                BGCalcTypeCodeRegistry.Bool, 
+                BGCalcTypeCodeRegistry.String, 
+                BGCalcTypeCodeRegistry.Int, 
+                BGCalcTypeCodeRegistry.Float,
+                BGCalcTypeCodeRegistry.Color,
+                BGCalcTypeCodeRegistry.Long,
             };
             foreach (var typeCode in codes) result.Add(ToDefinition(typeCode));
 

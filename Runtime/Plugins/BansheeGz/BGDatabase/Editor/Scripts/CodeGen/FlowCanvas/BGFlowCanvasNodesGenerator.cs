@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFlowCanvasNodesGenerator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -23,20 +23,21 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.Throw(string.IsNullOrEmpty(FlowCanvasSettings.SourceFile), "Source File is not defined");
             BGEditorUtility.Throw(!Directory.Exists(Path.GetDirectoryName(FlowCanvasSettings.SourceFile)), "Folder for source file does not exist");
             BGEditorUtility.Throw(BGUtil.GetType("FlowCanvas.Nodes.SimplexNode") == null,
-                "FlowCanvas asset is not installed. Please, install FlowCanvas asset before generating nodes.");
+                "FlowCanvas asset is not installed. Please install FlowCanvas asset before generating nodes.");
 
             base.CheckInputErrors(batch, checkCrossErrors);
         }
 
         protected override void GenerateInternal(BGCodeGeneratorIContext ctx)
         {
-            var classes = new BGCodeGenClasses(Settings.Package, new []{"System", "System.Collections.Generic", "System.Threading.Tasks", "Origine" , "Origine.BGDatabase" , "UnityEngine",
+            var classes = new BGCodeGenClasses(Settings.Package, new []{"System", "System.Collections.Generic", "Origine.BGDatabase", "UnityEngine",
                 /*"NodeCanvas.Framework",*/ "FlowCanvas", /*"FlowCanvas.Nodes", */ /*"ParadoxNotion", */"ParadoxNotion.Design"});
             classes.AddPragmaWarning(0414);
 
+            var addonCodeGen = BGRepo.I.Addons.Get<BGAddonCodeGen>();
             BGRepo.I.ForEachMeta(meta =>
             {
-                var context = new BGFlowCanvasMetaAV1.BuildContext(1, meta, GetFieldName, GetMetaClass, FlowCanvasSettings.UnitCategory);
+                var context = new BGFlowCanvasMetaAV1.BuildContext(1, meta, GetFieldName, GetMetaClass, FlowCanvasSettings.UnitCategory, addonCodeGen);
 
                 classes.AddClass(new BGFlowCanvasGetByIdV1(context));
                 classes.AddClass(new BGFlowCanvasGetByIndexV1(context));

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldDictionaryBasedA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,14 +16,6 @@ namespace Origine.BGDatabase
     public abstract class BGFieldDictionaryBasedA<T, TStoreType> : BGField<T>, BGStorable<TStoreType>
     {
         protected readonly Dictionary<BGId, TStoreType> storage = new Dictionary<BGId, TStoreType>();
-        private BGLazyLoaderFieldI loader;
-
-        /// <inheritdoc/>
-        public override BGLazyLoaderFieldI Loader
-        {
-            get => loader;
-            set => loader = value;
-        }
 
         protected BGFieldDictionaryBasedA(BGMetaEntity meta, string name) : base(meta, name)
         {
@@ -41,8 +33,6 @@ namespace Origine.BGDatabase
         {
             get
             {
-                if (Loader != null && !Loader.LoaderMeta.IsLoaded(entityId)) Loader.LoaderMeta.Load(entityId);
-
                 var e = Meta.GetEntity(entityId);
                 if (e == null) throw new BGException("Can not get entity with Id=$", entityId);
                 storage.TryGetValue(entityId, out var value);
@@ -50,7 +40,6 @@ namespace Origine.BGDatabase
             }
             set
             {
-                if (Loader != null && !Loader.LoaderMeta.IsLoaded(entityId)) Loader.LoaderMeta.Load(entityId);
                 var e = Meta.GetEntity(entityId);
                 if (e == null) throw new BGException("Can not get entity with Id=$", entityId);
                 Set(e, value);
@@ -62,7 +51,6 @@ namespace Origine.BGDatabase
         {
             get
             {
-                if (Loader != null && !Loader.LoaderMeta.IsLoaded(index)) Loader.LoaderMeta.Load(index);
                 var e = Meta.GetEntity(index);
                 if (e == null) throw new BGException("Can not get entity with index=$", index);
 
@@ -71,7 +59,6 @@ namespace Origine.BGDatabase
             }
             set
             {
-                if (Loader != null && !Loader.LoaderMeta.IsLoaded(index)) Loader.LoaderMeta.Load(index);
                 var e = Meta.GetEntity(index);
                 if (e == null) throw new BGException("Can not get entity with index=$", index);
                 Set(e, value);
@@ -89,7 +76,6 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public void SetStoredValue(int entityIndex, TStoreType value)
         {
-            CheckIfLoaded();
             var e = Meta.GetEntity(entityIndex);
             if (e == null) throw new BGException("Can not get entity with index=$", entityIndex);
             if (!storage.TryGetValue(e.Id, out var oldStoreValue)) oldStoreValue = default;
@@ -100,7 +86,6 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public TStoreType GetStoredValue(int entityIndex)
         {
-            CheckIfLoaded();
             var e = Meta.GetEntity(entityIndex);
             if (e == null) throw new BGException("Can not get entity with index=$", entityIndex);
             if (storage.TryGetValue(e.Id, out var value)) return value;
@@ -117,7 +102,6 @@ namespace Origine.BGDatabase
         {
             if (!(field is BGFieldDictionaryBasedA<T, TStoreType> typed)) return false;
 
-            CheckIfLoaded();
 
             var e1 = Meta.GetEntity(myEntityIndex);
             var e2 = typed.Meta.GetEntity(otherEntityIndex);
@@ -146,38 +130,44 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
-        {
-            //should we call it here???
-            CheckIfLoaded();
-
-            if (!(fromField is BGFieldDictionaryBasedA<T, TStoreType> fromTyped)) return;
-
-            if (fromEntityIndex == -1 || fromTyped.IsDeleted) return;
-
-            var toEntity = Meta.GetEntity(toEntityId);
-            if (toEntity == null) return;
-
-            var fromValue = default(TStoreType);
-            if (fromTyped.storage.TryGetValue(fromEntityId, out var value)) fromValue = value;
-
-            if (fromValue == null) storage.Remove(toEntityId);
-            else
+            => CopyValue(new BGCopyCellRequest
             {
-                if (fromValue.GetType().IsValueType) storage[toEntityId] = fromValue;
+                FromField = fromField,
+                FromEntityIndex = fromEntityIndex,
+                ToEntityIndex = Meta.FindEntityIndex(toEntityId),
+            });
+
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
+        {
+            request.Copy(this, () =>
+            {
+                var fromEntity = request.FromField.Meta.GetEntity(request.FromEntityIndex);
+                var toEntity = Meta.GetEntity(request.ToEntityIndex);
+                if (fromEntity == null || toEntity == null) return;
+                    
+                var fromValue = default(TStoreType);
+                if (((BGFieldDictionaryBasedA<T, TStoreType>)request.FromField).storage.TryGetValue(fromEntity.Id, out var value)) fromValue = value;
+
+                if (fromValue == null) storage.Remove(toEntity.Id);
                 else
-                    switch (fromValue)
-                    {
-                        case BGFieldDictionaryClonebleValueI valueI:
-                            storage[toEntityId] = (TStoreType)valueI.CloneTo(toEntity);
-                            break;
-                        case ICloneable cloneable:
-                            storage[toEntityId] = (TStoreType)cloneable.Clone();
-                            break;
-                        default:
-                            //gentle reminder
-                            throw new Exception("Can not copy value cause the value is not cloneable and not a struct");
-                    }
-            }
+                {
+                    if (fromValue.GetType().IsValueType) storage[toEntity.Id] = fromValue;
+                    else
+                        switch (fromValue)
+                        {
+                            case BGFieldDictionaryClonebleValueI valueI:
+                                storage[toEntity.Id] = (TStoreType)valueI.CloneTo(toEntity);
+                                break;
+                            case ICloneable cloneable:
+                                storage[toEntity.Id] = (TStoreType)cloneable.Clone();
+                                break;
+                            default:
+                                //gentle reminder
+                                throw new Exception("Can not copy the value because the value is not cloneable and not a struct");
+                        }
+                }
+            });
         }
 
         /// <inheritdoc />
@@ -211,7 +201,6 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void ForEachValue(Action<int> action)
         {
-            CheckIfLoaded();
             foreach (var id in storage.Keys)
             {
                 var entity = Meta.GetEntity(id);
@@ -220,18 +209,16 @@ namespace Origine.BGDatabase
             }
         }
 
-        private void CheckIfLoaded()
-        {
-            if (Loader == null) return;
-            Loader.LoaderMeta.LoadAll();
-            Loader = null;
-        }
+        /// <inheritdoc/>
+        [Obsolete("Use CloneTo(BGCloneContextField context) instead")]
+        public override BGField CloneTo(BGMetaEntity meta, bool copyValues) => CloneTo(new BGCloneContextField(meta, copyValues));
 
         /// <inheritdoc/>
-        public override BGField CloneTo(BGMetaEntity meta, bool copyValues)
+        public override BGField CloneTo(BGCloneContextField context)
         {
-            var clone = base.CloneTo(meta, copyValues);
-            if (copyValues)
+            var clone = base.CloneTo(context);
+            context.OnAfterFieldCreated?.Invoke(clone);
+            if (context.copyValues)
                 Meta.ForEachEntity(entity =>
                 {
                     clone.CopyValue(this, entity.Id, entity.Index, entity.Id);
@@ -243,7 +230,6 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public override void OnEntityDelete(BGEntity entity)
         {
-            CheckIfLoaded();
             storage.Remove(entity.Id);
         }
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCachedEnumA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// Basic class for a field with enum value type
     /// T is enum type
     /// </summary>
-    public abstract partial class BGFieldCachedEnumA<T> : BGFieldCachedStructA<T> where T : struct, IComparable, IConvertible, IFormattable
+    public abstract partial class BGFieldCachedEnumA<T> : BGFieldCachedStructA<T>, BGBinaryBulkLoaderStruct where T : struct, IComparable, IConvertible, IFormattable
     {
         private const int Size = 4;
 
@@ -47,8 +47,21 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
-            if (segment.Count != Size) return;
-            this[entityIndex] = (T)(object)BGFieldInt.ValueFromBytes(segment);
+            if (segment.Count != Size) ClearValueNoEvent(entityIndex);
+            else this[entityIndex] = (T)(object)BGFieldInt.ValueFromBytes(segment);
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++)
+            {
+                var startIndex = offset + (Size * i);
+                StoreItems[i] = (T)(object) ((array[startIndex + 3] << 24) | (array[startIndex + 2] << 16) | (array[startIndex + 1] << 8) | array[startIndex]);
+            }
         }
 
         /// <inheritdoc />

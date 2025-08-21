@@ -1,6 +1,6 @@
 /*
 <copyright file="BGHashtableIdKey.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace Origine.BGDatabase
 {
     /// <summary>
-    /// serializable dictioinary with BGId key
+    /// serializable dictionary with BGId key
     /// </summary>
     [Serializable]
     public partial class BGHashtableIdKey<T> : BGHashtableForSerialization<BGId, T>

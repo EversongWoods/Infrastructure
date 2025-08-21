@@ -1,8 +1,9 @@
 /*
 <copyright file="BGRepo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
 
 using System;
 using System.Collections.Generic;
@@ -20,8 +21,9 @@ namespace Origine.BGDatabase
         //================================================================================================
         //Beta release version format -> "{Version}Beta MMdd", for example "1.7.9Beta 0818"
         //PLACE YOUR "TO DO" LIST HERE
-        //pagination for multiple relational chosen rows????
-        public const string Version = "1.7.12";
+        //todo custom folder for settings
+        public const string Version = "1.9.1";
+        public const string VersionBuild = "2025.08.10";
 
         //default repo
         private static readonly BGRepo instance = new BGRepo();
@@ -51,7 +53,8 @@ namespace Origine.BGDatabase
         }
 
         // all supported database loaders
-        private static readonly BGLoaderForRepo[] Loaders = { new BGLoaderForRepoCustom(), new BGLoaderForRepoStreamingAssets(), new BGLoaderForRepoResources() };
+        private static readonly BGLoaderForRepo[] Loaders =
+            { new BGLoaderForRepoCustom(), new BGLoaderForRepoStreamingAssets(), new BGLoaderForRepoResources() };
 
         //================================================================================================
         //                                              Loading of default repo
@@ -156,65 +159,41 @@ namespace Origine.BGDatabase
         //================================================================================================
         //                                              Constructors
         //================================================================================================
+        /// <summary>
+        /// Creates new empty repository
+        /// </summary>
         public BGRepo()
         {
             repoAddons = new BGRepoAddons(this);
             repoEvents = new BGRepoEvents(this);
         }
 
-        public BGRepo(BGRepo other, Predicate<BGId> metaFilter, Predicate<BGField> fieldFilter, bool copyValues) : this()
-        {
-            other.CloneTo(this, metaFilter, fieldFilter, copyValues);
-        }
-
-        public BGRepo(BGRepo other, bool copyValues = false) : this(other, null, null, copyValues)
-        {
-        }
-
+        /// <summary>
+        /// Creates new empty repository and load data from content byte array
+        /// </summary>
         public BGRepo(byte[] content) : this() => Load(content);
 
-
-        //================================================================================================
-        //                                              Lazy load
-        //================================================================================================
+        //---------------------------------------- clone data from other repo
         /// <summary>
-        /// loader to lazy load
+        /// Creates new empty repository and transfer data from other repository 
         /// </summary>
-        public BGLazyLoaderRepoI LazyLoader;
-
-        private BGRepo loadedRepo;
-
-        /// <summary>
-        /// if lazyloaded
-        /// </summary>
-        public bool LazyLoaded => loadedRepo == null;
-
-        private void CheckLoaded()
+        public BGRepo(BGRepo other, bool copyValues = false) : this(other, null, null, copyValues, null)
         {
-            if (LazyLoader != null)
-            {
-                var loader = LazyLoader;
-                LazyLoader = null;
-                loader.Load();
-            }
-
-            if (loadedRepo == null) return;
-            var repo = loadedRepo;
-            loadedRepo = null;
-            if (repo.LazyLoader != null)
-            {
-                var loader = repo.LazyLoader;
-                repo.LazyLoader = null;
-                loader.Load();
-            }
-
-            MergeOnLoad(repo);
         }
 
         /// <summary>
-        /// lazy load 
+        /// Creates new empty repository and transfer data from other repository using various filters
         /// </summary>
-        public void LazyLoad() => CheckLoaded();
+        public BGRepo(BGRepo other, Predicate<BGId> metaFilter, Predicate<BGField> fieldFilter, bool copyValues) : this(other, metaFilter, fieldFilter,
+            copyValues, null)
+        {
+        }
+
+        /// <summary>
+        /// Creates new empty repository and transfer data from other repository using various filters
+        /// </summary>
+        public BGRepo(BGRepo other, Predicate<BGId> metaFilter, Predicate<BGField> fieldFilter, bool copyValues, Predicate<BGEntity> entityFilter) : this() =>
+            other.CloneTo(this, metaFilter, fieldFilter, copyValues, entityFilter);
 
         //================================================================================================
         //                                              Load (Save is supported only from Editor)
@@ -337,42 +316,28 @@ namespace Origine.BGDatabase
 
             Events.WithEventsDisabled(() => repoAddons.AddFrom(repo.Addons));
 
-            if (repo.LazyLoader == null)
-            {
-                MergeOnLoad(repo);
-                loadedRepo = null;
-            }
-            else
-            {
-                ClearInternal();
-                loadedRepo = repo;
-            }
+            MergeOnLoad(repo);
 
+#if !BG_SA
             //what the logic behind this check??????
             if (Application.isPlaying && repoAddons.Has<BGAddonMT>())
             {
                 mtService = null;
                 var service = MTService;
             }
-
+#endif
             if (Events.On) Events.FireFullChange();
         }
 
         /// <summary>
         /// save database to byte array
         /// </summary>
-        public byte[] Save()
-        {
-            return new BGRepoBinary().Write(this);
-        }
+        public byte[] Save() => new BGRepoBinary().Write(this);
 
         private void MergeOnLoad(BGRepo repo)
         {
             //data
-            Events.WithEventsDisabled(() =>
-            {
-                Merge(repo, new BGMergeSettingsEntity { Mode = BGMergeModeEnum.Transfer });
-            });
+            Events.WithEventsDisabled(() => { Merge(repo, new BGMergeSettingsEntity { Mode = BGMergeModeEnum.Transfer }); });
 
             //addons
             var addons = repoAddons.Addons;
@@ -385,7 +350,17 @@ namespace Origine.BGDatabase
                 {
                     defaultRepoEventsHolder.TransferEventsTo(meta);
                     meta.ForEachField(field => defaultRepoEventsHolder.TransferEventsTo(field));
+                    /*
+                    if (!meta.LazyLoadingEnabledAndNotLoadedYet) meta.ForEachField(field => defaultRepoEventsHolder.TransferEventsTo(field));
+                    else
+                    {
+                        var holder = defaultRepoEventsHolder;
+                        meta.LazyLoader.AddAction(() => meta.ForEachField(field => holder.TransferEventsTo(field)));
+                    }
+                */
                 });
+                Addons.ForEachAddon(addon => defaultRepoEventsHolder.TransferEventsTo(addon));
+                defaultRepoEventsHolder.Clear();
                 defaultRepoEventsHolder = null;
             }
         }
@@ -406,10 +381,7 @@ namespace Origine.BGDatabase
         /// set default database content with all additional resources.
         /// If this content is set and is not null, it will be used during database loading  (and during localization addon loading)
         /// </summary>
-        public static void SetDefaultRepoContentModel(BGRepoCustomLoaderModel defaultRepoContent)
-        {
-            defaultRepoCustomLoaderModel = defaultRepoContent;
-        }
+        public static void SetDefaultRepoContentModel(BGRepoCustomLoaderModel defaultRepoContent) => defaultRepoCustomLoaderModel = defaultRepoContent;
 
         /// <summary>
         /// database content model if used
@@ -429,7 +401,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public void Merge(BGRepo repo, BGMergeSettingsEntity settings = null)
         {
-            CheckLoaded();
             if (repo == this) throw new BGException("Can not merge with itself!");
 
             new BGMergerEntity(null, repo, this, settings).Merge();
@@ -440,26 +411,22 @@ namespace Origine.BGDatabase
         //=================================================================================================================
         private readonly BGIdDictionary<BGMetaEntity> id2Meta = new BGIdDictionary<BGMetaEntity>();
         private readonly Dictionary<string, BGMetaEntity> name2Meta = new Dictionary<string, BGMetaEntity>();
-        private readonly List<BGMetaEntity> metas = new List<BGMetaEntity>();
+        private readonly List<BGMetaEntity> 
+            
+            
+            
+            metas = new List<BGMetaEntity>();
 
         /// <summary>
         /// number of metas
         /// </summary>
-        public int CountMeta
-        {
-            get
-            {
-                CheckLoaded();
-                return metas.Count;
-            }
-        }
+        public int CountMeta => metas.Count;
 
         //do not remove!
         internal BGId NewMetaId
         {
             get
             {
-                CheckLoaded();
                 var id = BGId.NewId;
                 while (id2Meta.ContainsKey(id))
                     //probably it's not possible- but just in case
@@ -476,7 +443,6 @@ namespace Origine.BGDatabase
         {
             get
             {
-                CheckLoaded();
                 var result = 0;
                 ForEachMeta(meta => result += meta.CountFields);
                 return result;
@@ -508,21 +474,13 @@ namespace Origine.BGDatabase
         /// <summary>
         /// get meta by index
         /// </summary>
-        public BGMetaEntity this[int index]
-        {
-            get
-            {
-                CheckLoaded();
-                return metas[index];
-            }
-        }
+        public BGMetaEntity this[int index] => metas[index];
 
         /// <summary>
         /// find meta by filter
         /// </summary>
         public BGMetaEntity FindMeta(Predicate<BGMetaEntity> filter)
         {
-            CheckLoaded();
             foreach (var meta in metas)
                 if (filter(meta))
                     return meta;
@@ -532,80 +490,48 @@ namespace Origine.BGDatabase
         /// <summary>
         /// if meta with id exists
         /// </summary>
-        public bool HasMeta(BGId metaId)
-        {
-            CheckLoaded();
-            return id2Meta.ContainsKey(metaId);
-        }
+        public bool HasMeta(BGId metaId) => id2Meta.ContainsKey(metaId);
 
         /// <summary>
         /// if meta with name exists
         /// </summary>
-        public bool HasMeta(string name)
-        {
-            CheckLoaded();
-            return name2Meta.ContainsKey(name);
-        }
+        public bool HasMeta(string name) => name2Meta.ContainsKey(name);
 
         /// <summary>
         /// get meta id by name
         /// </summary>
-        public BGId GetMetaId(string name)
-        {
-            CheckLoaded();
-            return BGUtil.Get(name2Meta, name).Id;
-        }
+        public BGId GetMetaId(string name) => BGUtil.Get(name2Meta, name).Id;
 
         /// <summary>
         /// get meta by name
         /// </summary>
-        public BGMetaEntity GetMeta(string name)
-        {
-            CheckLoaded();
-            return BGUtil.Get(name2Meta, name);
-        }
+        public BGMetaEntity GetMeta(string name) => BGUtil.Get(name2Meta, name);
 
         /// <summary>
         /// get meta by id
         /// </summary>
-        public BGMetaEntity GetMeta(BGId id)
-        {
-            CheckLoaded();
-            return BGUtil.Get(id2Meta, id);
-        }
+        public BGMetaEntity GetMeta(BGId id) => BGUtil.Get(id2Meta, id);
 
         /// <summary>
         /// get meta by index
         /// </summary>
-        public BGMetaEntity GetMeta(int index)
-        {
-            return this[index];
-        }
+        public BGMetaEntity GetMeta(int index) => this[index];
 
         /// <summary>
         /// get meta by id
         /// </summary>
-        public T GetMeta<T>(BGId id) where T : BGMetaEntity
-        {
-            CheckLoaded();
-            return (T)BGUtil.Get(id2Meta, id);
-        }
+        public T GetMeta<T>(BGId id) where T : BGMetaEntity => (T)BGUtil.Get(id2Meta, id);
 
         /// <summary>
         /// get meta by name
         /// </summary>
-        public T GetMeta<T>(string name) where T : BGMetaEntity
-        {
-            CheckLoaded();
-            return (T)BGUtil.Get(name2Meta, name);
-        }
+        public T GetMeta<T>(string name) where T : BGMetaEntity => (T)BGUtil.Get(name2Meta, name);
 
         /// <summary>
         /// invoke action for each meta
         /// </summary>
         public void ForEachMeta(Action<BGMetaEntity> action)
         {
-            CheckLoaded();
             //do not replace with foreach
             for (var i = 0; i < metas.Count; i++) action(metas[i]);
         }
@@ -615,7 +541,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public void ForEachMeta(Action<BGMetaEntity> action, Predicate<BGMetaEntity> filter)
         {
-            CheckLoaded();
             //do not replace with foreach
             for (var i = 0; i < metas.Count; i++)
             {
@@ -642,7 +567,6 @@ namespace Origine.BGDatabase
 
         internal void Register(BGMetaEntity meta)
         {
-            CheckLoaded();
             ErrorIfMetaNameIsNotUnique(meta.Name);
             id2Meta[meta.Id] = meta;
             name2Meta[meta.Name] = meta;
@@ -652,7 +576,6 @@ namespace Origine.BGDatabase
 
         internal void Unregister(BGMetaEntity meta)
         {
-            CheckLoaded();
             if (!id2Meta.ContainsKey(meta.Id)) throw new BGException("Meta with id ($) not found!", meta.Id);
 
             id2Meta.Remove(meta.Id);
@@ -664,7 +587,6 @@ namespace Origine.BGDatabase
 
         internal void MetaNameWasChanged(string oldName, string newName)
         {
-            CheckLoaded();
             var meta = name2Meta[oldName];
             name2Meta[newName] = meta;
             name2Meta.Remove(oldName);
@@ -676,9 +598,9 @@ namespace Origine.BGDatabase
         /// </summary>
         public void SwapMetas(int metaIndex1, int metaIndex2)
         {
-            CheckLoaded();
             var count = CountMeta;
-            if (metaIndex1 < 0 || metaIndex2 < 0 || metaIndex1 >= count || metaIndex2 >= count) throw new BGException("Invalid meta indexes for swap: $ and $ ", metaIndex1, metaIndex2);
+            if (metaIndex1 < 0 || metaIndex2 < 0 || metaIndex1 >= count || metaIndex2 >= count)
+                throw new BGException("Invalid meta indexes for swap: $ and $ ", metaIndex1, metaIndex2);
 
             (metas[metaIndex1], metas[metaIndex2]) = (metas[metaIndex2], metas[metaIndex1]);
 
@@ -690,7 +612,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public int GetMetaIndex(BGId metaId)
         {
-            CheckLoaded();
             for (var i = 0; i < metas.Count; i++)
             {
                 if (metas[i].Id != metaId) continue;
@@ -704,25 +625,15 @@ namespace Origine.BGDatabase
         public void ErrorIfMetaNameIsNotUnique(string metaName)
         {
             if (name2Meta.ContainsKey(metaName)) throw new BGException("Meta with name ($) already exists! name should be unique", metaName);
-            if (name2View != null && name2View.ContainsKey(metaName)) throw new BGException("View with name ($) already exists! name should be unique", metaName);
+            if (name2View != null && name2View.ContainsKey(metaName))
+                throw new BGException("View with name ($) already exists! name should be unique", metaName);
         }
 
         //=================================================================================================================
         //                      Entity
         //=================================================================================================================
-        //do not remove!
-        internal BGId NewEntityId
-        {
-            get
-            {
-                var id = BGId.NewId;
-                while (HasEntity(id))
-                    //probably it's not possible- but just in case
-                    id = BGId.NewId;
-
-                return id;
-            }
-        }
+        //do not remove! <- Probably not used anymore!
+        [Obsolete] internal BGId NewEntityId => BGId.NewId;
 
         /// <summary>
         /// number of entities
@@ -731,7 +642,6 @@ namespace Origine.BGDatabase
         {
             get
             {
-                CheckLoaded();
                 var count = 0;
                 for (var i = 0; i < metas.Count; i++) count += metas[i].CountEntities;
                 return count;
@@ -743,7 +653,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public bool HasEntity(BGId entityId)
         {
-            CheckLoaded();
             for (var i = 0; i < metas.Count; i++)
                 if (metas[i].HasEntity(entityId))
                     return true;
@@ -756,7 +665,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGEntity GetEntity(BGId entityId)
         {
-            CheckLoaded();
             for (var i = 0; i < metas.Count; i++)
             {
                 var entity = metas[i].GetEntity(entityId);
@@ -769,11 +677,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// invoke action for each entity, that comply to filter
         /// </summary>
-        public void ForEachEntity(Action<BGEntity> action, Predicate<BGEntity> filter)
-        {
-            CheckLoaded();
-            ForEachMeta(meta => meta.ForEachEntity(action, filter));
-        }
+        public void ForEachEntity(Action<BGEntity> action, Predicate<BGEntity> filter) => ForEachMeta(meta => meta.ForEachEntity(action, filter));
 
         //=================================================================================================================
         //                      Field
@@ -781,44 +685,38 @@ namespace Origine.BGDatabase
         /// <summary>
         /// invoke action for each field, complying to the filter
         /// </summary>
-        public void ForEachField(Action<BGField> action, Predicate<BGField> filter)
-        {
-            CheckLoaded();
-            ForEachMeta(meta => meta.ForEachField(action, filter));
-        }
+        public void ForEachField(Action<BGField> action, Predicate<BGField> filter) => ForEachMeta(meta => meta.ForEachField(action, filter));
 
         /// <summary>
         /// Get field by id
         /// </summary>
         public BGField GetField(BGId fieldId)
         {
-            CheckLoaded();
             //do not replace with foreach
             for (var i = 0; i < metas.Count; i++)
             {
                 var meta = metas[i];
-                var fieldCount = meta.CountFields;
-                if (fieldCount == 0) continue;
-                for (var j = 0; j < fieldCount; j++)
-                {
-                    var field = meta.GetField(j);
-                    if (field.Id == fieldId) return field;
-                }
+                var field = meta.GetField(fieldId, false);
+                if (field != null) return field;
             }
 
             return null;
         }
 
-        internal BGId NewFieldId(BGMetaEntity meta)
+        /// <summary>
+        /// if field with id exists. this is a slow method, use meta.HasField instead
+        /// </summary>
+        public bool HasField(BGId fieldId)
         {
-            CheckLoaded();
-            var id = BGId.NewId;
-            while (meta.HasField(id))
-                //probably it's not possible- but just in case
-                id = BGId.NewId;
+            for (var i = 0; i < metas.Count; i++)
+                if (metas[i].HasField(fieldId))
+                    return true;
 
-            return id;
+            return false;
         }
+
+        [Obsolete("Use BGMetaEntity.NewFieldId instead")]
+        internal BGId NewFieldId(BGMetaEntity meta) => meta.NewFieldId;
 
         //=================================================================================================================
         //                      View
@@ -830,21 +728,13 @@ namespace Origine.BGDatabase
         /// <summary>
         /// number of views
         /// </summary>
-        public int CountViews
-        {
-            get
-            {
-                CheckLoaded();
-                return views?.Count ?? 0;
-            }
-        }
+        public int CountViews => views?.Count ?? 0;
 
         //do not remove!
         internal BGId NewViewId
         {
             get
             {
-                CheckLoaded();
                 var id = BGId.NewId;
                 if (id2View != null)
                 {
@@ -862,7 +752,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGMetaView FindView(Predicate<BGMetaView> filter)
         {
-            CheckLoaded();
             if (views == null) return null;
             foreach (var view in views)
                 if (filter(view))
@@ -875,7 +764,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public bool HasView(BGId viewId)
         {
-            CheckLoaded();
             if (views == null) return false;
             return id2View.ContainsKey(viewId);
         }
@@ -885,7 +773,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public bool HasView(string name)
         {
-            CheckLoaded();
             if (views == null) return false;
             return name2View.ContainsKey(name);
         }
@@ -895,7 +782,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGId GetViewId(string name)
         {
-            CheckLoaded();
             if (views == null) return BGId.Empty;
             return BGUtil.Get(name2View, name).Id;
         }
@@ -905,7 +791,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGMetaView GetView(string name)
         {
-            CheckLoaded();
             if (views == null) return null;
             return BGUtil.Get(name2View, name);
         }
@@ -915,7 +800,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGMetaView GetView(BGId id)
         {
-            CheckLoaded();
             if (views == null) return null;
             return BGUtil.Get(id2View, id);
         }
@@ -925,7 +809,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public BGMetaView GetView(int index)
         {
-            CheckLoaded();
             if (views == null) throw new Exception($"Can not get a view with index {index}- there are no views in the repository");
             return views[index];
         }
@@ -940,7 +823,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public void ForEachView(Action<BGMetaView> action, Predicate<BGMetaView> filter)
         {
-            CheckLoaded();
             if (views == null) return;
             //do not replace with foreach
             for (var i = 0; i < views.Count; i++)
@@ -968,7 +850,6 @@ namespace Origine.BGDatabase
 
         internal void Register(BGMetaView view)
         {
-            CheckLoaded();
             ErrorIfMetaNameIsNotUnique(view.Name);
             EnsureViewContainers();
 
@@ -980,7 +861,6 @@ namespace Origine.BGDatabase
 
         internal void Unregister(BGMetaView view)
         {
-            CheckLoaded();
             if (views == null) return;
             if (!id2View.ContainsKey(view.Id)) throw new BGException("View with id ($) not found!", view.Id);
 
@@ -993,7 +873,6 @@ namespace Origine.BGDatabase
 
         internal void ViewNameWasChanged(string oldName, string newName)
         {
-            CheckLoaded();
             var view = name2View[oldName];
             name2View[newName] = view;
             name2View.Remove(oldName);
@@ -1005,9 +884,9 @@ namespace Origine.BGDatabase
         /// </summary>
         public void SwapViews(int viewIndex1, int viewIndex2)
         {
-            CheckLoaded();
             var count = CountViews;
-            if (viewIndex1 < 0 || viewIndex2 < 0 || viewIndex1 >= count || viewIndex2 >= count) throw new BGException("Invalid view indexes for swap: $ and $ ", viewIndex1, viewIndex2);
+            if (viewIndex1 < 0 || viewIndex2 < 0 || viewIndex1 >= count || viewIndex2 >= count)
+                throw new BGException("Invalid view indexes for swap: $ and $ ", viewIndex1, viewIndex2);
 
             (views[viewIndex1], views[viewIndex2]) = (views[viewIndex2], views[viewIndex1]);
 
@@ -1019,7 +898,6 @@ namespace Origine.BGDatabase
         /// </summary>
         public int GetViewIndex(BGId viewId)
         {
-            CheckLoaded();
             if (views == null) return -1;
             for (var i = 0; i < views.Count; i++)
             {
@@ -1044,30 +922,31 @@ namespace Origine.BGDatabase
         /// <summary>
         /// clear database
         /// </summary>
-        public void Clear()
-        {
-            CheckLoaded();
-            ClearInternal();
-        }
+        public void Clear() => ClearInternal();
 
         /// <summary>
         /// clone to another database. it can copy values too. Filters are used to filter data.
         /// </summary>
-        public void CloneTo(BGRepo repo, Predicate<BGId> metaFilter, Predicate<BGField> fieldFilter, bool copyValues)
+        public void CloneTo(BGRepo repo, Predicate<BGId> metaFilter, Predicate<BGField> fieldFilter, bool copyValues) =>
+            CloneTo(repo, metaFilter, fieldFilter, copyValues, null);
+
+        /// <summary>
+        /// clone to another database. it can copy values too. Filters are used to filter data.
+        /// </summary>
+        public void CloneTo(BGRepo repo, Predicate<BGId> metaFilter, Predicate<BGField> fieldFilter, bool copyValues, Predicate<BGEntity> entityFilter)
         {
             repo.Addons.AddFrom(Addons);
 
-            ForEachMeta(meta => meta.CloneTo(repo, metaFilter, fieldFilter, copyValues));
+            ForEachMeta(meta => meta.CloneTo(repo, metaFilter, fieldFilter, copyValues, entityFilter));
             ForEachView(view => view.CloneTo(repo));
         }
 
         /// <summary>
         /// Make sure, database state is restored if any error occurs.
-        /// this is very expensive operation, cause it needs to create a full copy of database. 
+        /// this is a very expensive operation because it needs to create a full copy of database. 
         /// </summary>
         public void Transaction(Action action)
         {
-            CheckLoaded();
             //save state
             var repo = new BGRepo(this, true);
             try
@@ -1090,22 +969,26 @@ namespace Origine.BGDatabase
             //meta
             ForEachMeta(meta =>
             {
-                meta.ForEachField(field =>
-                {
-                    field.OnDelete();
-                    field.Unload();
-                });
-                meta.ForEachKey(key =>
-                {
-                    key.OnDelete();
-                    key.Unload();
-                });
-                meta.ForEachIndex(index =>
-                {
-                    index.OnDelete();
-                    index.Unload();
-                });
-                meta.ClearEntities();
+                // if (!meta.LazyLoadingEnabledAndNotLoadedYet)
+                // {
+                    meta.ForEachField(field =>
+                    {
+                        field.OnDelete();
+                        field.Unload();
+                    });
+                    meta.ForEachKey(key =>
+                    {
+                        key.OnDelete();
+                        key.Unload();
+                    });
+                    meta.ForEachIndex(index =>
+                    {
+                        index.OnDelete();
+                        index.Unload();
+                    });
+                    meta.ClearEntitiesInternal();
+                // }
+
                 meta.Unload();
             }, meta => meta.Repo == this);
 
@@ -1126,8 +1009,10 @@ namespace Origine.BGDatabase
                         ForEachMeta(meta =>
                         {
                             defaultRepoEventsHolder.TransferEventsFrom(meta);
+                            // if (!meta.LazyLoadingEnabledAndNotLoadedYet) meta.ForEachField(field => defaultRepoEventsHolder.TransferEventsFrom(field));
                             meta.ForEachField(field => defaultRepoEventsHolder.TransferEventsFrom(field));
                         }, meta => meta.Repo == this);
+                        Addons.ForEachAddon(addon => defaultRepoEventsHolder.TransferEventsFrom(addon));
                     }
                 }
             }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGImportStructureGoogleSheets.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -37,7 +37,7 @@ namespace Origine.BGDatabase.Editor
                 BGEditorUtility.Horizontal(() =>
                 {
                     BGEditorUtility.TextField(new GUIContent("Spreadsheet ID", "Google Sheets spreadsheet ID, can be obtained from URL"), spreadSheetsId, s => spreadSheetsId = s);
-                    BGPaneDsGoogleSheets.GetFromUrlButton(s => spreadSheetsId = s);
+                    BGPaneDsGHUtils.GetFromUrlButton(s => spreadSheetsId = s);
                 });
 
             BGEditorUtility.Horizontal(() =>
@@ -53,7 +53,8 @@ namespace Origine.BGDatabase.Editor
                     BGEditorUtility.Horizontal(() =>
                     {
                         BGEditorUtility.TextField(new GUIContent("API key", "To access GoogleSheets API v4 you need to provide API key"), apiKey, s => apiKey = s);
-                        if (BGEditorUtility.Button("How to get API key?", 150)) Application.OpenURL("https://developers.google.com/sheets/api/guides/authorizing#APIKey");
+                        if (BGEditorUtility.Button(new GUIContent("How to get API key?", "Open help page in your browser"), 150)) 
+                            Application.OpenURL("https://developers.google.com/sheets/api/guides/authorizing#APIKey");
                     });
                 }
                 else
@@ -92,14 +93,15 @@ namespace Origine.BGDatabase.Editor
             {
                 //Excel file export
                 var url = BGLiveUpdateDataSourceExcelExport.GetUrl(spreadsheet);
-                new BGLiveUpdateLoaderWebClient(10 * 1000).LoadBinary(new BGLiveUpdateLoaderA.LoadContext(url), binary =>
+                new BGLiveUpdateLoaderWebClient(10 * 1000).LoadBinary(new BGLiveUpdateLoaderA.LoadContext(url, new BGLiveUpdateLog(BGLiveUpdateLog.LogLevelEnum.Summary)), 
+                    binary =>
                 {
                     if (binary.IsError)
                     {
                         var error = binary.Error;
                         if (error.IndexOf("Wrong Local header signature", StringComparison.Ordinal) != -1)
                             error = "Content, downloaded with URL=" + url + ", does not seem to be a valid Excel content. " +
-                                    "Please, make sure your GoogleSheets spreadsheet is available without logging in (i.e. it's shared)";
+                                    "Please make sure your GoogleSheets spreadsheet is available without logging in (i.e. it's shared)";
                         throw new Exception(error);
                     }
 
@@ -115,7 +117,7 @@ namespace Origine.BGDatabase.Editor
                 if (dataSource == null)
                 {
                     BGEditorUtility.Throw(string.IsNullOrEmpty(apiKey), "API key can not be null");
-                    dataSourceToUse = new BGDsGoogleSheets()
+                    dataSourceToUse = new BGDsGoogleSheets
                     {
                         DataSourceType = BGDsGoogleSheets.DataSourceTypeEnum.APIKey,
                         APIKey = apiKey,
@@ -133,9 +135,10 @@ namespace Origine.BGDatabase.Editor
                 if (!(service is BGGoogleSheetDataStructureProvider dataStructureProvider)) throw new Exception($"Google Sheet plugin is outdated- download the latest package from {BGDsGoogleSheets.PluginPage} page");
 
                 var logger = new BGLogger();
-                result = dataStructureProvider.Extract(new BGGoogleSheetDataStructureProviderContext()
+                result = dataStructureProvider.Extract(new BGGoogleSheetDataStructureProviderContext
                 {
-                    logger = logger
+                    logger = logger,
+                    headerRowConfig = dataSourceToUse.HeaderRowConfig
                 });
             }
             result?.metas.RemoveAll(data => string.Equals("_dblock_", data.metaName));
@@ -168,13 +171,15 @@ namespace Origine.BGDatabase.Editor
                 BGEditorUtility.Horizontal(() =>
                 {
                     GUILayout.Label("Google Sheet plugin is not installed", BGStyle.Attention);
-                    if (BGEditorUtility.Button("Download", 100)) Application.OpenURL(BGDsGoogleSheets.PluginPage);
+                    if (BGEditorUtility.Button(new GUIContent("Download", "Open plugin home page in your browser"), 100)) 
+                        Application.OpenURL(BGDsGoogleSheets.PluginPage);
                 });
             else if (!(service is BGGoogleSheetDataStructureProvider))
                 BGEditorUtility.Horizontal(() =>
                 {
                     GUILayout.Label("Google Sheet plugin is outdated", BGStyle.Attention);
-                    if (GUILayout.Button("Download the latest version")) Application.OpenURL(BGDsGoogleSheets.PluginPage);
+                    if (GUILayout.Button(new GUIContent("Download the latest version", "Open plugin home page in your browser"))) 
+                        Application.OpenURL(BGDsGoogleSheets.PluginPage);
                 });
         }
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationGoA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -165,7 +165,7 @@ namespace Origine.BGDatabase
             {
                 var myPath = Path[i];
                 var otherPath = path[i];
-                if (!Equals(myPath, otherPath)) return true;
+                if (!Equals(myPath, otherPath)) return false;
             }
 
             return true;
@@ -177,10 +177,7 @@ namespace Origine.BGDatabase
             public string Field;
             public bool IsProperty;
 
-            protected bool Equals(LocalizationPath other)
-            {
-                return string.Equals(Field, other.Field) && IsProperty == other.IsProperty;
-            }
+            protected bool Equals(LocalizationPath other) => string.Equals(Field, other.Field) && IsProperty == other.IsProperty;
 
             public override bool Equals(object obj)
             {
@@ -195,10 +192,7 @@ namespace Origine.BGDatabase
                 unchecked { return ((Field != null ? Field.GetHashCode() : 0) * 397) ^ IsProperty.GetHashCode(); }
             }
 
-            public override string ToString()
-            {
-                return Field;
-            }
+            public override string ToString() => Field;
         }
     }
 }

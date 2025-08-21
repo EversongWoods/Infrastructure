@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationResolverFieldSTSV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -18,7 +18,7 @@ namespace Origine.BGDatabase
         protected override void ToDatabaseInternal(int index, string value)
         {
             var rowRef = rowResolver.FromString(value);
-            if (rowRef == null) throw new BGException("Can not resolve referenced entity, using $ as a reference and [$] row resolver.", value, rowResolver);
+            if (rowRef.IsEmpty) throw new BGException("Can not resolve referenced entity, using $ as a reference and [$] row resolver.", value, rowResolver);
             var idStr = BGFieldRelationSingle.IdToString(rowRef.EntityId, null);
             relation.FromString(index, idStr);
         }

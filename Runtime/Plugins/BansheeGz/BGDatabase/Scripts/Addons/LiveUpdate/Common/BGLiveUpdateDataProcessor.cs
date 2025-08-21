@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLiveUpdateDataProcessor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -75,13 +75,13 @@ namespace Origine.BGDatabase
 //                        Debug.LogException(e);
                         try
                         {
-                            if (!TryToFix(field, entity.Index, fieldValue)) AssignDefault(field, meta.Id, entity.Id, i, fieldValue);
+                            if (!TryToFix(field, entity.Index, fieldValue)) AssignDefault(field, meta.Id, entity.Id, i, fieldValue, e);
                             else addon.Log.AddCellSuccess(meta.Id, "Index $. Field $. Value (fixed)=$", i, field.Name, fieldValue);
                         }
                         catch
                         {
                             //in case of the error- try to assign the value from default database
-                            AssignDefault(field, meta.Id, entity.Id, i, fieldValue);
+                            AssignDefault(field, meta.Id, entity.Id, i, fieldValue, e);
                         }
                     }
                 }
@@ -89,10 +89,11 @@ namespace Origine.BGDatabase
         }
 
         //try to assign default value from default database
-        private void AssignDefault(BGField field, BGId metaId, BGId entityId, int i, string fieldValue)
+        private void AssignDefault(BGField field, BGId metaId, BGId entityId, int i, string fieldValue, Exception e)
         {
             var defaultAssigned = AssignDefault(field, metaId, entityId);
-            addon.Log.AddCellFailed(metaId, entityId, field.Id, "Index $. Field $. Invalid value $. Fallback value was" + (defaultAssigned ? "" : " NOT") + " assigned", i, field.Name, fieldValue);
+            addon.Log.AddCellFailed(metaId, entityId, field.Id, "Field's index $. Field $. Invalid value $. Error: $. Fallback value was" + (defaultAssigned ? "" : " NOT") + " assigned", 
+                i, field.Name, fieldValue, e?.Message ?? "unknown error");
         }
 
         //try to assign default value from default database
@@ -118,29 +119,38 @@ namespace Origine.BGDatabase
         //try to fix invalid data format
         private bool TryToFix(BGField field, int entityIndex, string fieldValue)
         {
-            if (!string.IsNullOrEmpty(fieldValue))
-                if (
-                    field is BGFieldLong ||
-                    field is BGFieldInt ||
-                    field is BGFieldFloat ||
-                    field is BGFieldDouble ||
-                    field is BGFieldDecimal ||
-                    field is BGFieldLongNullable ||
-                    field is BGFieldIntNullable ||
-                    field is BGFieldFloatNullable ||
-                    field is BGFieldDoubleNullable ||
-                    field is BGFieldListFloat ||
-                    field is BGFieldListDouble
-                )
-                    if (fieldValue.IndexOf(',') != -1)
-                    {
-                        fieldValue = fieldValue.Replace(",", "");
+            if (string.IsNullOrEmpty(fieldValue)) return false;
+            if (
+                field is BGFieldLongContract ||
+                field is BGFieldIntContract ||
+                field is BGFieldFloatContract ||
+                field is BGFieldDoubleContract ||
+                field is BGFieldDecimalContract ||
+                field is BGFieldLongNullable ||
+                field is BGFieldIntNullable ||
+                field is BGFieldFloatNullable ||
+                field is BGFieldDoubleNullable ||
+                field is BGFieldListFloat ||
+                field is BGFieldListDouble
+            )
+            {
+                if (fieldValue.IndexOf(',') != -1)
+                {
+                    fieldValue = fieldValue.Replace(",", "");
 
-                        BGUtil.FromString(field, entityIndex, fieldValue);
+                    BGUtil.FromString(field, entityIndex, fieldValue);
 
-                        return true;
-                    }
-
+                    return true;
+                }
+            }
+            else if (field is BGFieldDateTimeContract)
+            {
+                if (fieldValue.Length > 1 && fieldValue.StartsWith("\'"))
+                {
+                    BGUtil.FromString(field, entityIndex, fieldValue.Substring(1));
+                    return true;
+                }
+            }
             return false;
         }
 

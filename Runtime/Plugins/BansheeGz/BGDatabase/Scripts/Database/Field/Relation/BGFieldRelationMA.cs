@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldRelationMA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -99,7 +99,7 @@ namespace Origine.BGDatabase
                 break;
             }
 
-            if (!found) throw new BGException("Can not assign related entity: meta [$] is not included in field's settings!", entity.MetaName);
+            if (!found) throw new BGException("Can not assign related entity to [$] field : meta [$] is not included in field's settings!", FullName, entity.MetaName);
         }
 
         //================================================================================================
@@ -109,7 +109,7 @@ namespace Origine.BGDatabase
         public override string ConfigToString()
         {
             var metas = RelatedMetas;
-            var jsonConfig = new JsonConfig { ToIds = new List<string>(metas.Count) };
+            var jsonConfig = new JsonConfig { ToIds = new List<string>(metas.Count), ReverseListOrdered = isReversedListOrderIgnored };
             foreach (var meta in metas) jsonConfig.ToIds.Add(meta.Id.ToString());
             return JsonUtility.ToJson(jsonConfig);
         }
@@ -126,12 +126,16 @@ namespace Origine.BGDatabase
                     if (!BGId.TryParse(jsonToId, out var id)) continue;
                     toIds.Add(id);
                 }
+
+            isReversedListOrderIgnored = fromJson.ReverseListOrdered;
+            ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
         }
 
         [Serializable]
         private struct JsonConfig
         {
             public List<string> ToIds;
+            public bool ReverseListOrdered;
         }
 
         /// <inheritdoc />
@@ -139,13 +143,16 @@ namespace Origine.BGDatabase
         {
             var writer = new BGBinaryWriter(32);
             //version
-            writer.AddInt(1);
+            writer.AddInt(2);
             //toId
             var relatedMetas = RelatedMetas;
             writer.AddArray(() =>
             {
                 foreach (var relatedMeta in relatedMetas) writer.AddId(relatedMeta.Id);
             }, relatedMetas.Count);
+            
+            //v2
+            writer.AddBool(isReversedListOrderIgnored);
 
             return writer.ToArray();
         }
@@ -159,11 +166,16 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
-                    reader.ReadArray(() =>
+                    reader.ReadArray(() => toIds.Add(reader.ReadId()));
+
+                    if (version >= 2)
                     {
-                        toIds.Add(reader.ReadId());
-                    });
+                        isReversedListOrderIgnored = reader.ReadBool();
+                        ReverseCache.IsOrderIgnored = isReversedListOrderIgnored;
+                    }
+                    
                     break;
                 }
                 default:
@@ -178,7 +190,7 @@ namespace Origine.BGDatabase
         //================================================================================================
         public static BGRowRef StringToRowRef(string value)
         {
-            BGRowRef rowRef = null;
+            var rowRef = BGRowRef.Empty;
             var index = value.LastIndexOf(ValueIdSeparator);
             if (index > 0 && value.Length - index == 23 && BGId.TryParse(value.Substring(index + 1, 22), out var entityId))
             {
@@ -187,17 +199,14 @@ namespace Origine.BGDatabase
                 {
                     if(index - index2 == 23 && BGId.TryParse(value.Substring(index2 + 1, 22), out var metaId)) rowRef = new BGRowRef(metaId, entityId);
                 }
-                else if(index==22 && BGId.TryParse(value.Substring(0, 22), out var metaId))
-                {
-                    rowRef = new BGRowRef(metaId, entityId);
-                }
+                else if(index==22 && BGId.TryParse(value.Substring(0, 22), out var metaId)) rowRef = new BGRowRef(metaId, entityId);
             }
 
             return rowRef;
         }
         public static string RowRefToString(BGRowRef rowRef, BGRepo repo)
         {
-            if (rowRef == null) return "";
+            if (rowRef.IsEmpty) return "";
 
             var fullId = RowRefToString(rowRef);
 

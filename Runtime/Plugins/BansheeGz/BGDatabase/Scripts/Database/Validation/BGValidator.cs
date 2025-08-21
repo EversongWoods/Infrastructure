@@ -1,6 +1,6 @@
 /*
 <copyright file="BGValidator.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -18,14 +18,14 @@ namespace Origine.BGDatabase
         //                      Static
         //=================================================================================================================
         //fill in all validator types
-        protected static void FillInValidators<T>(Dictionary<Type, Type> type2Validator) where T : BGValidator
+        protected static void FillInValidators<T>(List<Tuple<Type, Type>> type2Validator) where T : BGValidator
         {
             var allSubTypes = BGUtil.GetAllSubTypes(typeof(T));
             foreach (var type in allSubTypes)
             {
                 var attribute = BGUtil.GetAttribute<ValidatorAttribute>(type);
-                if (attribute == null || attribute.Target == null) continue;
-                type2Validator.Add(attribute.Target, type);
+                if (attribute?.Target == null) continue;
+                type2Validator.Add(new Tuple<Type, Type>(attribute.Target, type));
             }
         }
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFilterOperatorRelationHas.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,19 +17,19 @@ namespace Origine.BGDatabase.Editor
 
         public override bool Support(BGField field)
         {
-            return field is BGFieldRelationMultiple;
+            return field is BGFieldRelationMultipleContract;
         }
 
         public override string GetError(BGFilterFunction function)
         {
-            if (!(function.Field is BGFieldRelationMultiple)) return "field is not multiple relation";
+            if (!(function.Field is BGFieldRelationMultipleContract)) return "field is not multiple relation";
             if (relatedId.IsEmpty) return "Related entity not chosen";
             return null;
         }
 
         public override List<BGEntity> Filter(List<BGEntity> entities, BGFilterFunction function)
         {
-            if (!(function.Field is BGFieldRelationMultiple relation)) return entities;
+            if (!(function.Field is BGFieldRelationMultipleContract relation)) return entities;
             if (relatedId.IsEmpty) return entities;
 
             return entities.FindAll(entity =>
@@ -55,7 +55,7 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.Horizontal(() =>
             {
                 BGEditorUtility.Label("Related entity", 120);
-                if (!(filterFunction.Field is BGFieldRelationMultiple relation))
+                if (!(filterFunction.Field is BGFieldRelationMultipleContract relation))
                 {
                     BGEditorUtility.Label("field is not multiple relation");
                     return;
@@ -94,7 +94,7 @@ namespace Origine.BGDatabase.Editor
         public override string ToString(BGFilterFunction function)
         {
             var idMessage = relatedId.ToString();
-            if (!relatedId.IsEmpty && function.Field is BGFieldRelationMultiple rel)
+            if (!relatedId.IsEmpty && function.Field is BGFieldRelationMultipleContract rel)
             {
                 var e = rel.RelatedMeta.GetEntity(relatedId);
                 if (e != null) idMessage = BGEditorUtility.GetEntityName(e);

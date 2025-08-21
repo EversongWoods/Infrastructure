@@ -1,75 +1,78 @@
 /*
 <copyright file="BGExtensionClassesMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+using System.Text;
 
 namespace Origine.BGDatabase.Editor
 {
-    public class BGExtensionClassesMeta : BGCodeGenClass, ICloneable
+    public class BGExtensionClassesMeta : BGCodeGenClass, ICloneable, BGExtensionClassesForMetaObject
     {
         //================================================================================================
         //                                              Static
         //================================================================================================
         public const string MetaPropertyName = "MetaDefault";
+        public const string MetaConstName = "Meta";
         public const string MetaFieldName = "_metaDefault";
 
-        private static readonly Dictionary<Type, BGExtensionClassesField> FieldType2Builder = new Dictionary<Type, BGExtensionClassesField>();
+        private static readonly List<Tuple<Type, BGExtensionClassesField>> FieldType2Builder = new List<Tuple<Type, BGExtensionClassesField>>();
 
-        public static BGExtensionClassesField GetFieldBuilder(Type type, BGField field, string name, BGExtensionClassesGenerator generator)
+        public static BGExtensionClassesField GetFieldBuilder(BGField field, BGExtensionClassesGenerator generator)
         {
             if (FieldType2Builder.Count == 0)
                 BGEditorUtility.ForEachWithAttribute<BGExtensionClassesGenerator.FieldBuilder>(BGUtil.GetAllSubTypes(typeof(BGExtensionClassesField)), (t, a) =>
                 {
                     var classesField = BGUtil.Create<BGExtensionClassesField>(t, false);
-                    foreach (var fieldType in a.FieldTypes) FieldType2Builder[fieldType] = classesField;
+                    foreach (var fieldType in a.FieldTypes) FieldType2Builder.Add(Tuple.Create(fieldType, classesField));
                 });
 
-            var builderType = BGUtil.Get(FieldType2Builder, type);
+            var type = BGReplacementUtils.GetFieldType(field);
+            var builderType = FieldType2Builder.Find(tuple => tuple.Item1.IsAssignableFrom(type));
             var result = builderType == null
                 ? new BGExtensionClassesField()
-                : (BGExtensionClassesField)builderType.Clone();
-            result.Init(field, name, generator);
+                : (BGExtensionClassesField)builderType.Item2.Clone();
+            result.Init(field, generator);
             return result;
         }
 
-        private static bool AddressablesUnloadingSupported = BGUtil.GetType("Origine.BGDatabase.BGAddressablesMonitor") != null;
         protected bool readonlyMode;
+        public BGId MetaObjectId { get; private set; }
 
         //================================================================================================
         //                                              Methods
         //================================================================================================
-
-        public BGExtensionClassesMeta() : base((string)null)
-        {
-        }
-
         public virtual void Init(BGExtensionClassesGenerator generator, BGMetaEntity meta)
         {
+            MetaObjectId = meta.Id;
             readonlyMode = generator.Readonly || meta.UserDefinedReadonly;
             var metaClass = generator.GetMetaClass(meta);
             ClassName = metaClass;
             IsPartial = true;
+            IsSealed = true;
             Extends = "BGEntity";
             Comment = meta.Comment;
+            Add(new Attribute("Preserve"));
 
             //============================== Factory
-            var factoryClass = new BGCodeGenClass("Factory") { Extends = "BGEntity.EntityFactory" };
-            factoryClass.Add(new Method("NewEntity", "BGEntity", b =>
-            {
-                b.AppendLine("return new $(meta);", metaClass);
-            }, new MethodArg("meta", "BGMetaEntity")));
-            factoryClass.Add(new Method("NewEntity", "BGEntity", b =>
-            {
-                b.AppendLine("return new $(meta, id);", metaClass);
-            }, new MethodArg("meta", "BGMetaEntity"), new MethodArg("id", "BGId")));
+            var factoryClass = new BGCodeGenClass("Factory") { Extends = "BGEntity.EntityFactory", IsSealed = true};
+            factoryClass.Add(new Attribute("Preserve"));
+            factoryClass.Add(new Method("NewEntity", "BGEntity", b => { b.AppendLine("return new $(meta);", metaClass); }, new MethodArg("meta", "BGMetaEntity")));
+            factoryClass.Add(new Method("NewEntity", "BGEntity", b => { b.AppendLine("return new $(meta, id);", metaClass); }, new MethodArg("meta", "BGMetaEntity"),
+                new MethodArg("id", "BGId")));
 
             Add(factoryClass);
+
+            //============================== Names
+            var namesClass = new BGCodeGenClass("__Names") { IsStatic = true };
+            namesClass.Add(new Constant(MetaConstName, "string", $"\"{meta.Name}\"") { IsPublic = true });
+            meta.ForEachField(field => namesClass.Add(new Constant(field.Name, "string", $"\"{field.Name}\"") { IsPublic = true }));
+            meta.ForEachKey(key => namesClass.Add(new Constant(key.Name, "string", $"\"{key.Name}\"") { IsPublic = true }));
+            meta.ForEachIndex(index => namesClass.Add(new Constant(index.Name, "string", $"\"{index.Name}\"") { IsPublic = true }));
+            Add(namesClass);
 
             //============================== Constructors
             Add(new Constructor
@@ -97,7 +100,8 @@ namespace Origine.BGDatabase.Editor
             });
 
             //============================== DefaultMeta
-            Add(GetMetaProperty(meta));
+            var initStrategy = generator.Addon.InitializationStrategy;
+            Add(new BGExtensionClassesMetaProperty(meta, generator.Addon,initStrategy));
 
             //============================== Events
             Add(new Property
@@ -108,146 +112,89 @@ namespace Origine.BGDatabase.Editor
                 Getter = b => b.AppendLine("return BGRepo.I.Events;")
             });
 
+            var useGeneratedMeta = generator.Addon.GenerateMetas && BGExtensionClassesOptimizationFactory.SupportsCustomMeta(meta);
             //============================== FindEntity
-            Add(new Method("FindEntity", metaClass,
-                b => { b.AppendLine("return ($) $.FindEntity(entity => filter==null || filter(($) entity));", metaClass, MetaPropertyName, metaClass); },
-                new MethodArg("filter", GenericPredicate(metaClass)))
-            { isStatic = true });
+            Add(new BGExtensionClassesFindEntityMethod(initStrategy, metaClass, useGeneratedMeta));
 
             //============================== FindEntities
-            /*
-            var findEntitiesVarName = "_find_Entities_Result";
-            Add(new Property
-            {
-                IsStatic = true,
-                IsReadOnly = true,
-                VariableValue = "new List<BGEntity>()",
-                VariableName = findEntitiesVarName,
-                Type = "List<BGEntity>"
-            });
-            */
-            Add(new Method("FindEntities", GenericList(metaClass), b => b.AppendLine("BGCodeGenUtils.FindEntities($, filter, result, sort);", MetaPropertyName),
-                    new MethodArg("filter", GenericPredicate(metaClass)) { DefaultValue = "null" },
-                    new MethodArg("result", GenericList(metaClass)) { DefaultValue = "null" },
-                    new MethodArg("sort", GenericComparison(metaClass)) { DefaultValue = "null" }
-                )
-            { isStatic = true }
-            );
-            /*
-            b.AppendLine("result = result ?? new List<$>();", metaClass);
-            b.AppendLine("$.Clear();", findEntitiesVarName);
-            b.AppendLine("$.FindEntities(filter == null ? (Predicate<BGEntity>) null: e => filter(($) e), $, " +
-                         "sort == null ? (Comparison<BGEntity>) null : (e1, e2) => sort(($) e1, ($) e2));", MetaPropertyName, metaClass, findEntitiesVarName, metaClass, metaClass);
-            b.AppendLine("if ($.Count != 0)", findEntitiesVarName);
-            using (b.Braces)
-            {
-                b.AppendLine("for (var i = 0; i < $.Count; i++) result.Add(($) $[i]);", findEntitiesVarName, metaClass, findEntitiesVarName);
-                b.AppendLine("$.Clear();", findEntitiesVarName);
-            }
-
-            b.AppendLine("return result;");
-        */
+            Add(new BGExtensionClassesFindEntitiesMethod(initStrategy, metaClass, useGeneratedMeta));
 
             //============================== ForEachEntity
-            Add(new Method("ForEachEntity", null,
-                    b =>
-                    {
-                        b.AppendLine("$.ForEachEntity(entity => action(($) entity), filter == null ? null : (Predicate<BGEntity>) (entity => filter(($) entity)), " +
-                                     "sort==null?(Comparison<BGEntity>) null:(e1,e2) => sort(($)e1,($)e2));", MetaPropertyName, metaClass, metaClass, metaClass, metaClass);
-                    },
-                    new MethodArg("action", GenericAction(metaClass)),
-                    new MethodArg("filter", GenericPredicate(metaClass)) { DefaultValue = "null" },
-                    new MethodArg("sort", GenericComparison(metaClass)) { DefaultValue = "null" }
-                )
-            { isStatic = true }
-            );
+            Add(new BGExtensionClassesForEachEntityMethod(initStrategy, metaClass, useGeneratedMeta));
 
             //============================== GetEntity by id
-            Add(new Method("GetEntity", metaClass,
-                b => b.AppendLine("return ($) $.GetEntity(entityId);", metaClass, MetaPropertyName),
-                new MethodArg("entityId", "BGId"))
-            { isStatic = true });
-
-            //============================== GetEntity by id
-            Add(new Method("TryGetEntity", "bool",
-                b =>
-                {
-                    b.AppendLine("entity = ($) $.GetEntity(entityId);", metaClass, MetaPropertyName);
-                    b.AppendLine("return entity != null;");
-                },
-                new MethodArg("entityId", "BGId"),
-                new MethodArg("entity", metaClass) { IsOut = true })
-            { isStatic = true });
+            Add(new BGExtensionClassesGetEntityByIdMethod(initStrategy, metaClass, useGeneratedMeta));
 
             //============================== GetEntity by index
-            Add(new Method("GetEntity", metaClass,
-                b => b.AppendLine("return ($) $[index];", metaClass, MetaPropertyName),
-                new MethodArg("index", "int"))
-            { isStatic = true });
-
+            Add(new BGExtensionClassesGetEntityByIndexMethod(initStrategy, metaClass, useGeneratedMeta));
+            
             //============================== GetEntity by name
-            Add(new Method("GetEntityByName", metaClass,
-                b => b.AppendLine("return ($) $.GetEntity(entityName);", metaClass, MetaPropertyName),
-                new MethodArg("entityName", "string"))
-            { isStatic = true });
-
+            Add(new BGExtensionClassesGetEntityByNameMethod(initStrategy, metaClass, useGeneratedMeta));
 
             //============================== Count Entities
+            var metaPropertyName = BGExtensionClassesMetaProperty.GetMetaName(initStrategy);
             Add(new Property
             {
                 IsStatic = true,
                 Type = "int",
                 ProperyName = "CountEntities",
-                Getter = b => { b.AppendLine("return $.CountEntities;", MetaPropertyName); }
+                Getter = b => b.AppendLine("return $.CountEntities;", metaPropertyName)
             });
 
             //============================== New entity
             if (!readonlyMode)
             {
                 Add(new Method("NewEntity", metaClass,
-                    b =>
-                    {
-                        b.AppendLine("return ($) $.NewEntity();", metaClass, MetaPropertyName);
-                    })
-                { isStatic = true });
+                    b => b.AppendLine("return ($) $.NewEntity();", metaClass, metaPropertyName)) { isStatic = true });
                 Add(new Method("NewEntity", metaClass,
-                    b =>
-                    {
-                        b.AppendLine("return ($) $.NewEntity(entityId);", metaClass, MetaPropertyName);
-                    }, new MethodArg("entityId", "BGId"))
-                { isStatic = true });
+                    b => b.AppendLine("return ($) $.NewEntity(entityId);", metaClass, metaPropertyName), new MethodArg("entityId", "BGId")) { isStatic = true });
                 Add(new Method("NewEntity", metaClass,
-                    b =>
-                    {
-                        b.AppendLine("return ($) $.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback(($)entity)));", metaClass, MetaPropertyName, metaClass);
-                    }, new MethodArg("callback", GenericAction(metaClass)))
-                { isStatic = true });
+                    b => b.AppendLine("return ($) $.NewEntity(new BGMetaEntity.NewEntityContext(entity => callback(($)entity)));", metaClass, metaPropertyName, metaClass),
+                    new MethodArg("callback", GenericAction(metaClass))) { isStatic = true, UseExpressionBody = true });
             }
 
 
             //============================== Fields
             meta.ForEachField(field =>
             {
-                var fieldBuilder = GetFieldBuilder(field.GetType(), field, generator.GetFieldName(field), generator);
+                var fieldBuilder = GetFieldBuilder(field, generator);
                 fieldBuilder.OnBuild(field, this, generator);
                 Add(fieldBuilder);
             });
 
-            meta.ForEachField(field => Add(new BGExtensionClassesFieldMeta(field, generator.GetFieldName(field))));
+            meta.ForEachField(field => Add(new BGExtensionClassesFieldProperty(field, generator.GetFieldName(field), generator.Addon, initStrategy)));
 
             //============================== Incoming relations
-            ProcessIncomingRelations(this, meta, generator, "Id");
+            ProcessIncomingRelations(this, meta, generator, generator.Addon,"Id");
+
+            //============================== Fill methods
+            meta.ForEachField(field =>
+            {
+                switch (field)
+                {
+                    case BGFieldNested fieldNested:
+                        Add(new BGExtensionClassesFillNestedMethod(fieldNested, generator));
+                        break;
+                    case BGFieldRelationMultipleI relationMultiple:
+                        Add(new BGExtensionClassesFillRelationMethod(relationMultiple, generator));
+                        break;
+                    case BGFieldEnumList enumList:
+                        Add(new BGExtensionClassesFillEnumListMethod(enumList, generator));
+                        break;
+                }
+            });
+
 
             //============================== Keys
             meta.ForEachKey(key =>
             {
-                Add(new BGExtensionClassesKey(key));
+                Add(new BGExtensionClassesKey(key, initStrategy));
                 BGExtensionClassesKey.AddGetMethods(this, generator, key);
             });
             //============================== Indexes
             meta.ForEachIndex(index =>
             {
-                Add(new BGExtensionClassesIndex(index));
+                Add(new BGExtensionClassesIndex(index,  initStrategy));
                 BGExtensionClassesIndex.AddGetMethods(this, generator, index);
             });
 
@@ -257,184 +204,97 @@ namespace Origine.BGDatabase.Editor
             //============================== Getters for entities
             if (generator.IsGeneratingPropertyForEachEntity && meta.UniqueName)
             {
-                var names = new List<string>();
-                var namesOriginal = new List<string>();
+                var name2Entity = new Dictionary<string, BGEntity>();
                 var count = 0;
+                BGField<string> customNameField = null;
+                if (BGEditorUtility.IsMetaHasCustomNameField(meta)) customNameField = (BGField<string>)meta.GetField(BGSettingsEditor.Model.GetNameFieldId(meta.Id));
                 meta.ForEachEntity(entity =>
                 {
-                    var entityName = entity.Name;
+                    var entityName = customNameField == null ? entity.Name : customNameField[entity.Index];
                     if (entityName == null || string.IsNullOrEmpty(entityName.Trim())) return;
+
+                    var fixedName = GetEntityName(entityName);
+                    if (string.IsNullOrEmpty(fixedName)) return;
+
                     count++;
 
-                    entityName = Regex.Replace(entityName, @"\s+", "");
-                    entityName = entityName.Replace('.', '_');
+                    if (name2Entity.TryGetValue(fixedName, out var duplicate))
+                        EntityPrefixError(meta, "Two entities produce identical c# identifier [$]. Entities names should be unique. Entities indexes are [$] and [$]",
+                            fixedName, entity.Index, duplicate.Index);
 
-
-                    var existingIndex = names.IndexOf(entityName);
-                    if (existingIndex != -1)
-                        EntityPrefixError(meta, "Two entity produce identical c# identifier [$]. Entities names are [$] and [$]", entityName, entity.Name, namesOriginal[existingIndex]);
-
-                    names.Add(entityName);
-                    namesOriginal.Add(entity.Name);
-
-                    var invalidChar = IsValidIdentifier(entityName);
-                    if (invalidChar.HasValue)
-                        EntityPrefixError(meta, "Entity name [$] is not a valid c# identifier (only letters, digits and underscores are allowed, spaces are removed). Incorrect character is [$]",
-                            entity.Name, invalidChar.Value);
+                    name2Entity.Add(fixedName, entity);
 
                     Add(new Property
                     {
                         IsStatic = true,
                         Type = metaClass,
-                        ProperyName = generator.GetEntityName(entityName),
-                        Getter = b => b.AppendLine("return ($) $.GetEntity(\"$\");", metaClass, MetaPropertyName, entity.Name)
+                        ProperyName = generator.GetEntityName(fixedName),
+                        Getter = b =>
+                        {
+                            if (customNameField == null) b.AppendLine("return ($) $.GetEntity(\"$\");", metaClass, metaPropertyName, entity.Name);
+                            else
+                            {
+                                entity.Id.ToULongKeys(out var key1, out var key2);
+                                b.AppendLine("return ($) $.GetEntity(new BGId($UL, $UL));", metaClass, metaPropertyName, key1, key2);
+                            }
+
+                            ;
+                        }
                     });
                 });
 
                 if (count > 50000) EntityPrefixError(meta, "Number of entities with unique name exceed max number, $>50000 ", count);
             }
+
+            Add(new BGExtensionClassesInitializeRuntimeMethod(generator, meta));
+            Add(new BGExtensionClassesReleaseRuntimeMethod(generator, meta));
+
+            //optimization
+            if (generator.Addon.GenerateMetas && BGExtensionClassesOptimizationFactory.SupportsCustomMeta(meta))
+            {
+                switch (meta)
+                {
+                    case BGMetaRowContract row:
+                    {
+                        Add(new BGExtensionClassesOptimizationMetaClass(generator.Addon, row));
+                        break;
+                    }
+                    case BGMetaNestedContract nested:
+                    {
+                        Add(new BGExtensionClassesOptimizationMetaClass(generator.Addon, nested));
+                        break;
+                    }
+                }
+                BGExtensionClassesOptimizationFactory.Process(generator.Addon, this, meta);
+            }
         }
 
-        public static void ProcessIncomingRelations(BGCodeGenClass clazz, BGMetaEntity meta, BGCodeGeneratorA generator, string entityId)
+        public static void ProcessIncomingRelations(BGCodeGenClass clazz, BGMetaEntity meta, BGCodeGeneratorA generator, BGAddonCodeGen codeGenAddon, string entityId)
         {
             ForEachIncomingRelation(meta, f =>
             {
                 // var relatedMetaClassName = generator.GetMetaClass(f.Meta);
-                clazz.AddImport(GetClassAliasImport(f.Meta, generator.GetMetaClassWithPackage(f.Meta)));
-                var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(generator.GetFieldName(f));
-                var relatedClassAlias = GetClassAlias(f.Meta);
+                // clazz.AddImport(GetClassAliasImport(f.Meta, generator.GetMetaClassWithPackage(f.Meta)));
+                var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(generator.GetFieldName(f));
+                var relatedClassAlias = codeGenAddon.GetMetaTypeWithPackage(f.Meta.Name);
+                var propertyName = GetPropertyNameForInboundRelation(f);
+                var listClass = BGCodeGeneratorA.GetListClass(relatedClassAlias);
                 clazz.Add(new Property
                 {
-                    ProperyName = GetPropertyNameForInboundRelation(f),
-                    Type = BGCodeGeneratorA.GetListClass(relatedClassAlias),
+                    ProperyName = propertyName,
+                    Type = listClass,
                     IsPublic = true,
-                    Getter = b => b.AppendLine("BGCodeGenUtils.GetRelatedInbound<$>($.$, $);", relatedClassAlias, GetClassAlias(f.Meta), fieldPropertyName, entityId)
+                    Getter = b => b.AppendLine("BGCodeGenUtils.GetRelatedInbound<$>($.$, $);", relatedClassAlias, relatedClassAlias, fieldPropertyName, entityId)
                 });
-                /*
-                b.AppendLine("var _private_related_list = $.$.GetRelatedIn(Id, $);", GetClassAlias(f.Meta), fieldPropertyName, ReusableRelatedInListName);
-                b.AppendLine("if (_private_related_list.Count == 0) return null;");
-                b.AppendLine("var _private_result_list = new List<$>(_private_related_list.Count);", relatedMetaClassName);
-                b.AppendLine("for (var i = 0; i < _private_related_list.Count; i++) _private_result_list.Add(($) _private_related_list[i]);", relatedMetaClassName);
-                b.AppendLine("$.Clear();", ReusableRelatedInListName);
-                b.AppendLine("return _private_result_list;");
-                */
-
+                clazz.Add(new Method("Fill" + propertyName, listClass,
+                    b => b.AppendLine("return BGCodeGenUtils.GetRelatedInbound<$>($.$, $, $);", relatedClassAlias, relatedClassAlias, fieldPropertyName, entityId, "result"),
+                    new MethodArg("result", listClass)));
             });
         }
 
-        public static void AddAddressablesFieldLoaderMethods(BGCodeGenClass codeGenClass, BGMetaEntity meta, Func<BGField, string> fieldNameProvider, string indexName, string idName)
-        {
-            meta.ForEachField(field => codeGenClass.Add(GetAddressablesLoadMethod(field, fieldNameProvider, indexName, idName)),
-                field => field is BGAssetLoaderA.WithLoaderI loaderI && loaderI.AssetLoader is BGAssetLoaderAddressables);
-            meta.ForEachField(field => codeGenClass.Add(GetAddressablesLoadMethodAsync(field, fieldNameProvider, indexName, idName)),
-            field => field is BGAssetLoaderA.WithLoaderI loaderI && loaderI.AssetLoader is BGAssetLoaderAddressables);
-        }
+        public static void AddAddressablesFieldLoaderMethods(BGCodeGenClass codeGenClass, BGMetaEntity meta, Func<BGField, string> fieldNameProvider,
+            string indexName, string idName) => BGExtensionClassesAddressables.AddTo(codeGenClass, meta, fieldNameProvider, indexName, idName);
 
-
-        private static Method GetAddressablesLoadMethod(BGField field, Func<BGField, string> fieldNameProvider, string indexName, string idName)
-        {
-            var fieldName = fieldNameProvider(field);
-            var metaFieldName = BGExtensionClassesFieldMeta.GetFieldPropertyName(fieldName);
-
-            var valueType = BGCodeGeneratorA.GetValueType(field.ValueType);
-            var typeIsArray = field.ValueType.IsArray;
-            var arrayElementType = typeIsArray ? BGCodeGeneratorA.GetValueType(field.ValueType.GetElementType()) : null;
-
-            if (field is BGFieldUnityObject fieldUnityObject)
-            {
-                if (fieldUnityObject.AssetType != null) valueType = BGCodeGeneratorA.GetValueType(fieldUnityObject.AssetType);
-            }
-
-            var method = new Method("Load" + fieldName + "Async", "void", b =>
-            {
-                b.AppendLine("string path = null;");
-                b.AppendLine("if (BGAssetsCache.Enabled)");
-                using (b.Braces)
-                {
-                    b.AppendLine("path = $.GetStoredValue($);", metaFieldName, indexName);
-                    b.AppendLine("if(string.IsNullOrEmpty(path)) return;");
-                    b.AppendLine("if (BGAssetsCache.TryToGet$(path, out var asset) && asset is $ a)", typeIsArray ? "All" : "", valueType);
-                    using (b.Braces)
-                    {
-                        b.AppendLine("completedCallback(a);");
-                        b.AppendLine("return;");
-                    }
-                }
-
-                b.AppendLine("var address = $.GetAddressablesAddress($);", metaFieldName, indexName);
-                b.AppendLine("if(string.IsNullOrEmpty(address)) return;");
-                if (typeIsArray)
-                {
-                    b.AppendLine("UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<IList<" + arrayElementType + ">>(address).Completed += op => {");
-                    b.AppendLine("    if (op.Status != UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded) return;");
-                    if (AddressablesUnloadingSupported) b.AppendLine("    if (BGAddressablesMonitor.Enabled) BGAddressablesMonitor.AssetWasLoaded($, $);", metaFieldName, idName);
-                    b.AppendLine("    if (BGAssetsCache.Enabled) BGAssetsCache.AddAll(path, ($)op.Result);", valueType);
-                    b.AppendLine("    completedCallback(op.Result);");
-                    b.AppendLine("};");
-                }
-                else
-                {
-                    b.AppendLine("UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<" + valueType + ">(address).Completed += op => {");
-                    b.AppendLine("    if (op.Status != UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded) return;");
-                    if (AddressablesUnloadingSupported) b.AppendLine("    if (BGAddressablesMonitor.Enabled) BGAddressablesMonitor.AssetWasLoaded($, $);", metaFieldName, idName);
-                    b.AppendLine("    if (BGAssetsCache.Enabled) BGAssetsCache.Add(path, op.Result);");
-                    b.AppendLine("    completedCallback(op.Result);");
-                    b.AppendLine("};");
-                }
-            }, new[]
-            {
-                new MethodArg("completedCallback", GenericAction(typeIsArray ? Generic("IList", arrayElementType) : valueType))
-            });
-            return method;
-        }
-
-        private static Method GetAddressablesLoadMethodAsync(BGField field, Func<BGField, string> fieldNameProvider, string indexName, string idName)
-        {
-            var fieldName = fieldNameProvider(field);
-            var metaFieldName = BGExtensionClassesFieldMeta.GetFieldPropertyName(fieldName);
-
-            var valueType = BGCodeGeneratorA.GetValueType(field.ValueType);
-            var typeIsArray = field.ValueType.IsArray;
-            var arrayElementType = typeIsArray ? BGCodeGeneratorA.GetValueType(field.ValueType.GetElementType()) : null;
-
-            if (field is BGFieldUnityObject fieldUnityObject)
-            {
-                if (fieldUnityObject.AssetType != null) valueType = BGCodeGeneratorA.GetValueType(fieldUnityObject.AssetType);
-            }
-
-            var returnValue = typeIsArray ? Generic("IList", arrayElementType) : valueType;
-            var method = new Method("Load" + fieldName + "Async", $"Task<{returnValue}>", b =>
-            {
-                b.AppendLine("string path = null;");
-                b.AppendLine("if (BGAssetsCache.Enabled)");
-                using (b.Braces)
-                {
-                    b.AppendLine("path = $.GetStoredValue($);", metaFieldName, indexName);
-                    b.AppendLine("if(string.IsNullOrEmpty(path)) return null;");
-                    b.AppendLine("if (BGAssetsCache.TryToGet$(path, out var asset) && asset is $ a)", typeIsArray ? "All" : "", valueType);
-                    b.AppendLine("    return a;");
-                }
-
-                b.AppendLine("var address = $.GetAddressablesAddress($);", metaFieldName, indexName);
-                b.AppendLine("if(string.IsNullOrEmpty(address)) return null;");
-                if (typeIsArray)
-                {
-                    b.AppendLine("var result = await UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<IList<" + arrayElementType + ">>(address).Task;");
-                    if (AddressablesUnloadingSupported) b.AppendLine("    if (BGAddressablesMonitor.Enabled) BGAddressablesMonitor.AssetWasLoaded($, $);", metaFieldName, idName);
-                    b.AppendLine("if (BGAssetsCache.Enabled) BGAssetsCache.AddAll(path, ($)result);", valueType);
-                    b.AppendLine("    return result;");
-                }
-                else
-                {
-                    b.AppendLine("var result = await UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<" + valueType + ">(address).Task;");
-                    if (AddressablesUnloadingSupported) b.AppendLine("    if (BGAddressablesMonitor.Enabled) BGAddressablesMonitor.AssetWasLoaded($, $);", metaFieldName, idName);
-                    b.AppendLine("if (BGAssetsCache.Enabled) BGAssetsCache.Add(path, result);");
-                    b.AppendLine("    return result;");
-                }
-            });
-            method.isAsync = true;
-            return method;
-        }
 
         public static void EntityPrefixError(BGMetaEntity meta, string message, params object[] args)
         {
@@ -451,6 +311,22 @@ namespace Origine.BGDatabase.Editor
             throw new BGException(error, myArgs);
         }
 
+        public static string GetEntityName(string name)
+        {
+            // entityName = Regex.Replace(entityName, @"\s+", "");
+            // entityName = entityName.Replace('.', '_');
+            var result = new StringBuilder(name.Length);
+            foreach (var aChar in name)
+            {
+                // if (char.IsWhiteSpace(aChar)) continue;
+                if (aChar == '.' || aChar == '[' || aChar == ']' || aChar == '(' || aChar == ')') result.Append('_');
+                else if (char.IsLetterOrDigit(aChar) || aChar == '_') result.Append(aChar);
+                //all chars except the chars above are ignored
+            }
+
+            return result.ToString();
+        }
+
         public static char? IsValidIdentifier(string text)
         {
             for (var i = 0; i < text.Length; i++)
@@ -462,44 +338,7 @@ namespace Origine.BGDatabase.Editor
             return null;
         }
 
-        public static Property GetMetaProperty(BGMetaEntity meta)
-        {
-            return new Property
-            {
-                IsPublic = true,
-                IsStatic = true,
-                ProperyName = MetaPropertyName,
-                Type = meta.GetType().FullName,
-                PreBuild = b =>
-                {
-                    b.AppendLine("private static $ $;", meta.GetType().FullName, MetaFieldName);
-                },
-                Getter = b =>
-                {
-                    meta.Id.ToULongKeys(out var key1, out var key2);
-                    b.AppendLine("$ ?? ($ = BGCodeGenUtils.GetMeta<$>(new BGId($UL,$UL), () => $ = null));", MetaFieldName, MetaFieldName, meta.GetType().FullName, key1, key2, MetaFieldName);
-                    /*
-                    using (b.Braces)
-                    {
-                        b.AppendLine("_metaDefault = BGRepo.I.GetMeta<$>(new BGId($UL,$UL));", meta.GetType().FullName, key1, key2);
-                        b.AppendLine("void __Unloaded(BGObject f)");
-                        using (b.Braces)
-                        {
-                            b.AppendLine("if(_metaDefault != null) _metaDefault.OnUnload -= __Unloaded;");    
-                            b.AppendLine("_metaDefault = null;");    
-                        }
-                        b.AppendLine("_metaDefault.OnUnload += __Unloaded;");
-                    }
-                    b.AppendLine("return _metaDefault;");
-                    */
-                }
-            };
-        }
-
-        public virtual object Clone()
-        {
-            return new BGExtensionClassesMeta();
-        }
+        public virtual object Clone() => new BGExtensionClassesMeta();
 
         public static void ForEachIncomingRelation(BGMetaEntity meta, Action<BGField> action)
         {
@@ -512,9 +351,9 @@ namespace Origine.BGDatabase.Editor
                     {
                         case BGRelationI relationI when !Equals(relationI.RelatedMeta, meta):
                             return false;
-                        case BGRelationI relationI when !(f is BGFieldRelationSingle) && !(f is BGFieldRelationMultiple):
+                        case BGRelationI relationI when !(f is BGFieldRelationSingleContract) && !(f is BGFieldRelationMultipleContract):
                             return false;
-                        case BGRelationI relationI when f.Meta is BGMetaNested nested && Equals(nested.OwnerRelation, f):
+                        case BGRelationI relationI when f.Meta is BGMetaNestedContract nested && Equals(nested.OwnerRelation, f):
                         case BGManyTablesRelationI manyTablesRelationI when !manyTablesRelationI.RelatedMetas.Contains(meta):
                             return false;
                         default:
@@ -524,20 +363,12 @@ namespace Origine.BGDatabase.Editor
             });
         }
 
-        public static string GetClassAliasImport(BGMetaEntity metaEntity, string metaClassNameWithPackage)
-        {
-            //using FF=RelationList;
-            return GetClassAlias(metaEntity) + " = " + metaClassNameWithPackage;
-        }
+        //using FF=RelationList;
+        // public static string GetClassAliasImport(BGMetaEntity metaEntity, string metaClassNameWithPackage) => GetClassAlias(metaEntity) + " = " + metaClassNameWithPackage;
 
-        public static string GetClassAlias(BGMetaEntity metaEntity)
-        {
-            return "Alias_rifegrt_" + metaEntity.Name;
-        }
-        public static string GetPropertyNameForInboundRelation(BGField f)
-        {
-            return "Related" + f.Meta.Name + "ListUsing" + f.Name + "Relation";
-        }
+        // public static string GetClassAlias(BGMetaEntity metaEntity) => "Alias_rifegrt_" + metaEntity.Name;
 
+        public static string GetPropertyNameForInboundRelation(BGField f) => "Related" + f.Meta.Name + "ListUsing" + f.Name + "Relation";
+        public static string GetPropertyNameForInboundRelationFirst(BGField f) => "Related" + f.Meta.Name + "Using" + f.Name + "Relation";
     }
 }

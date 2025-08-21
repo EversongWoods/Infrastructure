@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncIdConfig.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -135,7 +135,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Can a given field be used as ID
         /// </summary>
-        public static bool IsSupported(BGField field) => field is BGFieldString || field is BGFieldInt;
+        public static bool IsSupported(BGField field) => field is BGFieldStringContract || field is BGFieldEntityNameContract || field is BGFieldIntContract;
 
         //===================================================================================================================
         //                                    Binary serialization

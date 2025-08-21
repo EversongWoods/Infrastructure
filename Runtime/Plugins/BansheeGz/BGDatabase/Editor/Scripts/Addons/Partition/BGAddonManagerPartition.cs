@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddonManagerPartition.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,10 +10,7 @@ namespace Origine.BGDatabase.Editor
 {
     public class BGAddonManagerPartition : BGAddonManagerA
     {
-        public override BGView GetView()
-        {
-            return new BGPanePartition();
-        }
+        public override BGView GetView() => new BGPanePartition();
 
         public static void SaveRepo(BGAddonPartition addonPartitioning, string basicPath, BGRepoSavingContext context)
         {

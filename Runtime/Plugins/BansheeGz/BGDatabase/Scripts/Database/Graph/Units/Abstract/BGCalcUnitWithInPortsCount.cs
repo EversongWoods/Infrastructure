@@ -1,11 +1,12 @@
 /*
 <copyright file="BGCalcUnitWithInPortsCount.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -37,10 +38,10 @@ namespace Origine.BGDatabase
         }
 
         protected virtual int Min => 0;
-        
+
         /// <inheritdoc />
         public override string GetPublicVarLabel(byte varId) => CountVarId == varId ? "count" : null;
-        
+
         /// <summary>
         /// initialize unit with default items count
         /// </summary>
@@ -49,7 +50,7 @@ namespace Origine.BGDatabase
             var sourceVar = BGCalcVarLite.Create(this, CountVarId, BGCalcTypeCodeRegistry.Byte);
             sourceVar.Value = (byte)2;
         }
-        
+
         public BGCalcValueInput GetInput(int index) => inputs[index];
 
         /// <inheritdoc />
@@ -84,9 +85,6 @@ namespace Origine.BGDatabase
 
         protected abstract BGCalcValueOutput CreateOutputPort();
 
-        protected abstract BGCalcTypeCode InPortType
-        {
-            get;
-        }
+        protected abstract BGCalcTypeCode InPortType { get; }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcTypeCodeEntityRuntime.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -147,7 +147,7 @@ namespace Origine.BGDatabase
                 case BGCalcTypeCodeEntity entityCode:
                 {
                     var e = (BGEntity)value;
-                    if (metaId != e.MetaId) throw new Exception($"Can not convert an entity, cause it seems to be from another table! metaId mismatch {metaId}!={e.MetaId}");
+                    if (metaId != e.MetaId) throw new Exception($"Can not convert an entity because it seems to be from another table! metaId mismatch {metaId}!={e.MetaId}");
                     return value;
                 }
             }

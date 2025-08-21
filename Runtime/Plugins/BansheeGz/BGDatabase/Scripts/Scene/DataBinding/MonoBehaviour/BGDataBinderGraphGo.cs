@@ -1,6 +1,6 @@
 /*
 <copyright file="BGDataBinderGraphGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -54,16 +54,12 @@ namespace Origine.BGDatabase
             {
                 switch (typeCode)
                 {
-                    case BGCalcTypeCodeBool.Code:
-                        return typeof(bool);
-                    case BGCalcTypeCodeString.Code:
-                        return typeof(string);
-                    case BGCalcTypeCodeInt.Code:
-                        return typeof(int);
-                    case BGCalcTypeCodeFloat.Code:
-                        return typeof(float);
-                    default:
-                        return typeof(object);
+                    case BGCalcTypeCodeBool.Code: return typeof(bool);
+                    case BGCalcTypeCodeString.Code: return typeof(string);
+                    case BGCalcTypeCodeInt.Code: return typeof(int);
+                    case BGCalcTypeCodeFloat.Code: return typeof(float);
+                    case BGCalcTypeCodeLong.Code: return typeof(long);
+                    default: return typeof(object);
                 }
             }
             set
@@ -72,6 +68,7 @@ namespace Origine.BGDatabase
                 else if (value == typeof(string)) typeCode = BGCalcTypeCodeString.Code;
                 else if (value == typeof(int)) typeCode = BGCalcTypeCodeInt.Code;
                 else if (value == typeof(float)) typeCode = BGCalcTypeCodeFloat.Code;
+                else if (value == typeof(long)) typeCode = BGCalcTypeCodeLong.Code;
                 else typeCode = BGCalcTypeCodeObject.Code;
             }
         }

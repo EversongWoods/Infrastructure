@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBoltFindByIndexV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -47,8 +47,8 @@ namespace Origine.BGDatabase.Editor
             AddOutput(EntitiesOutput);
 
             //key property
-            Add(new BGExtensionClassesIndex(index));
-            var keyPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(index.Name);
+            Add(new BGExtensionClassesIndex(index, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
+            var keyPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(index.Name);
 
             AddFlowMethod(GetEntitiesMethod, "List<" + typeof(BGEntity).FullName + ">", b =>
             {

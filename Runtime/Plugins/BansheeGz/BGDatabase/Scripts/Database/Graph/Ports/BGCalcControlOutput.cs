@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcControlOutput.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -95,12 +95,17 @@ namespace Origine.BGDatabase
             return false;
         }
 
-        protected override bool Equals(BGCalcPort other)
+        public override bool IsEqual(BGCalcPortI other)
         {
             if (other == this) return true;
+            if (!base.IsEqual(other)) return false;
             if (!(other is BGCalcControlOutput otherTyped)) return false;
-            if (!base.Equals(otherTyped)) return false;
-            if (connectedPort != null && !Equals(connectedPort, otherTyped.connectedPort)) return false;
+            if (connectedPort != null)
+            {
+                if(!connectedPort.IsEqual(otherTyped.connectedPort))return false;
+            }
+            else if (otherTyped.connectedPort != null) return false;
+                
             return true;
         }
     }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldInt.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// int Field 
     /// </summary>
     [FieldDescriptor(Name = "int", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerInt")]
-    public partial class BGFieldInt : BGFieldCachedStructA<int>
+    public partial class BGFieldInt : BGFieldCachedStructA<int>, BGFieldIntContract
     {
         public const ushort CodeType = 31;
 
@@ -52,6 +52,19 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (SizeOfTheValue * i);
+                StoreItems[i] = (array[startIndex + 3] << 24) | (array[startIndex + 2] << 16) | (array[startIndex + 1] << 8) | array[startIndex];
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

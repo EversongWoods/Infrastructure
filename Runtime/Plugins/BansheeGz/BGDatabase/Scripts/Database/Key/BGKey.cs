@@ -1,6 +1,6 @@
 /*
 <copyright file="BGKey.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -48,7 +48,12 @@ namespace Origine.BGDatabase
         public bool IsUnique
         {
             get => isUnique;
-            set => isUnique = value;
+            set
+            {
+                if (isUnique == value) return;
+                isUnique = value;
+                Meta.Repo.Events.MetaWasChanged(Meta);
+            }
         }
 
         /// <summary>
@@ -78,6 +83,8 @@ namespace Origine.BGDatabase
         /// Get meta ID
         /// </summary>
         public BGId MetaId => Meta.Id;
+
+        public BGRepo Repo => Meta.Repo;
 
         //=================================================================================================================
         //                      Constructors
@@ -114,9 +121,10 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public override string ConfigToString()
         {
+            //WTF why this is added  to config? it's already saved in fields!
             return JsonUtility.ToJson(new JsonConfig
             {
-                IsUnique = isUnique
+                IsUnique = isUnique,
             });
         }
 
@@ -264,6 +272,7 @@ namespace Origine.BGDatabase
         {
             this.fields.Clear();
             this.fields.AddRange(fields);
+            Meta.Repo.Events.MetaWasChanged(Meta);
         }
 
         //========================================================================================
@@ -276,28 +285,46 @@ namespace Origine.BGDatabase
             switch (version)
             {
                 case 1:
+                case 2:
                 {
                     var keyId = binder.ReadId();
                     var keyName = binder.ReadString();
                     var isUnique = binder.ReadBool();
                     var fieldIds = new List<BGId>();
-                    binder.ReadArray(() =>
-                    {
-                        fieldIds.Add(binder.ReadId());
-                    });
+                    binder.ReadArray(() => fieldIds.Add(binder.ReadId()));
 
-                    if (fieldIds.Count == 0) return null;
+                    if (fieldIds.Count == 0)
+                    {
+                        // throw new Exception($"Unexpected error during key {keyName} deserialization: no fields included");
+                        //not sure if it's possible- but try to recover instead of failing
+                        //v2 (comment and ControllerType)
+                        if (version >= 2)
+                        {
+                            binder.ReadString();
+                            binder.ReadString();
+                        }
+                        return null;
+                    }
+                    
                     var fields = new BGField[fieldIds.Count];
                     for (var i = 0; i < fieldIds.Count; i++)
                     {
                         var fieldId = fieldIds[i];
                         var field = meta.GetField(fieldId, false);
-                        if (field == null) return null;
+                        //this is not possible? 
+                        if (field == null) throw new Exception($"Unexpected error during key {keyName} deserialization: no field with ID={fieldId}");
                         fields[i] = field;
                     }
 
-
                     var key = Create(keyId, keyName, isUnique, fields);
+                    
+                    //v2
+                    if (version >= 2)
+                    {
+                        key.Comment = binder.ReadString();
+                        key.ControllerType = binder.ReadString();
+                    }
+                    
                     return key;
                 }
                 default:
@@ -311,14 +338,16 @@ namespace Origine.BGDatabase
         internal static void ToBinary(BGBinaryWriter builder, BGKey key)
         {
             //version
-            builder.AddInt(1);
+            builder.AddInt(2);
+            
             builder.AddId(key.Id);
             builder.AddString(key.Name);
             builder.AddBool(key.isUnique);
-            builder.AddArray(() =>
-            {
-                key.ForEachField(field => builder.AddId(field.Id));
-            }, key.CountFields);
+            builder.AddArray(() => key.ForEachField(field => builder.AddId(field.Id)), key.CountFields);
+            
+            //v2
+            builder.AddString(key.Comment);
+            builder.AddString(key.ControllerType);
         }
 
 
@@ -557,6 +586,13 @@ namespace Origine.BGDatabase
         //=================================================================================================================
         //                      Methods
         //=================================================================================================================
+        public void MarkDirty()
+        {
+            store?.MarkDirty();
+            if (stores == null) return;
+            foreach (var storage in stores) storage?.MarkDirty();
+        }
+
         /// <summary>
         /// Build default storage for full key
         /// </summary>
@@ -628,10 +664,10 @@ namespace Origine.BGDatabase
                                 index, GetValueType(targetType), GetValueType(key.GetType()));
                         break;
                     }
-                    case BGFieldRelationSingle _ when !(key is BGEntity):
+                    case BGFieldRelationSingleContract _ when !(key is BGEntity):
                         throw new BGException("Key $ has incompatible type: required [$], actual [$] !",
                             index, typeof(BGEntity).FullName, GetValueType(key.GetType()));
-                    case BGFieldRelationSingle single:
+                    case BGFieldRelationSingleContract single:
                     {
                         var entity = key as BGEntity;
                         if (entity.MetaId != single.RelatedMeta.Id)
@@ -717,7 +753,7 @@ namespace Origine.BGDatabase
                 cloneFields[i] = field;
             }
 
-            var clone = new BGKey(Id, Name, cloneFields) { isUnique = isUnique };
+            var clone = new BGKey(Id, Name, cloneFields) { isUnique = isUnique, Comment = Comment, ControllerType = ControllerType };
             return clone;
         }
 
@@ -729,6 +765,7 @@ namespace Origine.BGDatabase
             if (!string.Equals(ConfigToString(), t2.ConfigToString())) return false;
             if (!string.Equals(Name, t2.Name)) return false;
             if (!string.Equals(Comment, t2.Comment)) return false;
+            if (!string.Equals(ControllerType, t2.ControllerType)) return false;
             if (isUnique != t2.isUnique) return false;
             if (CountFields != t2.CountFields) return false;
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGModdingRepoProtection.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -425,18 +425,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Is there any data for specified table
         /// </summary>
-        public bool Has(BGId metaId)
-        {
-            return meta2Protection.ContainsKey(metaId);
-        }
+        public bool Has(BGId metaId) => meta2Protection.ContainsKey(metaId);
 
         /// <summary>
         /// Get protection data for specified table
         /// </summary>
-        public BGModdingMetaProtection Get(BGId metaId)
-        {
-            return BGUtil.Get(meta2Protection, metaId);
-        }
+        public BGModdingMetaProtection Get(BGId metaId) => BGUtil.Get(meta2Protection, metaId);
 
         /// <summary>
         /// Ensure the protection data exists for specified table
@@ -465,10 +459,7 @@ namespace Origine.BGDatabase
         }
 
         //fire protection data changes event
-        private void FireEvent()
-        {
-            Changed?.Invoke();
-        }
+        private void FireEvent() => Changed?.Invoke();
 
         //================================================================================================
         //                                              Nested classes
@@ -546,18 +537,12 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Add disabled state for specified cell 
         /// </summary>
-        public void AddDisabled(BGId metaId, BGId fieldId, BGId entityId)
-        {
-            AddDisabled(metaId, fieldId, entityId, true);
-        }
+        public void AddDisabled(BGId metaId, BGId fieldId, BGId entityId) => AddDisabled(metaId, fieldId, entityId, true);
 
         /// <summary>
         /// Add enabled state for specified cell 
         /// </summary>
-        public void AddEnabled(BGId metaId, BGId fieldId, BGId entityId)
-        {
-            AddDisabled(metaId, fieldId, entityId, false);
-        }
+        public void AddEnabled(BGId metaId, BGId fieldId, BGId entityId) => AddDisabled(metaId, fieldId, entityId, false);
 
         //modify enabled/disabled state for specified cell
         private void AddDisabled(BGId metaId, BGId fieldId, BGId entityId, bool disabled)
@@ -573,47 +558,27 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Get protection state for specified cell
         /// </summary>
-        public bool? Get(BGId metaId, BGId fieldId, BGId entityId)
-        {
-            var settings = Get(metaId);
-            return settings?.Get(fieldId, entityId);
-        }
+        public bool? Get(BGId metaId, BGId fieldId, BGId entityId) => Get(metaId)?.Get(fieldId, entityId);
 
         /// <summary>
         /// Get 'delete' protection state for specified row
         /// </summary>
-        public bool? GetRowDelete(BGId metaId, BGId entityId)
-        {
-            var settings = Get(metaId);
-            return settings?.GetRowDelete(entityId);
-        }
+        public bool? GetRowDelete(BGId metaId, BGId entityId) => Get(metaId)?.GetRowDelete(entityId);
 
         /// <summary>
         /// Get 'edit' protection state for specified row
         /// </summary>
-        public bool? GetRowEdit(BGId metaId, BGId entityId)
-        {
-            var settings = Get(metaId);
-            return settings?.GetRowEdit(entityId);
-        }
+        public bool? GetRowEdit(BGId metaId, BGId entityId) => Get(metaId)?.GetRowEdit(entityId);
 
         /// <summary>
         /// Add 'delete' protection state for specified row
         /// </summary>
-        public bool AddRowDelete(BGId metaId, BGId entityId, bool disabled)
-        {
-            var metaSetting = Ensure(metaId);
-            return metaSetting.AddRowDeleteDisabled(entityId, disabled);
-        }
+        public bool AddRowDelete(BGId metaId, BGId entityId, bool disabled) => Ensure(metaId).AddRowDeleteDisabled(entityId, disabled);
 
         /// <summary>
         /// Add 'edit' protection state for specified row
         /// </summary>
-        public bool AddRowEdit(BGId metaId, BGId entityId, bool disabled)
-        {
-            var metaSetting = Ensure(metaId);
-            return metaSetting.AddRowEditDisabled(entityId, disabled);
-        }
+        public bool AddRowEdit(BGId metaId, BGId entityId, bool disabled) => Ensure(metaId).AddRowEditDisabled(entityId, disabled);
 
         /// <summary>
         /// Remove 'edit' protection state for specified row

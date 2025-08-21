@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddressablesMonitor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -8,7 +8,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if !BG_SA
 using Object = UnityEngine.Object;
+#endif
+
 
 namespace Origine.BGDatabase
 {

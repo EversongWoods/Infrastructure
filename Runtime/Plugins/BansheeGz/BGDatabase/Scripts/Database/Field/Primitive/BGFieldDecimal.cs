@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldDecimal.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase
     /// decimal Field 
     /// </summary>
     [FieldDescriptor(Name = "decimal", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerDecimal")]
-    public class BGFieldDecimal : BGFieldCachedStructA<decimal>
+    public class BGFieldDecimal : BGFieldCachedStructA<decimal>, BGFieldDecimalContract
     {
         public const ushort CodeType = 27;
 
@@ -47,6 +47,25 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            var intValues = new int[4];
+            for (var i = 0; i < entitiesCount; i++)
+            {
+                var startIndex = offset + (SizeOfTheValue * i);
+
+                intValues[0] = (array[startIndex + 3] << 24) | (array[startIndex + 2] << 16) | (array[startIndex + 1] << 8) | array[startIndex];
+                intValues[1] = (array[startIndex + 7] << 24) | (array[startIndex + 6] << 16) | (array[startIndex + 5] << 8) | array[startIndex + 4];
+                intValues[2] = (array[startIndex + 11] << 24) | (array[startIndex + 10] << 16) | (array[startIndex + 9] << 8) | array[startIndex + 8];
+                intValues[3] = (array[startIndex + 15] << 24) | (array[startIndex + 14] << 16) | (array[startIndex + 13] << 8) | array[startIndex + 12];
+                StoreItems[i] =  new decimal(intValues);
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldLong.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// long Field 
     /// </summary>
     [FieldDescriptor(Name = "long", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerLong")]
-    public partial class BGFieldLong : BGFieldCachedStructA<long>
+    public partial class BGFieldLong : BGFieldCachedStructA<long>, BGFieldLongContract
     {
         public const ushort CodeType = 32;
 
@@ -46,6 +46,20 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = ValueFromBytes(segment);
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            for (var i = 0; i < entitiesCount; i++)
+            {
+                var startIndex = offset + (SizeOfTheValue * i);
+                StoreItems[i] = ((long)array[startIndex + 7] << 56) | ((long)array[startIndex + 6] << 48) | ((long)array[startIndex + 5] << 40) | ((long)array[startIndex + 4] << 32) |
+                                ((long)array[startIndex + 3] << 24) | ((long)array[startIndex + 2] << 16) | ((long)array[startIndex + 1] << 8) | (long)array[startIndex];
+            }
+        }
 
         /// <inheritdoc />
         public override string ToString(int entityIndex) => ValueToString(this[entityIndex]);

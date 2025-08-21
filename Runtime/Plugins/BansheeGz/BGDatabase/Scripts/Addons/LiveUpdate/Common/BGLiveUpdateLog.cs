@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLiveUpdateLog.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -81,6 +81,8 @@ namespace Origine.BGDatabase
         /// Global exception
         /// </summary>
         public string Exception;
+
+        public List<string> Errors => errors;
 
         public BGLiveUpdateLog(LogLevelEnum level)
         {
@@ -187,10 +189,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Prints a log to Unity console
         /// </summary>
-        public void PrintToConsole()
-        {
-            Debug.Log(GetLog());
-        }
+        public void PrintToConsole() => Debug.Log(GetLog());
 
         /// <summary>
         /// Get the log as string 
@@ -199,13 +198,14 @@ namespace Origine.BGDatabase
         {
             var result = new StringBuilder();
 
-            result.Append("BGDatabase.LiveUpdate plugin log (frame=" + Time.frameCount + "): ");
+            result.Append("BGDatabase.LiveUpdate plugin log: ");
             result.Append(" Status: ").Append(Status);
             result.Append(", Ok meta count: ").Append(OkMetaCount);
             result.Append(", Invalid meta count: ").Append(InvalidMetaCount);
             result.Append(", Ok cells count: ").Append(OkCellsCount);
             result.Append(", Invalid cells count: ").Append(InvalidCellsCount);
             result.AppendLine();
+            if (!string.IsNullOrEmpty(Exception)) result.Append("Global ERROR: " + Exception); 
 
             if (level >= LogLevelEnum.SummaryByMeta)
             {

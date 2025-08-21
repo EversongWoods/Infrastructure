@@ -1,6 +1,6 @@
 /*
 <copyright file="BGButtonGroup.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -40,7 +40,7 @@ namespace Origine.BGDatabase.Editor
 
         private static GUIStyle GetToggledStyle(ref GUIStyle guiStyle, GUIStyle style)
         {
-            if (guiStyle != null) return guiStyle;
+            if (guiStyle != null && guiStyle.normal.background != null) return guiStyle;
             guiStyle = new GUIStyle(style)
             {
                 normal =

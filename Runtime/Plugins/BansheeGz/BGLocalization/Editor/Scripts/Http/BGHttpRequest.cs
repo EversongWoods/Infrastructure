@@ -1,6 +1,6 @@
 /*
 <copyright file="BGHttpRequest.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,6 +13,7 @@ namespace Origine.BGDatabase.Editor
     public partial class BGHttpRequest : BGHttpRequestA
     {
         private UnityWebRequest request;
+        private UnityWebRequestAsyncOperation handler;
         private Action<string, bool> onCompleted;
 
         protected void Send(RequestModel req, Action<string, bool> onCompleted)
@@ -20,7 +21,7 @@ namespace Origine.BGDatabase.Editor
             if (request != null) return;
 
             this.onCompleted = onCompleted;
-            request = req.Send();
+            request = req.Send(out handler);
             EditorApplication.update += WaitForEnd;
         }
 
@@ -31,7 +32,7 @@ namespace Origine.BGDatabase.Editor
 
             try
             {
-                error = request.responseCode == 200 ? null : request.downloadHandler.text;
+                error = request.responseCode == 200 ? null : "Error " + request.responseCode + ": " + request.error + ", " + request.downloadHandler.text;
                 onCompleted(request.downloadHandler.text, error != null);
             }
             catch
@@ -39,8 +40,10 @@ namespace Origine.BGDatabase.Editor
                 // ignored
             }
 
+            request.Dispose();
             request = null;
-            if (BGRepoWindow.Active) BGRepoWindow.Instance.Repaint();
+            BGRepoWindow.RepaintInstance();
+            // if (BGRepoWindow.Active) BGRepoWindow.Instance.Repaint();
 //                if (BGPopup.Instance != null) BGPopup.Instance.Repaint();
         }
     }

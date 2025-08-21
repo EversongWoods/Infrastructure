@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerLocaleString.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,12 +16,14 @@ namespace Origine.BGDatabase.Editor
         private readonly BGFieldManagerString delegateManager = new BGFieldManagerString();
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
+            BGFieldManagerString.MultilineBefore();
             var typed = (BGFieldLocaleString)field;
             string value = null;
             if (!IsActionValid(() => value = typed[entity.Index], fieldContext.Options, fieldContext.Last)) return;
             // var val = EditorGUILayout.TextField(value, BGFieldManagerString.GetStyle(fieldContext, value), fieldContext.Options);
             var val = !delegateManager.RichText ? delegateManager.Show(value, fieldContext) : delegateManager.EditWithRichText(fieldContext, field.ToString() + entity.Index, value);
-            if (!string.Equals(value, val)) typed[entity.Index] = val;
+            if (!BGEditorUtility.StringsEqual(val, value)) typed[entity.Index] = val;
+            BGFieldManagerString.MultilineAfter(context, typed, entity);
         }
 
         public static bool IsActionValid(Action action, GUILayoutOption[] options, bool last)

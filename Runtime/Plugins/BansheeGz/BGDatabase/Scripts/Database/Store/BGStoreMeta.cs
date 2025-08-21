@@ -1,9 +1,10 @@
 /*
 <copyright file="BGStoreMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
+/*
 using System;
 using System.Collections.Generic;
 
@@ -12,15 +13,15 @@ namespace Origine.BGDatabase
     /// <summary>
     /// Storage for entities
     /// </summary>
-    public partial class BGStoreMeta : BGArrayStore<BGEntity>
+    public partial class BGStoreMeta<T> : BGArrayStore<T> where T:BGEntity
     {
-        private BGIdDictionary<BGEntity> id2Entity;
-        private Dictionary<string, BGEntity> name2Entity;
+        private BGIdDictionary<T> id2Entity;
+        private Dictionary<string, T> name2Entity;
 
         /// <summary>
         /// get entity by id
         /// </summary>
-        public BGEntity this[BGId id]
+        public T this[BGId id]
         {
             get
             {
@@ -33,7 +34,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// get entity by index
         /// </summary>
-        public BGEntity this[int index]
+        public T this[int index]
         {
             get
             {
@@ -45,7 +46,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// get entity by name
         /// </summary>
-        public BGEntity this[string name]
+        public T this[string name]
         {
             get
             {
@@ -59,7 +60,7 @@ namespace Origine.BGDatabase
         {
             //this is super costly operation 
             var size = Count;
-            id2Entity = new BGIdDictionary<BGEntity>(size);
+            id2Entity = new BGIdDictionary<T>(size);
 
             for (var i = 0; i < size; i++)
             {
@@ -72,7 +73,7 @@ namespace Origine.BGDatabase
         {
             //this is super costly operation 
             var size = Count;
-            name2Entity = new Dictionary<string, BGEntity>(size);
+            name2Entity = new Dictionary<string, T>(size);
 
             for (var i = size - 1; i >= 0; i--)
             {
@@ -85,7 +86,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// add entity
         /// </summary>
-        public new void Add(BGEntity entity)
+        public new void Add(T entity)
         {
             entity.Index = Count;
             base.Add(entity);
@@ -100,13 +101,13 @@ namespace Origine.BGDatabase
                 var entityName = entity.Name;
                 if (!name2Entity.ContainsKey(entityName)) name2Entity[entityName] = entity;
             }
-        */
+        #1#
         }
 
         /// <summary>
         /// remove entity
         /// </summary>
-        public void Remove(BGEntity entity)
+        public void Remove(T entity)
         {
             var index = entity.Index;
             if (index != -1)
@@ -137,7 +138,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// clear all data about entities
         /// </summary>
-        public new void Clear()
+        public override void Clear()
         {
             base.Clear();
             if (id2Entity != null)
@@ -156,6 +157,17 @@ namespace Origine.BGDatabase
         /// <summary>
         /// copy entities data to list
         /// </summary>
+        public List<T> ToList(List<T> result = null)
+        {
+            var size = Count;
+
+            if (result == null) result = new List<T>(size);
+            else result.Clear();
+
+            // result.AddRange(Items); <-- why not?- ANSWER: because Items can hold more elements than actual Count 
+            for (var i = 0; i < size; i++) result.Add(Items[i]);
+            return result;
+        }
         public List<BGEntity> ToList(List<BGEntity> result = null)
         {
             var size = Count;
@@ -163,6 +175,7 @@ namespace Origine.BGDatabase
             if (result == null) result = new List<BGEntity>(size);
             else result.Clear();
 
+            // result.AddRange(Items); <-- why not?- ANSWER: because Items can hold more elements than actual Count 
             for (var i = 0; i < size; i++) result.Add(Items[i]);
             return result;
         }
@@ -211,7 +224,7 @@ namespace Origine.BGDatabase
             }
         }
 
-        private BGEntity FindNext(int startIndex, string name)
+        private T FindNext(int startIndex, string name)
         {
             var size = Count;
             for (var i = startIndex; i < size; i++)
@@ -229,4 +242,4 @@ namespace Origine.BGDatabase
             name2Entity = null;
         }
     }
-}
+}*/

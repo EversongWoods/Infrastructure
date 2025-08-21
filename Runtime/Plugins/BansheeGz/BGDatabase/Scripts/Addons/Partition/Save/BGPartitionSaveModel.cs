@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPartitionSaveModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,30 +15,24 @@ namespace Origine.BGDatabase
     /// </summary>
     public class BGPartitionSaveModel
     {
-        private readonly Dictionary<string, byte[]> path2content = new Dictionary<string, byte[]>();
+        private readonly Dictionary<string, byte[]> path2Content = new Dictionary<string, byte[]>();
 
         /// <summary>
         /// add File data (path, content)
         /// </summary>
-        public void Add(string key, byte[] content)
-        {
-            path2content[key] = content;
-        }
+        public void Add(string key, byte[] content) => path2Content.Add(key, content);
 
         /// <summary>
         /// Get File data by its path
         /// </summary>
-        public byte[] Get(string key)
-        {
-            return BGUtil.Get(path2content, key);
-        }
+        public byte[] Get(string key) => BGUtil.Get(path2Content, key);
 
         /// <summary>
         /// Iterate all saved data (path, content)
         /// </summary>
         public void ForEach(Action<string, byte[]> action)
         {
-            foreach (var pair in path2content) action(pair.Key, pair.Value);
+            foreach (var pair in path2Content) action(pair.Key, pair.Value);
         }
     }
 }

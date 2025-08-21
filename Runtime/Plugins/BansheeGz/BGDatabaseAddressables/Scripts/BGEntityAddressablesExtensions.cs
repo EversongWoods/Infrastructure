@@ -17,8 +17,12 @@ namespace Origine.BGDatabase
                 throw new Exception("Can not release assets, cause the addressables monitor is not enabled. " +
                                     "Please, visit our addressables plugin page for information about addressables monitor setup. " +
                                     "https://www.Origine.com/BGDatabase/Downloads/RuntimeAddressables/");
+            
+            if (entity.IsDeleted || entity.Meta == null || entity.Meta.IsDeleted) return;
+            
             entity.Meta.ForEachField(field =>
             {
+                if (field.IsDeleted) return;
                 if (!(field is BGAddressablesAssetI assetI)) return;
                 if (filter != null && !filter(field)) return;
                 
@@ -62,5 +66,6 @@ namespace Origine.BGDatabase
                 }
             });
         }
+        
     }
 }

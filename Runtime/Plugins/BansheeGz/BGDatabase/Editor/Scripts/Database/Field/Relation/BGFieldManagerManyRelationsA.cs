@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerManyRelationsA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
-    public abstract class BGFieldManagerManyRelationsA : BGFieldManagerA, BGFieldManagerA.PopupEditorI
+    public abstract class BGFieldManagerManyRelationsA : BGFieldManagerA, BGFieldManagerA.PopupEditorI, BGFieldManagerWithButtonI
     {
         private static List<BGMetaEntity> SortedMetas
         {
@@ -24,18 +24,14 @@ namespace Origine.BGDatabase.Editor
                 return result;
             }
         }
+        public BGButtonTextProviderI ButtonTextProvider { protected get; set; }
+        public override bool CanReceiveKeyboardFocus => false;
 
         public event Action<object, BGField, BGEntity> OnOpen;
 
-        public void Open(BGField field, BGEntity entity)
-        {
-            OnOpen?.Invoke(this, field, entity);
-        }
+        public void Open(BGField field, BGEntity entity) => OnOpen?.Invoke(this, field, entity);
 
-        public override AddHandler GetAddHandler()
-        {
-            return new AddHandlerRelation(this);
-        }
+        public override AddHandler GetAddHandler() => new AddHandlerRelation(this);
 
         public override Action<BGField> GetEditSettings()
         {
@@ -43,11 +39,16 @@ namespace Origine.BGDatabase.Editor
             {
                 var typed = (BGManyTablesRelationI)field;
                 var table = new IncludedMetaTable(typed);
-                BGPopup.Popup("Edit relation settings", 300, 400, popup =>
+                BGPopup.Popup("Edit relation settings", 300, 460, popup =>
                 {
                     if (table.onSelect == null) table.onSelect = popup.Close;
-
                     EditSettingsGui(typed);
+                    typed.IsReversedListOrderIgnored = GUILayout.Toggle(typed.IsReversedListOrderIgnored, 
+                        new GUIContent("The order of entities in reverse list is not defined", 
+                            "Enable this toggle if the order of entities is not important when traversing relationships in reverse. " +
+                            "This option is faster and uses less memory, but note that the order of entities will be undefined, they may appear in any arrangement."),
+                        BGStyle.Editor_toggle);
+
                     table.Gui();
                 });
             };
@@ -72,7 +73,7 @@ namespace Origine.BGDatabase.Editor
             public override void OnGui(BGMetaEntity meta, Type fieldType)
             {
                 relatedIndex = EditorGUILayout.Popup("Related", relatedIndex, SortedMetas.ConvertAll(m => m.Name).ToArray(), BGStyle.Editor_MiniPopup);
-                BGEditorUtility.HelpBox("We recommend to use a view and view relational fields instead", MessageType.Warning);
+                GUILayout.Label("We recommend to use a view and view relational fields instead", BGStyle.Attention);
             }
 
             public override void AddField(BGMetaEntity meta, string name, Type fieldType)

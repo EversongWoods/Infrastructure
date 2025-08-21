@@ -32,33 +32,6 @@ namespace Origine.BGDatabase.Editor
             set => currentRow = value;
         }
 
-        public int NewRow
-        {
-            get
-            {
-                for (var i = 1; i < 1048575; i++)
-                {
-                    if (usedRows.Contains(i)) continue;
-
-                    var row = sheet.GetRow(i);
-                    if (row == null)
-                    {
-                        usedRows.Add(i);
-                        return i;
-                    }
-
-                    if (IsRowEmpty(row))
-                    {
-                        usedRows.Add(i);
-                        return i;
-                    }
-                }
-
-                throw new Exception("It looks like sheet " + sheet.SheetName + " reached the maximum number of rows = 1048575!");
-                // return sheet.LastRowNum + 1;
-            }
-        }
-
         public int NewCellIndex
         {
             get
@@ -81,10 +54,7 @@ namespace Origine.BGDatabase.Editor
         }
 
 
-        public void Row(Action action)
-        {
-            Row(currentRow, action);
-        }
+        public void Row(Action action) => Row(currentRow, action);
 
         public void Row(int index, Action action)
         {
@@ -92,13 +62,11 @@ namespace Origine.BGDatabase.Editor
             currentRow = index;
             action();
             currentRow++;
-            row.Height = -1;
+            //is this supposed to auto-height? doesn't not work
+            // row.Height = -1;
         }
 
-        public IRow GetRow(int index)
-        {
-            return sheet.GetRow(index);
-        }
+        public IRow GetRow(int index) => sheet.GetRow(index);
 
         protected void Delete(List<int> rows)
         {
@@ -200,21 +168,85 @@ namespace Origine.BGDatabase.Editor
                 if (!predicate(id)) return;
                 rowsToRemove.Add(rowIndex);
             });
-            Delete(rowsToRemove);
+            
+            if (rowsToRemove.Count > 0)
+            {
+                Delete(rowsToRemove);
+                foreach (var rowToRemove in rowsToRemove) info.RemoveRow(rowToRemove);
+                var sorted = new List<Tuple<int, BGId>>();
+                info.ForEachRow((id, rowIndex) => sorted.Add(Tuple.Create(rowIndex, id)));
+                sorted.Sort((t1, t2) => t1.Item1.CompareTo(t2.Item1));
+                var cursor = 0;
+                var cursorValue = rowsToRemove[cursor];
+                var shift = 0;
+                foreach (var tuple in sorted)
+                {
+                    while (cursorValue <= tuple.Item1)
+                    {
+                        shift++;
+                        cursor++;
+                        if (cursor == rowsToRemove.Count)
+                        {
+                            cursorValue = int.MaxValue;                            
+                            break;
+                        }
+                        cursorValue = rowsToRemove[cursor];
+                    }
+
+                    if (shift > 0)
+                    {
+                        info.RemoveRow(tuple.Item2);
+                        info.AddRow(tuple.Item2, tuple.Item1 - shift);
+                    }
+                }
+            }
         }
 
-        protected bool GetRowIndex(BGSheetInfoA info, BGId id, bool isAdding, bool isUpdating, out int rowIndex)
+        protected virtual void BeforeDelete(List<int> rowsToRemove)
+        {
+        }
+
+        public bool GetRowIndex(BGSheetInfoA info, BGId id, int startRow, bool isAdding, bool isUpdating, out int rowIndex)
         {
             rowIndex = info.GetRow(id);
             if (rowIndex == -1)
             {
-                if (isAdding) rowIndex = NewRow;
+                if (isAdding)
+                {
+                    rowIndex = GetNewRow(startRow);
+                    info.AddRow(id, rowIndex);
+                }
                 else return false;
             }
             else if (!isUpdating) return false;
 
             return true;
         }
+
+        public int GetNewRow(int startRow)
+        {
+            for (var i = startRow; i < 1048575; i++)
+            {
+                if (usedRows.Contains(i)) continue;
+
+                var row = sheet.GetRow(i);
+                if (row == null)
+                {
+                    usedRows.Add(i);
+                    return i;
+                }
+
+                if (IsRowEmpty(row))
+                {
+                    usedRows.Add(i);
+                    return i;
+                }
+            }
+
+            throw new Exception("It looks like sheet " + sheet.SheetName + " reached the maximum number of rows = 1048575!");
+            // return sheet.LastRowNum + 1;
+        }
+       
 
         private string GetDuplicateSheetName(string name)
         {
@@ -240,26 +272,19 @@ namespace Origine.BGDatabase.Editor
             switch (cell.CellType)
             {
                 case CellType.Unknown:
-                    break;
-                case CellType.Numeric:
-                    hasValue = cell.NumericCellValue != 0;
+                case CellType.Blank:
                     break;
                 case CellType.String:
                     hasValue = !string.IsNullOrEmpty(cell.StringCellValue);
                     break;
+                case CellType.Numeric:
                 case CellType.Formula:
-                    hasValue = true;
-                    break;
-                case CellType.Blank:
-                    break;
                 case CellType.Boolean:
-                    hasValue = cell.BooleanCellValue;
-                    break;
                 case CellType.Error:
                     hasValue = true;
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException();
+                    throw new ArgumentOutOfRangeException(nameof(cell.CellType));
             }
 
             return !hasValue;

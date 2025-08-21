@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSpriteEditorMultiple.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,10 +16,9 @@ namespace Origine.BGDatabase.Editor
 
         public override void OnDrag(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> assetField, BGEntity entity, BGAssetLoaderManagerA loaderManager, Object obj, string assetPath)
         {
-            if (obj is Texture2D) ChoseSpriteByParent(obj, null, context, assetField, entity, loaderManager, assetPath, null);
+            if (!(obj is Sprite sprite)) ChoseSpriteByParent(obj, null, context, assetField, entity, loaderManager, assetPath, null);
             else
             {
-                var sprite = obj as Sprite;
                 var spriteLocation = new BGFieldUnitySprite.SpriteLocation(BGFieldUnitySprite.LocationEnum.Multiple, assetPath, GetSpriteName(sprite));
 
                 var fullPath = spriteLocation.FullPath;
@@ -30,8 +29,8 @@ namespace Origine.BGDatabase.Editor
 
         public override void OnFileChosen(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> assetField, BGEntity entity, BGAssetLoaderManagerA loaderManager, Object obj, string assetPath)
         {
-            var texture2D = obj as Texture2D;
-            BGEditorUtility.ExitIf(texture2D == null, "Texture2D is null");
+            // var texture2D = obj as Texture2D;
+            BGEditorUtility.ExitIf(obj == null, "Asset is null");
 
             ChoseSpriteByParent(obj, null, context, assetField, entity, loaderManager, assetPath, null);
         }
@@ -39,12 +38,12 @@ namespace Origine.BGDatabase.Editor
         public override BGSpriteWithAttributes Load(BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, BGFieldUnitySprite.SpriteLocation location)
         {
             Sprite sprite = null;
-            Texture2D texture2D = null;
+            Object parent = null;
             if (location.Location == BGFieldUnitySprite.LocationEnum.Multiple && !string.IsNullOrEmpty(location.AssetPath) && !string.IsNullOrEmpty(location.SubAssetPath))
             {
                 if (!cache.Get(location.FullPath, loader, out var data))
                 {
-                    texture2D = loaderManager.TryToLoad<Texture2D>(location.AssetPath, loader);
+                    parent = loaderManager.TryToLoad<Object>(location.AssetPath, loader);
                     var sprites = loaderManager.TryToLoadAll<Sprite>(location.AssetPath, loader);
                     if (sprites != null && sprites.Length > 0)
                         foreach (var s in sprites)
@@ -54,17 +53,17 @@ namespace Origine.BGDatabase.Editor
                             break;
                         }
 
-                    cache.Add(loader, location.FullPath, texture2D, sprite);
+                    cache.Add(loader, location.FullPath, parent, sprite);
                 }
                 else
                 {
                     sprite = data.sprite;
-                    texture2D = data.parent as Texture2D;
+                    parent = data.parent;
                 }
             }
 
             return new BGSpriteWithAttributes(
-                sprite, this, texture2D, location
+                sprite, this, parent, location
             );
         }
 

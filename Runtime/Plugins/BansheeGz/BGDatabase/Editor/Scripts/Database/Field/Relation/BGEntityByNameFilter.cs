@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEntityByNameFilter.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -77,7 +77,7 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.Label("Filter", 40);
 
             transferFocus.Start();
-            FilterValue = GUILayout.TextField(filterValue, BGStyle.Editor_textField, GUILayout.ExpandWidth(true));
+            FilterValue = GUILayout.TextField(filterValue ?? "", BGStyle.Editor_textField, GUILayout.ExpandWidth(true));
             transferFocus.End();
 
             ByAllFields = GUILayout.Toggle(ByAllFields,

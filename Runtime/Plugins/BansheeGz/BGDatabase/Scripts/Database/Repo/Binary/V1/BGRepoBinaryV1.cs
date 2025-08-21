@@ -1,11 +1,10 @@
 /*
 <copyright file="BGRepoBinaryV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -32,14 +31,14 @@ namespace Origine.BGDatabase
                 repo.Addons.Add(BGAddon.Create(type, config));
             });
 
-            if (BGAddonLazyLoad.Enabled(repo)) repo.LazyLoader = new BGLazyLoaderRepo(() => ReadMetas(binder, repo));
-            else ReadMetas(binder, repo);
+            ReadMetas(binder, repo);
 
             return repo;
         }
 
         private static void ReadMetas(BGBinaryReader binder, BGRepo repo)
         {
+            var factoryContext = repo.Addons.Get<BGAddonCodeGen>()?.NewFactoryContext();
             binder.ReadArray(() =>
             {
                 //meta
@@ -52,7 +51,7 @@ namespace Origine.BGDatabase
                 var nameUnique = binder.ReadBool();
                 var singleton = binder.ReadBool();
                 var nameEmpty = binder.ReadBool();
-                var meta = BGMetaEntity.Create(repo, type, id, name, config, system, addon, nameUnique, singleton, nameEmpty);
+                var meta = BGMetaEntity.Create(repo, type, id, name, config, system, addon, nameUnique, singleton, nameEmpty, factoryContext);
 
                 //entities
                 var entityIds = binder.ReadByteArray();
@@ -68,7 +67,6 @@ namespace Origine.BGDatabase
                 }
 
                 //fields
-                var loader = BGAddonLazyLoad.Enabled(repo) ? new BGLazyLoaderMeta(meta, meta.EntitiesToList()) : null;
                 binder.ReadArray(() =>
                 {
                     var fieldId = binder.ReadId();
@@ -86,76 +84,68 @@ namespace Origine.BGDatabase
                     var fieldValues = binder.ReadByteArray();
                     if (fieldValues.Count > 0)
                     {
-                        if (loader != null)
-                        {
-                            if (field.ConstantSize > 0) field.Loader = new BGLazyLoaderFieldConstantSize(field, fieldValues, loader);
-                            else field.Loader = new BGLazyLoaderFieldVariantSize(field, fieldValues, loader);
-                        }
+                        var array = fieldValues.Array;
+                        var offset = fieldValues.Offset;
+                        var constantSize = field.ConstantSize;
+                        if (constantSize > 0)
+                            for (var i = 0; i < entitiesCount; i++)
+                            {
+                                var entity = meta[i];
+                                field.FromBytes(entity.Index, new ArraySegment<byte>(array, offset + i * constantSize, constantSize));
+                            }
                         else
                         {
-                            var array = fieldValues.Array;
-                            var offset = fieldValues.Offset;
-                            var constantSize = field.ConstantSize;
-                            if (constantSize > 0)
-                                for (var i = 0; i < entitiesCount; i++)
-                                {
-                                    var entity = meta[i];
-                                    field.FromBytes(entity.Index, new ArraySegment<byte>(array, offset + i * constantSize, constantSize));
-                                }
-                            else
+                            var count = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, offset, BGFieldInt.SizeOfTheValue));
+                            if (count == 0) return;
+                            var indexStart = offset + 4;
+                            var valueStart = indexStart + count * 8;
+                            var cursor = 0;
+
+                            if (field is BGFieldEntityName fieldEntityName)
                             {
-                                var count = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, offset, BGFieldInt.SizeOfTheValue));
-                                if (count == 0) return;
-                                var indexStart = offset + 4;
-                                var valueStart = indexStart + count * 8;
-                                var cursor = 0;
-
-                                if (field is BGFieldEntityName fieldEntityName)
+                                // This is microoptimization
+                                // here we can get minor speed improvements for BGFieldEntityName field (code is copied from below)
+                                // by bypassing standard slow field[entity.Id] = value; method
+                                for (var i = 0; i < count; i++)
                                 {
-                                    // This is microoptimization
-                                    // here we can get minor speed improvements for BGFieldEntityName field (code is copied from below)
-                                    // by bypassing standard slow field[entity.Id] = value; method
-                                    for (var i = 0; i < count; i++)
+                                    var startIndex = indexStart + i * 8;
+                                    var entityIndex = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex, BGFieldInt.SizeOfTheValue));
+                                    var entity = meta[entityIndex];
+                                    var valueEnd = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex + 4, BGFieldInt.SizeOfTheValue));
+
+                                    try
                                     {
-                                        var startIndex = indexStart + i * 8;
-                                        var entityIndex = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex, BGFieldInt.SizeOfTheValue));
-                                        var entity = meta[entityIndex];
-                                        var valueEnd = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex + 4, BGFieldInt.SizeOfTheValue));
-
-                                        try
-                                        {
-                                            fieldEntityName.SetEntityValue(entity.Index, BGFieldStringA.ValueFromBytes(new ArraySegment<byte>(array, valueStart + cursor, valueEnd - cursor)));
-                                        }
-                                        catch (Exception e)
-                                        {
-                                            Debug.Log("Can not read field value. Field " + fieldEntityName.FullName);
-                                            Debug.LogException(e);
-                                        }
-
-                                        cursor = valueEnd;
+                                        fieldEntityName.SetEntityValue(entity.Index, BGFieldStringA.ValueFromBytes(new ArraySegment<byte>(array, valueStart + cursor, valueEnd - cursor)));
                                     }
+                                    catch (Exception e)
+                                    {
+                                        Debug.Log("Can not read field value. Field " + fieldEntityName.FullName);
+                                        Debug.LogException(e);
+                                    }
+
+                                    cursor = valueEnd;
                                 }
-                                else
-                                    for (var i = 0; i < count; i++)
-                                    {
-                                        var startIndex = indexStart + i * 8;
-                                        var entityIndex = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex, BGFieldInt.SizeOfTheValue));
-                                        var entity = meta[entityIndex];
-                                        var valueEnd = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex + 4, BGFieldInt.SizeOfTheValue));
-
-                                        try
-                                        {
-                                            field.FromBytes(entity.Index, new ArraySegment<byte>(array, valueStart + cursor, valueEnd - cursor));
-                                        }
-                                        catch (Exception e)
-                                        {
-                                            Debug.Log("Can not read field value. Field " + field.FullName);
-                                            Debug.LogException(e);
-                                        }
-
-                                        cursor = valueEnd;
-                                    }
                             }
+                            else
+                                for (var i = 0; i < count; i++)
+                                {
+                                    var startIndex = indexStart + i * 8;
+                                    var entityIndex = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex, BGFieldInt.SizeOfTheValue));
+                                    var entity = meta[entityIndex];
+                                    var valueEnd = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, startIndex + 4, BGFieldInt.SizeOfTheValue));
+
+                                    try
+                                    {
+                                        field.FromBytes(entity.Index, new ArraySegment<byte>(array, valueStart + cursor, valueEnd - cursor));
+                                    }
+                                    catch (Exception e)
+                                    {
+                                        Debug.Log("Can not read field value. Field " + field.FullName);
+                                        Debug.LogException(e);
+                                    }
+
+                                    cursor = valueEnd;
+                                }
                         }
                     }
                 });
@@ -272,7 +262,9 @@ namespace Origine.BGDatabase
 
         internal class FieldBuilder
         {
+            //array with serialized fields values
             private byte[] fieldValues = new byte[64];
+            //array with index+end values. index is a entity index and end is a pointer to value end
             private byte[] indexesValues = new byte[64];
 
             private readonly BGBinaryWriter builder;
@@ -280,7 +272,9 @@ namespace Origine.BGDatabase
             private int count;
             private int cursor;
 
+            //all field values byte count
             private int fieldSize;
+            //all index+end byte count
             private int indexesSize;
 
             public FieldBuilder(BGBinaryWriter builder)
@@ -293,9 +287,11 @@ namespace Origine.BGDatabase
                 //------ensure capacity
                 //indexes
                 var startIndexesSize = indexesSize;
-                indexesSize = indexesSize + 8;
+                // 8 = sizeof(entityIndex) + sizeof(end) 
+                indexesSize += 8;
                 if (indexesValues.Length < indexesSize)
                 {
+                    //array resize if needed
                     var newSize = indexesValues.Length * 2;
                     if (newSize < indexesSize) newSize = indexesSize;
                     var newArray = new byte[newSize];
@@ -306,9 +302,10 @@ namespace Origine.BGDatabase
                 //fields
                 var fieldValueLength = fieldValue.Length;
                 var startFieldsSize = fieldSize;
-                fieldSize = fieldSize + fieldValueLength;
+                fieldSize += fieldValueLength;
                 if (fieldValues.Length < fieldSize)
                 {
+                    //array resize if needed
                     var newSize = fieldValues.Length * 2;
                     if (newSize < fieldSize) newSize = fieldSize;
                     var newArray = new byte[newSize];
@@ -343,10 +340,10 @@ namespace Origine.BGDatabase
             public void Finish()
             {
                 //--------------- counts
-                //byte array count
+                //byte array overall bytes count
                 builder.AddInt(4 + indexesSize + fieldSize);
 
-                //fields count
+                //fields values count
                 builder.AddInt(count);
 
                 if (indexesSize > 0)

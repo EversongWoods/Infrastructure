@@ -13,7 +13,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGAttention;
@@ -26,7 +25,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGBackground;
@@ -39,7 +37,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGBatchWrite;
@@ -52,7 +49,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGBatchWritePressed;
@@ -65,7 +61,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGBinderIcon;
@@ -78,7 +73,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGBinderSelectedIcon;
@@ -91,7 +85,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGBorder;
@@ -104,7 +97,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButton;
@@ -117,7 +109,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonAdd;
@@ -130,7 +121,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonAddPressed;
@@ -143,7 +133,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonBackground;
@@ -156,7 +145,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonBackgroundLB;
@@ -169,7 +157,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonClearFilter;
@@ -182,7 +169,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonClearFilterActive;
@@ -195,7 +181,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonClearFilterActivePressed;
@@ -208,7 +193,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonClearFilterPressed;
@@ -221,7 +205,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonDelete;
@@ -234,7 +217,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonDeleteNB;
@@ -247,7 +229,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonDeleteNBPressed;
@@ -260,7 +241,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonDeletePressed;
@@ -273,7 +253,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonError;
@@ -286,7 +265,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonErrorPressed;
@@ -299,7 +277,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonNoValue;
@@ -312,7 +289,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonNoValuePressed;
@@ -325,7 +301,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonPressed;
@@ -338,7 +313,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonReload;
@@ -351,7 +325,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonReloadPressed;
@@ -364,7 +337,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonRevert;
@@ -377,7 +349,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonRevertPressed;
@@ -390,7 +361,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonSettings;
@@ -403,7 +373,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonSettingsPressed;
@@ -416,7 +385,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonSettingsRed;
@@ -429,7 +397,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGButtonSettingsRedPressed;
@@ -442,7 +409,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCell;
@@ -455,7 +421,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCell2;
@@ -468,7 +433,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCell2LB;
@@ -481,7 +445,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellActive;
@@ -494,7 +457,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButton;
@@ -507,7 +469,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonInvalid;
@@ -520,7 +481,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonInvalidLB;
@@ -533,7 +493,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonInvalidPressed;
@@ -546,7 +505,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonInvalidPressedLB;
@@ -559,7 +517,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonLB;
@@ -572,7 +529,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonNoValue;
@@ -585,7 +541,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonNoValueLB;
@@ -598,7 +553,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonNoValuePressed;
@@ -611,7 +565,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonNoValuePressedLB;
@@ -624,7 +577,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonPressed;
@@ -637,7 +589,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonPressedLB;
@@ -650,7 +601,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrow;
@@ -663,7 +613,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowInvalid;
@@ -676,7 +625,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowInvalidLB;
@@ -689,7 +637,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowInvalidPressed;
@@ -702,7 +649,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowInvalidPressedLB;
@@ -715,7 +661,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowLB;
@@ -728,7 +673,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowPressed;
@@ -741,7 +685,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellButtonWithArrowPressedLB;
@@ -754,7 +697,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellEntityId;
@@ -767,7 +709,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellEntityIdPressed;
@@ -780,7 +721,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellIncluded;
@@ -793,7 +733,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellLB;
@@ -806,7 +745,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellNoValue;
@@ -819,7 +757,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellNoValueLB;
@@ -832,7 +769,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellPopup;
@@ -845,7 +781,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellPopupActive;
@@ -858,7 +793,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellPopupActiveLB;
@@ -871,7 +805,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellPopupLB;
@@ -884,7 +817,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellSelected;
@@ -897,7 +829,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellToggle;
@@ -910,7 +841,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellToggleLB;
@@ -923,7 +853,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellToggleOn;
@@ -936,7 +865,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCellToggleOnLB;
@@ -949,7 +877,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCheckerbox;
@@ -962,7 +889,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopy;
@@ -975,7 +901,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopyButton;
@@ -988,7 +913,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopyButtonPressed;
@@ -1001,7 +925,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopyDisabled;
@@ -1014,7 +937,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopyEnabled;
@@ -1027,7 +949,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopyIndicator;
@@ -1040,7 +961,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopyIndicator2;
@@ -1053,7 +973,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCopySourceCicle;
@@ -1066,7 +985,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGCutIndicator;
@@ -1079,7 +997,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGDeltaMode;
@@ -1092,7 +1009,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGDeselect;
@@ -1105,7 +1021,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGDeselectPressed;
@@ -1118,7 +1033,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGDown;
@@ -1131,7 +1045,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGDownPressed;
@@ -1144,7 +1057,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGDragHere;
@@ -1157,7 +1069,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGEntityIcon;
@@ -1170,7 +1081,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGFilter;
@@ -1183,7 +1093,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGFilterOn;
@@ -1196,7 +1105,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGFirst;
@@ -1209,7 +1117,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGFoldIn;
@@ -1222,7 +1129,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGFoldOut;
@@ -1235,7 +1141,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGGraphCollapse;
@@ -1248,7 +1153,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGGraphCollapsePressed;
@@ -1261,7 +1165,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGGraphExpand;
@@ -1274,7 +1177,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGGraphExpandPressed;
@@ -1287,7 +1189,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGGraphStart;
@@ -1300,7 +1201,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHeader;
@@ -1313,7 +1213,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHeaderAsc;
@@ -1326,7 +1225,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHeaderDesc;
@@ -1339,7 +1237,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHeaderLRB;
@@ -1352,7 +1249,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHeaderLTB;
@@ -1365,7 +1261,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHelp;
@@ -1378,7 +1273,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHScrollBack;
@@ -1391,7 +1285,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHScrollLeft;
@@ -1404,7 +1297,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHScrollRight;
@@ -1417,7 +1309,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGHScrollThumb;
@@ -1430,7 +1321,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGIncluded;
@@ -1443,7 +1333,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGIncludedSelected;
@@ -1456,7 +1345,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGLast;
@@ -1469,7 +1357,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGLogo;
@@ -1482,7 +1369,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMenu;
@@ -1495,7 +1381,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMenuPressed;
@@ -1508,7 +1393,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMergeApply;
@@ -1521,7 +1405,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMergeApplyPressed;
@@ -1534,7 +1417,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMergeEqual;
@@ -1547,7 +1429,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMoveDown;
@@ -1560,7 +1441,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMoveDownPressed;
@@ -1573,7 +1453,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMoveUp;
@@ -1586,7 +1465,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGMoveUpPressed;
@@ -1599,7 +1477,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavBack;
@@ -1612,7 +1489,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavBackPressed;
@@ -1625,7 +1501,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavForward;
@@ -1638,7 +1513,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavForwardPressed;
@@ -1651,7 +1525,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavigateBack;
@@ -1664,7 +1537,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavMore;
@@ -1677,7 +1549,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNavMorePressed;
@@ -1690,7 +1561,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNext;
@@ -1703,7 +1573,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNotValid;
@@ -1716,7 +1585,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNotValidOnly;
@@ -1729,7 +1597,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGNotValidOnlyOn;
@@ -1742,7 +1609,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGPasteIndicator;
@@ -1755,7 +1621,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGPasteIndicator2;
@@ -1768,7 +1633,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGPin;
@@ -1777,11 +1641,22 @@ namespace Origine.BGDatabase.Editor
 				}
 			}
 		}
+		public static BGEditorIcon BGPinned
+		{
+			get
+			{
+				switch (BGStyle.GuiSkin)
+				{
+					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGPinned;
+					case BGGuiSkin.Dark: return BGBinaryResourcesDark.BGPinned;
+					default: throw new ArgumentException("BGStyle.GuiSkin");
+				}
+			}
+		}
 		public static BGEditorIcon BGPinPressed
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGPinPressed;
@@ -1794,7 +1669,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGPrevious;
@@ -1807,7 +1681,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionAddOff;
@@ -1820,7 +1693,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionAddOn;
@@ -1833,7 +1705,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionClearOff;
@@ -1846,7 +1717,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionClearOn;
@@ -1859,7 +1729,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionOff;
@@ -1872,7 +1741,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionOn;
@@ -1885,7 +1753,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionRemoveOff;
@@ -1898,7 +1765,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGProtectionRemoveOn;
@@ -1911,7 +1777,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGRemoveIcon;
@@ -1924,7 +1789,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGRemoveNullable;
@@ -1937,7 +1801,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGRemoveNullableLB;
@@ -1946,11 +1809,22 @@ namespace Origine.BGDatabase.Editor
 				}
 			}
 		}
+		public static BGEditorIcon BGSearch
+		{
+			get
+			{
+				switch (BGStyle.GuiSkin)
+				{
+					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGSearch;
+					case BGGuiSkin.Dark: return BGBinaryResourcesDark.BGSearch;
+					default: throw new ArgumentException("BGStyle.GuiSkin");
+				}
+			}
+		}
 		public static BGEditorIcon BGSelected
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGSelected;
@@ -1963,7 +1837,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGSplitPane;
@@ -1976,7 +1849,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGSplitPaneL;
@@ -1989,7 +1861,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGSplitPaneR;
@@ -2002,7 +1873,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTab;
@@ -2015,7 +1885,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTabCompact;
@@ -2028,7 +1897,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTabCompactActive;
@@ -2041,7 +1909,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTabCompactBack;
@@ -2054,7 +1921,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTabCompactUnderline;
@@ -2067,7 +1933,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTabFocus;
@@ -2080,7 +1945,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTableBack;
@@ -2093,7 +1957,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTableName;
@@ -2106,7 +1969,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTabPressed;
@@ -2119,7 +1981,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTools;
@@ -2132,7 +1993,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGToolsPressed;
@@ -2145,7 +2005,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTransparentBox;
@@ -2158,7 +2017,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTreeNodeCollapsed;
@@ -2171,7 +2029,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTreeNodeExpanded;
@@ -2184,7 +2041,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGTreeNodeLeaf;
@@ -2197,7 +2053,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGUnderscore;
@@ -2210,7 +2065,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGUp;
@@ -2223,7 +2077,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGUpdateAvailable;
@@ -2236,7 +2089,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGUpPressed;
@@ -2249,7 +2101,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGValOff;
@@ -2262,7 +2113,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGValOn;
@@ -2275,7 +2125,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGVScrollBack;
@@ -2288,7 +2137,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGVScrollBottom;
@@ -2301,7 +2149,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGVScrollThumb;
@@ -2314,7 +2161,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGVScrollTop;
@@ -2327,7 +2173,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGWindowIconDark;
@@ -2340,7 +2185,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGWindowIconLight;
@@ -2353,7 +2197,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.BGWindowTitle;
@@ -2366,7 +2209,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorHelpBoxNormal;
@@ -2379,7 +2221,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorHelpBoxOnNormal;
@@ -2392,7 +2233,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorLabelActive;
@@ -2405,7 +2245,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorLabelFocused;
@@ -2418,7 +2257,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonActive;
@@ -2431,7 +2269,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonFocused;
@@ -2444,7 +2281,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonLeftActive;
@@ -2457,7 +2293,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonLeftFocused;
@@ -2470,7 +2305,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonLeftNormal;
@@ -2483,7 +2317,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonLeftOnActive;
@@ -2496,7 +2329,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonLeftOnFocused;
@@ -2509,7 +2341,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonLeftOnNormal;
@@ -2522,7 +2353,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonMidActive;
@@ -2535,7 +2365,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonMidFocused;
@@ -2548,7 +2377,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonMidNormal;
@@ -2561,7 +2389,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonMidOnActive;
@@ -2574,7 +2401,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonMidOnFocused;
@@ -2587,7 +2413,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonMidOnNormal;
@@ -2600,7 +2425,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonNormal;
@@ -2613,7 +2437,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonOnActive;
@@ -2626,7 +2449,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonOnFocused;
@@ -2639,7 +2461,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonOnNormal;
@@ -2652,7 +2473,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonRightActive;
@@ -2665,7 +2485,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonRightFocused;
@@ -2678,7 +2497,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonRightNormal;
@@ -2691,7 +2509,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonRightOnActive;
@@ -2704,7 +2521,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonRightOnFocused;
@@ -2717,7 +2533,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniButtonRightOnNormal;
@@ -2730,7 +2545,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniPopupActive;
@@ -2743,7 +2557,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniPopupFocused;
@@ -2756,7 +2569,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorMiniPopupNormal;
@@ -2769,7 +2581,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorTextAreaFocused;
@@ -2782,7 +2593,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorTextAreaNormal;
@@ -2795,7 +2605,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorTextFieldFocused;
@@ -2808,7 +2617,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorTextFieldNormal;
@@ -2821,7 +2629,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorToggleActive;
@@ -2834,7 +2641,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorToggleFocused;
@@ -2847,7 +2653,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorToggleNormal;
@@ -2860,7 +2665,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorToggleOnActive;
@@ -2873,7 +2677,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorToggleOnFocused;
@@ -2886,7 +2689,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorToggleOnNormal;
@@ -2899,7 +2701,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.EditorWindowNormal;
@@ -2912,7 +2713,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.Example2D;
@@ -2925,7 +2725,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.Example3D;
@@ -2938,7 +2737,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.ExampleAll;
@@ -2951,7 +2749,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.ExampleLocalization;
@@ -2964,7 +2761,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.LandingBackground;
@@ -2977,7 +2773,6 @@ namespace Origine.BGDatabase.Editor
 		{
 			get
 			{
-
 				switch (BGStyle.GuiSkin)
 				{
 					case BGGuiSkin.Light: return BGBinaryResourcesLight.LandingTitle;

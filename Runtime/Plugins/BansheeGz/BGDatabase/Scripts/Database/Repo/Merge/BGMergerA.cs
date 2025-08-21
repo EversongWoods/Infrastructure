@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMergerA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// </summary>
     public abstract partial class BGMergerA
     {
-        private readonly BGLogger logger;
+        protected readonly BGLogger logger;
         protected readonly BGRepo From;
         protected readonly BGRepo To;
 

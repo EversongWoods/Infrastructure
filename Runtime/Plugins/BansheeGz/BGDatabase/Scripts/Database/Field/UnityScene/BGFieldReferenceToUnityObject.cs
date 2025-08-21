@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReferenceToUnityObject.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// reference to BGWithId component
     /// </summary>
     [FieldDescriptor(Name = "objectReference", Folder = "Unity Scene", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerReferenceToUnityObject")]
-    public partial class BGFieldReferenceToUnityObject : BGFieldReferenceSingleA<BGWithId>
+    public partial class BGFieldReferenceToUnityObject : BGFieldReferenceSingleA<BGWithId>, BGFieldReferenceToUnityObjectContract
     {
         public const ushort CodeType = 78;
         

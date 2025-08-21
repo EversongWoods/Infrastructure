@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaPartitionModelDefault.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -26,16 +26,25 @@ namespace Origine.BGDatabase
             this.field = field;
             switch (field)
             {
-                case BGFieldByte _:
+                case BGFieldByteContract _:
                     fieldType = BGPartitionFieldTypeEnum.Byte;
                     break;
-                case BGFieldShort _:
+                case BGFieldShortContract _:
                     fieldType = BGPartitionFieldTypeEnum.Short;
                     break;
-                case BGFieldInt _:
+                case BGFieldIntContract _:
                     fieldType = BGPartitionFieldTypeEnum.Int;
                     break;
-                case BGFieldRelationSingle _:
+                case BGFieldByteNullable _:
+                    fieldType = BGPartitionFieldTypeEnum.NullableByte;
+                    break;
+                case BGFieldShortNullable _:
+                    fieldType = BGPartitionFieldTypeEnum.NullableShort;
+                    break;
+                case BGFieldIntNullable _:
+                    fieldType = BGPartitionFieldTypeEnum.NullableInt;
+                    break;
+                case BGFieldRelationSingleContract _:
                     fieldType = BGPartitionFieldTypeEnum.Relation;
                     break;
             }
@@ -48,29 +57,47 @@ namespace Origine.BGDatabase
             {
                 case BGPartitionFieldTypeEnum.Relation:
                 {
-                    var value = ((BGFieldRelationSingle)field)[entity.Index];
+                    var value = ((BGFieldRelationSingleContract)field)[entity.Index];
                     return value?.Index;
                 }
                 case BGPartitionFieldTypeEnum.Byte:
                 {
-                    var value = ((BGFieldByte)field)[entity.Index];
+                    var value = ((BGFieldByteContract)field)[entity.Index];
                     if (value == 0) return null;
                     return (int)value - 1;
                 }
                 case BGPartitionFieldTypeEnum.Short:
                 {
-                    var value = ((BGFieldShort)field)[entity.Index];
+                    var value = ((BGFieldShortContract)field)[entity.Index];
                     if (value == 0) return null;
                     return (int)value - 1;
                 }
                 case BGPartitionFieldTypeEnum.Int:
                 {
-                    var value = ((BGFieldInt)field)[entity.Index];
+                    var value = ((BGFieldIntContract)field)[entity];
                     if (value == 0) return null;
                     return value - 1;
                 }
+                case BGPartitionFieldTypeEnum.NullableByte:
+                {
+                    var value = ((BGFieldByteNullable)field)[entity.Index];
+                    if (value == null) return null;
+                    return (int)value;
+                }
+                case BGPartitionFieldTypeEnum.NullableShort:
+                {
+                    var value = ((BGFieldShortNullable)field)[entity.Index];
+                    if (value == null) return null;
+                    return (int)value;
+                }
+                case BGPartitionFieldTypeEnum.NullableInt:
+                {
+                    var value = ((BGFieldIntNullable)field)[entity.Index];
+                    if (value == null) return null;
+                    return value;
+                }
                 default:
-                    throw new ArgumentOutOfRangeException("fieldType");
+                    throw new ArgumentOutOfRangeException(nameof(fieldType));
             }
         }
     }

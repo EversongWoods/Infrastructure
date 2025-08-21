@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBackups.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -23,7 +23,7 @@ namespace Origine.BGDatabase.Editor
 
         public const int MinInstantBackups = 0;
         public const int MaxInstantBackups = 10;
-        public const int DefaultInstantBackups = 0;
+        public const int DefaultInstantBackups = 3;
 
         public const int MinDailyBackups = 0;
         public const int MaxDailyBackups = 180;
@@ -35,6 +35,8 @@ namespace Origine.BGDatabase.Editor
         {
             get
             {
+                var customFolder = BGEditorPrefs.CustomBackupFolder;
+                if (!string.IsNullOrEmpty(customFolder)) return customFolder;  
                 var myDocuments = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 var backUpFolder = Path.Combine(myDocuments, "BGDatabaseAutoBackups");
                 return backUpFolder;
@@ -79,12 +81,7 @@ namespace Origine.BGDatabase.Editor
                 else
                 {
                     if (filter == BackupsFilterEnum.InstantOnly) continue;
-                    /*
-                    // You are serious?!! 
-                    if (folderName.Length != 10) continue;
 
-                    if (folderName[4] != '_' || folderName[7] != '_') continue;
-                    */
                     var tokens = folderName.Split('_');
                     if (tokens.Length != 3) continue;
 
@@ -110,27 +107,12 @@ namespace Origine.BGDatabase.Editor
                 }
 
 
-                var databaseFiles = GetDatabaseFiles(folder);
+                var databaseFiles = GetDatabaseFiles(folder, "");
                 if (databaseFiles.Length == 0) continue;
 
-                var mainFilePath = "";
-                var size = -1L;
-                var mainFileCreated = DateTime.Now;
-                foreach (var databaseFile in databaseFiles)
-                {
-                    if (!IsMain(databaseFile.Name)) continue;
-
-                    mainFilePath = databaseFile.FullName;
-                    size = databaseFile.Length;
-                    mainFileCreated = databaseFile.CreationTime;
-                    if (instantFolderIndex >= 0) date = mainFileCreated;
-                    break;
-                }
-
-                //can not find main file 
-                if (size == -1) continue;
-
-                result.Add(new BackUpModel(date.Date, instantFolderIndex, databaseFiles.Length, mainFileCreated, size, mainFilePath));
+                var mainFile = FindMain(databaseFiles);
+                if (instantFolderIndex >= 0) date = mainFile.CreationTime;
+                result.Add(new BackUpModel(date.Date, instantFolderIndex, databaseFiles.Length, mainFile.CreationTime, mainFile.Length, mainFile.FullName));
             }
 
             if (result.Count > 0)
@@ -138,16 +120,27 @@ namespace Origine.BGDatabase.Editor
                 {
                     if (m1.Id == m2.Id) return 0;
                     return m2.MainFileCreated.CompareTo(m1.MainFileCreated);
-//                    var instantIndexCompare = m2.InstantIndex.CompareTo(m1.InstantIndex);
-//                    if (instantIndexCompare != 0) return instantIndexCompare;
-//                    return m2.Date.CompareTo(m1.Date);
                 });
 
             return result;
         }
 
+        private static FileInfo FindMain(FileInfo[] databaseFiles)
+        {
+            if (databaseFiles.Length == 1) return databaseFiles[0];
+            var min = databaseFiles[0];
+            for (var i = 1; i < databaseFiles.Length; i++)
+            {
+                var file = databaseFiles[i];
+                if (file.Name.Length < min.Name.Length) min = file;
+            }
+            return min;
+        }
+
+        /*
         private static bool IsMain(string databaseFileName)
         {
+            return databaseFileName.IndexOf("_") == -1;
             var filePathNoExt = Path.ChangeExtension(databaseFileName, null);
             var names = BGLoaderForRepoResources.Pathes;
             for (var i = 0; i < names.Length; i++)
@@ -155,9 +148,10 @@ namespace Origine.BGDatabase.Editor
                 var name = names[i];
                 if (string.Equals(name, filePathNoExt)) return true;
             }
-
+            
             return false;
         }
+        */
 
         private static uint Hash
         {
@@ -212,23 +206,22 @@ namespace Origine.BGDatabase.Editor
         {
             var projectFolder = EnsureProjectFolder();
 
-            var folders = new DirectoryInfo[instantCount];
-            for (var i = 0; i < instantCount; i++) folders[i] = new DirectoryInfo(Path.Combine(projectFolder, InstantFolder + i));
+            var folders = new string[instantCount];
+            for (var i = 0; i < instantCount; i++) folders[i] = Path.Combine(projectFolder, InstantFolder + i);
 
             //rotate
             var lastFolder = folders[instantCount - 1];
-            if (lastFolder.Exists) lastFolder.Delete(true);
+            if (Directory.Exists(lastFolder)) Directory.Delete(lastFolder, true);
             for (var i = folders.Length - 2; i >= 0; i--)
             {
                 var folder = folders[i];
-                if (folder.Exists) folder.MoveTo(folders[i + 1].FullName);
+                if (Directory.Exists(folder)) Directory.Move(folder, folders[i + 1]);
             }
 
             var firstFolder = folders[0];
-            firstFolder.Refresh(); // we need it cause most probably we renamed "Instant0" to "Instant1" above in loop
-            if (!firstFolder.Exists) firstFolder.Create();
+            if (!Directory.Exists(firstFolder)) Directory.CreateDirectory(firstFolder);
 
-            Copy(databaseAssetPath, firstFolder.FullName);
+            Copy(databaseAssetPath, firstFolder);
 
             //delete unused
             var instantBackups = GetBackUpModels(BackupsFilterEnum.InstantOnly);
@@ -264,10 +257,27 @@ namespace Origine.BGDatabase.Editor
 
         private static void Copy(string databaseAssetPath, string targetFolder)
         {
+            //database
             var folder = new FileInfo(databaseAssetPath).Directory;
-            var databaseFiles = GetDatabaseFiles(folder);
-            if (databaseFiles.Length == 0) return;
-            foreach (var databaseFile in databaseFiles) databaseFile.CopyTo(Path.Combine(targetFolder, databaseFile.Name), true);
+            var databaseFiles = GetDatabaseFiles(folder, Path.ChangeExtension(Path.GetFileName(databaseAssetPath), null));
+            if (databaseFiles.Length != 0)
+            {
+                foreach (var databaseFile in databaseFiles) databaseFile.CopyTo(Path.Combine(targetFolder, databaseFile.Name), true);
+            }
+            //settings
+            if (BGSettingsEditor.Ok && !BGSettingsEditor.Model.DoNotIncludeSettings && !string.IsNullOrEmpty(BGSettingsEditor.Path) && File.Exists(BGSettingsEditor.Path))
+            {
+                try
+                {
+                    var fileInfo = new FileInfo(BGSettingsEditor.Path);
+                    fileInfo.CopyTo(Path.Combine(targetFolder, fileInfo.Name), true);
+                }
+                catch (Exception e)
+                {
+                    //not critical
+                    Debug.LogException(e);
+                }
+            }
         }
 
         private static string EnsureProjectFolder()
@@ -280,15 +290,10 @@ namespace Origine.BGDatabase.Editor
             return projectFolder;
         }
 
-        private static FileInfo[] GetDatabaseFiles(DirectoryInfo folder)
-        {
-            return folder.GetFiles("Origine_database*.bytes");
-        }
+        // private static FileInfo[] GetDatabaseFiles(DirectoryInfo folder) => folder.GetFiles("Origine_database*.bytes");
+        private static FileInfo[] GetDatabaseFiles(DirectoryInfo folder, string basePath) => folder.GetFiles(basePath + "*.bytes");
 
-        private static string DateTimeToFolder(DateTime date)
-        {
-            return "" + date.Year + '_' + date.Month + '_' + date.Day;
-        }
+        private static string DateTimeToFolder(DateTime date) => "" + date.Year + '_' + date.Month + '_' + date.Day;
 
         public class BackUpModel : BGObjectI
         {

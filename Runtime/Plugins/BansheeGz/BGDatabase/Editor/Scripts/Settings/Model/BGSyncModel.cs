@@ -1,15 +1,17 @@
 /*
 <copyright file="BGSyncModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
     //do not make fields readonly!
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public partial class BGSyncModel : BGObjectWithNameI, ISerializationCallbackReceiver
     {
@@ -21,6 +23,7 @@ namespace Origine.BGDatabase.Editor
         public bool UpdateIdsOnImport = true;
         public bool TransferRowsOrder;
         public bool PrintWarnings;
+        public BGDataSource.ActionsTypeEnum ActionsType;
 
 
         //do not make readonly!

@@ -1,15 +1,18 @@
 /*
 <copyright file="BGLiveUpdateLoaderUnityWebRequest.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
+#if !BG_SA
 using Object = UnityEngine.Object;
+#endif
 
 namespace Origine.BGDatabase
 {
@@ -80,7 +83,14 @@ namespace Origine.BGDatabase
                 {
                     try
                     {
-                        requestCallback(new LoadResultText(GetMessage(exception), null));
+                        //try local file fallback
+                        var localData = "";
+                        LoadFromLocalFile(request, ref exception, file => localData = File.ReadAllText(file));
+
+                        requestCallback(exception != null
+                            ? new LoadResultText(GetMessage(exception), null)
+                            : new LoadResultText(null, localData)
+                        );
                     }
                     finally
                     {
@@ -91,6 +101,7 @@ namespace Origine.BGDatabase
                     try
                     {
                         requestCallback(new LoadResultText(null, handler.text));
+                        WriteToLocalFile(request, file => File.WriteAllText(file, handler.text));
                     }
                     finally
                     {
@@ -108,7 +119,14 @@ namespace Origine.BGDatabase
                 {
                     try
                     {
-                        requestCallback(new LoadResultBinary(GetMessage(exception), null));
+                        //try local file fallback
+                        byte[] localData = null;
+                        LoadFromLocalFile(request, ref exception, file => localData = File.ReadAllBytes(file));
+
+                        requestCallback(exception != null
+                            ? new LoadResultBinary(GetMessage(exception), null)
+                            : new LoadResultBinary(null, localData)
+                        );
                     }
                     finally
                     {
@@ -119,6 +137,7 @@ namespace Origine.BGDatabase
                     try
                     {
                         requestCallback(new LoadResultBinary(null, handler.data));
+                        WriteToLocalFile(request, file => File.WriteAllBytes(file, handler.data));
                     }
                     finally
                     {
@@ -191,6 +210,7 @@ namespace Origine.BGDatabase
                                     queryString += httpParameter.Item1 + "=" + UnityWebRequest.EscapeURL(httpParameter.Item2);
                                 }
                             }
+
                             webRequest = UnityWebRequest.Get(context.Url + queryString);
                             break;
                         case BGLiveUpdateHttpMethodEnum.Post:
@@ -201,10 +221,10 @@ namespace Origine.BGDatabase
                         default:
                             throw new ArgumentOutOfRangeException();
                     }
-                    
+
                     //http headers
                     foreach (var httpHeader in context.httpHeaders) webRequest.SetRequestHeader(httpHeader.Item1, httpHeader.Item2);
-                    
+
                     webRequest.timeout = timeout;
                 }
                 catch (Exception e)

@@ -1,18 +1,25 @@
 /*
 <copyright file="BGTableRow.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
+using UnityEditor;
 
 namespace Origine.BGDatabase.Editor
 {
     public partial class BGTableRow : BGTableEntities
     {
-        public BGTableRow(BGMetaRow meta, BGEntityViewContext context) : base(meta, context)
+        public BGTableRow(BGMetaEntity meta, BGEntityViewContext context) : this(meta, context, null){}
+        public BGTableRow(BGMetaEntity meta, BGEntityViewContext context, EditorWindow window) : base(meta, context, window)
         {
-            OnAdd = () => NewEntity().Name = BGEditorUtility.GenerateEntityName(meta);
         }
 
-        protected override BGEntity NewEntity() => Meta.NewEntity();
+        public override void AddEntity()
+        {
+            NewEntity().Name = BGEditorUtility.GenerateEntityName(Meta);
+        }
+
+        public override BGEntity NewEntity() => Meta.NewEntity();
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGTranslationServiceAmazon.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -153,7 +153,7 @@ namespace Origine.BGDatabase.Editor
 
         public override void EntityViewTitleGui()
         {
-            if (!BGEditorUtility.Button("Powered by Amazon.Translate", 200)) return;
+            if (!BGEditorUtility.Button(new GUIContent("Powered by Amazon.Translate", "Click to open help page in your browser"), 200)) return;
 
             Application.OpenURL("https://aws.amazon.com/translate/");
         }

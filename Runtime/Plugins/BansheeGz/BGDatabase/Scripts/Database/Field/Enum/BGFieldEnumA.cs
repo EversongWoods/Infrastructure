@@ -1,11 +1,11 @@
 /*
 <copyright file="BGFieldEnumA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -14,7 +14,8 @@ namespace Origine.BGDatabase
     /// abstract class for enum
     /// T is enum type
     /// </summary>
-    public abstract class BGFieldEnumA<T> : BGFieldCachedA<Enum, T>, BGFieldEnumI, BGFieldWithCustomConfigI where T : struct, IComparable, IConvertible, IFormattable
+    public abstract class BGFieldEnumA<T> : BGFieldCachedA<Enum, T>, BGFieldEnumAContract<T>, BGFieldWithCustomConfigI
+        where T : struct, IComparable, IConvertible, IFormattable
     {
         //================================================================================================
         //                                              Fields
@@ -38,6 +39,7 @@ namespace Origine.BGDatabase
         public Type UnderlyingType => typeof(T);
 
         private Type enumType;
+        private bool hasFlagsAttribute;
 
         /// <inheritdoc/>
         public Type EnumType
@@ -49,32 +51,12 @@ namespace Origine.BGDatabase
                 if (!string.IsNullOrEmpty(error)) throw new BGException("Can not change enum Type:" + error);
 
                 if (enumType == value) return;
-                //try to resolve values with new enum
-                var meta = Meta;
-                for (var i = 0; i < meta.CountEntities; i++)
-                {
-                    var storedValue = GetStoredValue(i);
-                    if (!Enum.IsDefined(value, storedValue))
-                    {
-                        var enumValue = "[enum name is not resolvable]";
-                        try
-                        {
-                            enumValue = Enum.GetName(enumType, storedValue);
-                        }
-                        catch
-                        {
-                            //ignore
-                        }
-
-                        throw new BGException("Can not resolve value with provided enum type $: entity index=$, entity name=$, not resolvable enum value=$(enum index=$)",
-                            value.FullName, i, meta[i].Name, enumValue, storedValue);
-                    }
-                }
-
-                enumType = value;
+                TryToResolve(this, value, enumType);
+                SetEnumType(value);
                 events.MetaWasChanged(Meta);
             }
         }
+
 
         //================================================================================================
         //                                              Constructors
@@ -89,7 +71,7 @@ namespace Origine.BGDatabase
                 throw new BGException(error);
             }
 
-            this.enumType = enumType;
+            SetEnumType(enumType);
         }
 
         protected BGFieldEnumA(BGMetaEntity meta, BGId id, string name) : base(meta, id, name)
@@ -102,7 +84,13 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override Enum this[int entityIndex]
         {
-            get => StoredValueToEnum(Store[entityIndex]);
+            get
+            {
+                //micro-optimization code copied from base class
+                if (entityIndex >= StoreCount) ThrowIndexOutOfBoundOnRead(this, entityIndex);
+                var storeValue = StoreItems[entityIndex];
+                return StoredValueToEnum(storeValue);
+            }
             set
             {
                 var newStoredValue = EnumToStoredValue(value);
@@ -113,10 +101,10 @@ namespace Origine.BGDatabase
                     if (Equals(oldValue, value)) return;
                     var entity = Meta[entityIndex];
                     FireBeforeValueChanged(entity, oldValue, value);
-                    Store[entityIndex] = newStoredValue;
+                    StoreSet(entityIndex, newStoredValue);
                     FireValueChanged(entity, oldValue, value);
                 }
-                else Store[entityIndex] = newStoredValue;
+                else StoreSet(entityIndex, newStoredValue);
             }
         }
 
@@ -134,16 +122,13 @@ namespace Origine.BGDatabase
         //                                              Configuration
         //================================================================================================
         /// <inheritdoc />
-        public override string ConfigToString()
-        {
-            return JsonUtility.ToJson(new JsonConfig { EnumType = enumType.FullName });
-        }
+        public override string ConfigToString() => JsonUtility.ToJson(new JsonConfig { EnumType = enumType.FullName });
 
         /// <inheritdoc />
         public override void ConfigFromString(string config)
         {
             var typeName = JsonUtility.FromJson<JsonConfig>(config).EnumType;
-            enumType = GetEnumType(this, UnderlyingType, typeName);
+            SetEnumType(GetEnumType(this, UnderlyingType, typeName));
         }
 
         [Serializable]
@@ -174,7 +159,7 @@ namespace Origine.BGDatabase
                 case 1:
                 {
                     var typeName = reader.ReadString();
-                    enumType = GetEnumType(this, UnderlyingType, typeName);
+                    SetEnumType(GetEnumType(this, UnderlyingType, typeName));
                     break;
                 }
                 default:
@@ -187,23 +172,81 @@ namespace Origine.BGDatabase
         //================================================================================================
         //                                              Serialization
         //================================================================================================
-        /// <inheritdoc />
-        public override string ToString(int entityIndex) => Enum.GetName(EnumType, this[entityIndex]);
+        public abstract void FromBytes(BGBinaryBulkRequestStruct request);
 
         /// <inheritdoc />
-        public override void FromString(int entityIndex, string value)
+        public override string ToString(int entityIndex) => ToString(this[entityIndex], EnumType, hasFlagsAttribute);
+
+        /// <inheritdoc />
+        public override void FromString(int entityIndex, string value) => this[entityIndex] = FromString(value, EnumType, hasFlagsAttribute);
+
+        internal static string ToString(Enum enumValue, Type EnumType, bool hasFlagsAttribute)
         {
-            if (string.IsNullOrEmpty(value)) this[entityIndex] = DefaultEnumValue;
-            else
+            if (!hasFlagsAttribute) return Enum.GetName(EnumType, enumValue);
+
+            //with Flags attribute
+            var value = Convert.ToInt32(enumValue);
+            //no value
+            if (value == 0)
             {
-                if (!Enum.IsDefined(EnumType, value)) throw new BGException("Invalid enum value $ for enum $, entity index=$", value, EnumType.FullName, entityIndex);
-                this[entityIndex] = (Enum)Enum.Parse(EnumType, value);
+                //try to find constant with 0 value
+                var values = Enum.GetValues(EnumType);
+                for (var i = 0; i < values.Length; i++)
+                {
+                    var enumConstant = values.GetValue(i);
+                    if (Convert.ToInt32(enumConstant) == 0) return Enum.GetName(EnumType, enumConstant);
+                }
+
+                return null;
             }
+
+            // has value
+            {
+                var values = Enum.GetValues(EnumType);
+                var result = new StringBuilder();
+                for (var i = 0; i < values.Length; i++)
+                {
+                    var enumConstant = values.GetValue(i);
+                    if ((value & Convert.ToInt32(enumConstant)) == 0) continue;
+
+                    if (result.Length > 0) result.Append(AA);
+                    result.Append(Enum.GetName(EnumType, enumConstant));
+                }
+
+                return result.ToString();
+            }
+        }
+
+        
+        internal static Enum FromString(string value, Type enumType, bool hasFlagsAttribute)
+        {
+            if (string.IsNullOrEmpty(value)) return default;
+            if (enumType == null) throw new BGException("Enum type is null!");
+            if (!hasFlagsAttribute)
+            {
+                if (!Enum.IsDefined(enumType, value)) throw new BGException("Invalid enum value $ for enum $", value, enumType.FullName);
+                return (Enum)Enum.Parse(enumType, value);
+            }
+
+            var values = value.Split(AA, StringSplitOptions.RemoveEmptyEntries);
+            var result = 0;
+            foreach (var itemValue in values)
+            {
+                if (!Enum.IsDefined(enumType, itemValue)) throw new BGException("Invalid enum value $ for enum $", itemValue, enumType.FullName);
+                result |= Convert.ToInt32(Enum.Parse(enumType, itemValue));
+            }
+            return (Enum)Enum.Parse(enumType, "" + result);
         }
 
         //================================================================================================
         //                                              enum Type
         //================================================================================================
+        private void SetEnumType(Type enumType)
+        {
+            this.enumType = enumType;
+            hasFlagsAttribute = BGUtil.HasAttribute<FlagsAttribute>(this.enumType, true);
+        }
+
         private static BGEnumTypeNameMapper Mapper
         {
             get
@@ -230,7 +273,9 @@ namespace Origine.BGDatabase
                 {
                     finalType = mappedType;
                     enumType = BGUtil.GetType(mappedType);
-                    if (enumType == null) throw new BGException("Can not deserialize field $: both enum type $ and mapped enum type $ are not found!", field.FullName, typeName, mappedType);
+                    if (enumType == null)
+                        throw new BGException("Can not deserialize field $: both enum type $ and mapped enum type $ are not found!", field.FullName, typeName,
+                            mappedType);
                 }
             }
 
@@ -240,6 +285,33 @@ namespace Origine.BGDatabase
                 throw new BGException("Can not deserialize field $: enum type $ has wrong underlying type, expected $ found $ !",
                     field.FullName, finalType, underlyingType.FullName, enumType.GetEnumUnderlyingType().FullName);
             return enumType;
+        }
+
+        internal static void TryToResolve(BGStorable<T> field, Type newType, Type oldType)
+        {
+            //try to resolve values with new enum
+            var meta = ((BGField)field).Meta;
+            for (var i = 0; i < meta.CountEntities; i++)
+            {
+                var storedValue = field.GetStoredValue(i);
+                if (!Enum.IsDefined(newType, storedValue))
+                {
+                    var enumValue = "[enum name is not resolvable]";
+                    try
+                    {
+                        enumValue = Enum.GetName(oldType, storedValue);
+                    }
+                    catch
+                    {
+                        //ignore
+                    }
+
+                    throw new BGException(
+                        "Can not resolve value with provided enum type $: entity index=$, entity name=$, not resolvable enum value=$(enum index=$)",
+                        newType.FullName, i, meta[i].Name, enumValue, storedValue);
+                }
+            }
+
         }
 
         //================================================================================================

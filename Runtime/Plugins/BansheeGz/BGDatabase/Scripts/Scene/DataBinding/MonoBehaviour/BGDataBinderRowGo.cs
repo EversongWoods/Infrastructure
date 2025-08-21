@@ -1,13 +1,11 @@
 /*
 <copyright file="BGDataBinderRowGo.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
-using System;
-using System.Collections.Generic;
-using System.Reflection;
 
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -22,15 +20,15 @@ namespace Origine.BGDatabase
         //static
 
         //serializable
-        [SerializeField][HideInInspector] private UnityEngine.Component targetComponent;
+        [SerializeField] [HideInInspector] private Component targetComponent;
 
-        [SerializeField][HideInInspector] private long metaIdKey1;
-        [SerializeField][HideInInspector] private long metaIdKey2;
-        [SerializeField][HideInInspector] private long entityIdKey1;
-        [SerializeField][HideInInspector] private long entityIdKey2;
+        [SerializeField] [HideInInspector] private long metaIdKey1;
+        [SerializeField] [HideInInspector] private long metaIdKey2;
+        [SerializeField] [HideInInspector] private long entityIdKey1;
+        [SerializeField] [HideInInspector] private long entityIdKey2;
 
-        [SerializeField][HideInInspector] private bool ignoreBaseTypes;
-        [SerializeField][HideInInspector] private bool liveUpdate;
+        [SerializeField] [HideInInspector] private bool ignoreBaseTypes;
+        [SerializeField] [HideInInspector] private bool liveUpdate;
 
 
         //not serializable
@@ -59,7 +57,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// target Unity component
         /// </summary>
-        public UnityEngine.Component TargetComponent
+        public Component TargetComponent
         {
             get => targetComponent;
             set => targetComponent = value;
@@ -161,7 +159,7 @@ namespace Origine.BGDatabase
                     if (entity.Id == new BGId(entityIdKey1, entityIdKey2)) return;
 
                     entity = value;
-                    //                    var metaHasChanged = entity.Meta.Id != new BGId(metaIdKey1, metaIdKey2);  
+//                    var metaHasChanged = entity.Meta.Id != new BGId(metaIdKey1, metaIdKey2);  
                     entity.Id.ToLongKeys(out entityIdKey1, out entityIdKey2);
                     entity.Meta.Id.ToLongKeys(out metaIdKey1, out metaIdKey2);
                     meta = entity.Meta;
@@ -183,8 +181,8 @@ namespace Origine.BGDatabase
         //try to find target component in auto mode
         private void AutoConfig()
         {
-            var components = GetComponents<UnityEngine.Component>();
-            var componentsList = new List<UnityEngine.Component>();
+            var components = GetComponents<Component>();
+            var componentsList = new List<Component>();
             for (var i = 0; i < components.Length; i++)
             {
                 var component = components[i];
@@ -208,7 +206,7 @@ namespace Origine.BGDatabase
                 }
             }
 
-        breakHere:;
+            breakHere: ;
         }
 
 
@@ -305,6 +303,11 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc/>
-        protected override void OnDestroy() => RemoveListeners();
+        protected override void OnDestroy()
+        {
+            RemoveListeners();
+            meta = null;
+            entity = null;
+        }
     }
 }

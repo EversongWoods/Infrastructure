@@ -1,15 +1,17 @@
 /*
 <copyright file="BGExtensionClassesView.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 namespace Origine.BGDatabase.Editor
 {
-    public class BGExtensionClassesView : BGCodeGenInterface
+    public class BGExtensionClassesView : BGCodeGenInterface, BGExtensionClassesForMetaObject
     {
+        public BGId MetaObjectId { get; private set; }
         public BGExtensionClassesView(BGExtensionClassesGenerator generator, BGMetaView view, BGCodeGenClasses classes)
         {
+            MetaObjectId = view.Id;
             InterfaceName = generator.Addon.GetMetaType(view.Name);
             IsPartial = true;
             Extends = new[] { "BGAbstractEntityI" };
@@ -17,7 +19,7 @@ namespace Origine.BGDatabase.Editor
 
             view.DelegateMeta.ForEachField(field =>
             {
-                var fieldBuilder = BGExtensionClassesMeta.GetFieldBuilder(field.GetType(), field, generator.GetFieldName(field), generator);
+                var fieldBuilder = BGExtensionClassesMeta.GetFieldBuilder(field, generator);
                 Add(new Property(
                         generator.GetFieldName(field),
                         fieldBuilder.Type,
@@ -39,6 +41,8 @@ namespace Origine.BGDatabase.Editor
                 if (metaClass == null) continue;
                 metaClass.Add(this);
             }
+            
+            BGExtensionClassesAddressables.AddTo(this, view, generator.GetFieldName, "Index", "Id");
         }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldLocaleStringA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,16 +13,6 @@ namespace Origine.BGDatabase
     public abstract class BGFieldLocaleStringA : BGFieldLocaleA<string>, BGStorableString
     {
         private BGStoreField<string> Store;
-
-        public override BGLazyLoaderFieldI Loader
-        {
-            get => Store?.Loader;
-            set
-            {
-                EnsureStoreOnWrite();
-                Store.Loader = value;
-            }
-        }
 
         public BGFieldLocaleStringA(BGMetaEntity meta, string name) : base(meta, name)
         {
@@ -87,24 +77,14 @@ namespace Origine.BGDatabase
             {
                 //this is slow version with +1 dict lookup to find entity index
                 var index = Meta.FindEntityIndex(entityId);
-                if (index == -1)
-                {
-                    Debug.LogException(new BGException("Can not find entity with specified id=$, meta=$, field=$. Default value returned. ", entityId, MetaName, Name));
-                    return null;
-                }
-
+                if (index == -1) throw new BGException("Can not find entity with specified id=$, meta=$, field=$. Default value returned. ", entityId, MetaName, Name);
                 return this[index];
             }
             set
             {
                 //this is slow version with +1 dict lookup to find entity index
                 var index = Meta.FindEntityIndex(entityId);
-                if (index == -1)
-                {
-                    Debug.LogException(new BGException("Can not find entity with specified id=$, meta=$, field=$. Setting value is skipped. ", entityId, MetaName, Name));
-                    return;
-                }
-
+                if (index == -1) throw new BGException("Can not find entity with specified id=$, meta=$, field=$. Setting value is skipped. ", entityId, MetaName, Name);
                 this[index] = value;
             }
         }
@@ -148,20 +128,12 @@ namespace Origine.BGDatabase
                 if (string.IsNullOrEmpty(item)) continue;
                 action(i);
             }
-
-            Store.Loader?.ForEachNotLoaded(action);
         }
 
 
-        public override void OnDelete()
-        {
-            ClearValues();
-        }
+        public override void OnDelete() => ClearValues();
 
-        public override void ClearValues()
-        {
-            Store?.Clear();
-        }
+        public override void ClearValues() => Store?.Clear();
 
         /// <inheritdoc />
         public override void ClearValue(int entityIndex)
@@ -184,10 +156,16 @@ namespace Origine.BGDatabase
             Store[entityIndex] = null;
         }
 
-        public override BGField CloneTo(BGMetaEntity meta, bool copyValues)
+        /// <inheritdoc/>
+        [Obsolete("Use CloneTo(BGCloneContextField context) instead")]
+        public override BGField CloneTo(BGMetaEntity meta, bool copyValues) => CloneTo(new BGCloneContextField(meta, copyValues));
+
+        /// <inheritdoc/>
+        public override BGField CloneTo(BGCloneContextField context)
         {
-            var clone = base.CloneTo(meta, copyValues);
-            if (copyValues)
+            var clone = base.CloneTo(context);
+            context.OnAfterFieldCreated?.Invoke(clone);
+            if (context.copyValues)
                 Meta.ForEachEntity(entity =>
                 {
                     clone.CopyValue(this, entity.Id, entity.Index, entity.Id);
@@ -225,21 +203,26 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+            => CopyValue(new BGCopyCellRequest
+            {
+                FromField = fromField,
+                FromEntityIndex = fromEntityIndex,
+                ToEntityIndex = Meta.FindEntityIndex(toEntityId),
+            });
+
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
         {
             EnsureStoreOnWrite();
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            Store[index] = ((BGField<string>)fromField)[fromEntityIndex];
+            request.Copy(this, () =>
+            {
+                Store[request.ToEntityIndex] = ((BGField<string>)request.FromField)[request.FromEntityIndex];
+            });
         }
 
 
         /// <inheritdoc />
-        public override void DuplicateValue(BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
-        {
-            CopyValue(this, fromEntityId, fromEntityIndex, toEntityId);
-        }
+        public override void DuplicateValue(BGId fromEntityId, int fromEntityIndex, BGId toEntityId) => CopyValue(this, fromEntityId, fromEntityIndex, toEntityId);
 
 
         /// <inheritdoc />
@@ -284,10 +267,7 @@ namespace Origine.BGDatabase
             return AreStoredValuesEqual(myValue, otherValue);
         }
 
-        protected virtual bool AreStoredValuesEqual(string myValue, string otherValue)
-        {
-            return myValue == otherValue;
-        }
+        protected virtual bool AreStoredValuesEqual(string myValue, string otherValue) => myValue == otherValue;
 
         /// <inheritdoc />
         public override void OnEntityAdd(BGEntity entity)
@@ -297,10 +277,7 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc />
-        public override void OnEntityDelete(BGEntity entity)
-        {
-            Store?.DeleteAt(entity.Index);
-        }
+        public override void OnEntityDelete(BGEntity entity) => Store?.DeleteAt(entity.Index);
 
         /// <inheritdoc />
         public override void OnCreate()
@@ -309,29 +286,14 @@ namespace Origine.BGDatabase
             Store.MinSize = Meta.CountEntities;
         }
 
-        public string[] CopyRawValues()
-        {
-            return Store?.CopyRawValues();
-        }
+        public string[] CopyRawValues() => Store?.CopyRawValues();
 
-        public override byte[] ToBytes(int entityIndex)
-        {
-            return BGFieldStringA.ValueToBytes(this[entityIndex]);
-        }
+        public override byte[] ToBytes(int entityIndex) => BGFieldStringA.ValueToBytes(this[entityIndex]);
 
-        public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
-        {
-            this[entityIndex] = BGFieldStringA.ValueFromBytes(segment);
-        }
+        public override void FromBytes(int entityIndex, ArraySegment<byte> segment) => this[entityIndex] = BGFieldStringA.ValueFromBytes(segment);
 
-        public override string ToString(int entityIndex)
-        {
-            return BGFieldStringA.ValueToString(this[entityIndex]);
-        }
+        public override string ToString(int entityIndex) => BGFieldStringA.ValueToString(this[entityIndex]);
 
-        public override void FromString(int entityIndex, string value)
-        {
-            this[entityIndex] = BGFieldStringA.ValueFromString(value);
-        }
+        public override void FromString(int entityIndex, string value) => this[entityIndex] = BGFieldStringA.ValueFromString(value);
     }
 }

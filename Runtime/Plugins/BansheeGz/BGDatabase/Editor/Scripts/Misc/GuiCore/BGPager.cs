@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPager.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -126,7 +126,7 @@ namespace Origine.BGDatabase.Editor
 
                 using (BGUsingEditor.DisableGUI(page == 0))
                 {
-                    if (GUILayout.Button(BGBinaryResources.BGFirst.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.MinRowHeight)))
+                    if (GUILayout.Button(BGBinaryResources.BGFirst.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.ToolbarHeight)))
                     {
                         page = 0;
                         Refresh();
@@ -135,7 +135,7 @@ namespace Origine.BGDatabase.Editor
 
                 using (BGUsingEditor.DisableGUI(page == 0))
                 {
-                    if (GUILayout.Button(BGBinaryResources.BGPrevious.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.MinRowHeight)))
+                    if (GUILayout.Button(BGBinaryResources.BGPrevious.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.ToolbarHeight)))
                     {
                         page -= 1;
                         Refresh();
@@ -144,7 +144,7 @@ namespace Origine.BGDatabase.Editor
 
                 using (BGUsingEditor.DisableGUI(page + 1 >= pages))
                 {
-                    if (GUILayout.Button(BGBinaryResources.BGNext.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.MinRowHeight)))
+                    if (GUILayout.Button(BGBinaryResources.BGNext.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.ToolbarHeight)))
                     {
                         page += 1;
                         Refresh();
@@ -153,7 +153,7 @@ namespace Origine.BGDatabase.Editor
 
                 using (BGUsingEditor.DisableGUI(page + 1 >= pages))
                 {
-                    if (GUILayout.Button(BGBinaryResources.BGLast.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.MinRowHeight)))
+                    if (GUILayout.Button(BGBinaryResources.BGLast.Texture, BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.ToolbarHeight)))
                     {
                         page = pages - 1;
                         Refresh();
@@ -163,7 +163,7 @@ namespace Origine.BGDatabase.Editor
                 //goto
                 if (!DisableGoButton)
                 {
-                    if (GUILayout.Button("Go", BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.MinRowHeight)))
+                    if (GUILayout.Button("Go", BGStyle.Button, BGEditorUtility.GetOptions(28, BGEditorUtility.ToolbarHeight)))
                     {
                         var rowsNumber = 0;
                         BGPopup.Popup("Go to record #", 300, 100, popup =>

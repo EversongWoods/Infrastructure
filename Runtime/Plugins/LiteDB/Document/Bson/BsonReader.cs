@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Origine.BGDatabase;
+
+using System;
 
 
 namespace Origine.LiteDB

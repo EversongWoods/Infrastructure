@@ -1,14 +1,12 @@
 /*
 <copyright file="BGRepoBinaryV4.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
-using System.Threading;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -62,24 +60,24 @@ namespace Origine.BGDatabase
                     }
             }
 
-            if (BGAddonLazyLoad.Enabled(repo)) repo.LazyLoader = new BGLazyLoaderRepo(() => ReadMetas(binder, repo, true, multithreaded));
-            else ReadMetas(binder, repo, false, multithreaded);
+            ReadMetas(binder, repo,  multithreaded);
 
             return repo;
         }
 
-        private static void ReadMetas(BGBinaryReader binder, BGRepo repo, bool lazyLoadEnabled, bool multithreaded)
+        private static void ReadMetas(BGBinaryReader binder, BGRepo repo, bool multithreaded)
         {
             if (Application.platform == RuntimePlatform.WebGLPlayer) multithreaded = false;
 
             BGMultiThreadedLoader multiThreadedLoader = null;
-            if (!lazyLoadEnabled && multithreaded) multiThreadedLoader = new BGMultiThreadedLoader();
+            if (multithreaded) multiThreadedLoader = new BGMultiThreadedLoader();
 
+            var factoryContext = repo.Addons.Get<BGAddonCodeGen>()?.NewFactoryContext();
             binder.ReadArray(() =>
             {
                 //meta
                 //!!!!!!!!!!!!!! v4 changes
-                var meta = BGMetaEntity.FromBinary(binder, repo);
+                var meta = BGMetaEntity.FromBinary(binder, repo, factoryContext);
 
                 //entities
                 var entityIds = binder.ReadByteArray();
@@ -95,7 +93,6 @@ namespace Origine.BGDatabase
                 }
 
                 //fields
-                var loader = lazyLoadEnabled ? new BGLazyLoaderMeta(meta, meta.EntitiesToList()) : null;
                 binder.ReadArray(() =>
                 {
                     //!!!!!!!!!!!!!! v4 changes
@@ -106,12 +103,7 @@ namespace Origine.BGDatabase
                     var fieldValues = binder.ReadByteArray();
                     if (fieldValues.Count > 0)
                     {
-                        if (loader != null)
-                        {
-                            if (field.ConstantSize > 0) field.Loader = new BGLazyLoaderFieldConstantSize(field, fieldValues, loader);
-                            else field.Loader = new BGLazyLoaderFieldVariantSize(field, fieldValues, loader);
-                        }
-                        else if (multithreaded)
+                        if (multithreaded)
                             multiThreadedLoader.AddAction(() => ReadFieldValues(fieldValues, field, entitiesCount, multiThreadedLoader.AddException), !field.SupportMultiThreadedLoading);
                         else
                             ReadFieldValues(fieldValues, field, entitiesCount, e =>

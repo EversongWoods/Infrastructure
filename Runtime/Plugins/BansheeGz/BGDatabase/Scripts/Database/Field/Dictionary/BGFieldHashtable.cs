@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldHashtable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,7 +16,7 @@ namespace Origine.BGDatabase
     /// hashtable field
     /// </summary>
     [FieldDescriptor(Name = "hashtable", Folder = "Dictionary", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerHashtable")]
-    public class BGFieldHashtable : BGFieldCachedClassA<Hashtable>, BGFieldWithCustomConfigI
+    public class BGFieldHashtable : BGFieldCachedClassA<Hashtable>, BGFieldWithCustomConfigI, BGFieldHashtableContract
     {
         public const ushort CodeType = 8;
         public override ushort TypeCode => CodeType;
@@ -29,7 +29,7 @@ namespace Origine.BGDatabase
 
         //---- static
         //safe-to-use in multi-threaded environment
-        //these lists are used during serialization only!
+        //these lists are used during WRITE phase (which can not be multi-threaded) of serialization only! 
         private static readonly List<byte> TempList = new List<byte>();
         private static readonly List<byte> KeysList = new List<byte>();
         private static readonly List<byte> ValuesList = new List<byte>();
@@ -103,13 +103,13 @@ namespace Origine.BGDatabase
                 var types = new[] { typeof(BGMetaEntity), typeof(string) };
                 var keyConstructor = keyFieldType.GetConstructor(types);
                 if (keyConstructor == null)
-                    e = new BGException("$ field is not supported by this constructor, cause it requires custom configuration." +
+                    e = new BGException("$ field is not supported by this constructor because it requires custom configuration." +
                                         "Use BGFieldHashtable(BGMetaEntity meta, string name, BGField keyField, BGField valueField)", keyFieldType.FullName);
                 else
                 {
                     var valueConstructor = valueFieldType.GetConstructor(types);
                     if (valueConstructor == null)
-                        e = new BGException("$ field is not supported by this constructor, cause it requires custom configuration." +
+                        e = new BGException("$ field is not supported by this constructor because it requires custom configuration." +
                                             "Use BGFieldHashtable(BGMetaEntity meta, string name, BGField keyField, BGField valueField)", valueFieldType.FullName);
                     else
                     {
@@ -168,6 +168,8 @@ namespace Origine.BGDatabase
             var keyDelegate = KeyDelegate;
             var valueDelegate = ValueDelegate;
 
+            // var KeysList = new List<byte>(keyDelegate.ConstantSize > 0 ? keyDelegate.ConstantSize * value.Count : value.Count * 4);
+            // var ValuesList = new List<byte>(valueDelegate.ConstantSize > 0 ? valueDelegate.ConstantSize * value.Count : value.Count * 4);
             KeysList.Clear();
             ValuesList.Clear();
             TempList.Clear();
@@ -203,6 +205,7 @@ namespace Origine.BGDatabase
 
             if (count == 0) return null;
 
+            // var TempList = new List<byte>(4 + KeysList.Count + ValuesList.Count);
             TempList.AddRange(BGFieldInt.ValueToBytes(count));
             TempList.AddRange(KeysList);
             TempList.AddRange(ValuesList);
@@ -478,10 +481,10 @@ namespace Origine.BGDatabase
         //                                              Support
         //================================================================================================
         //safe-to-use in multi-threaded environment 
-        private static HashSet<Type> keyFieldExclusions;
         private static List<Type> allKeyFields;
         private static List<Type> allValueFields;
 
+        //used by test code only?
         public static List<Type> AllKeyFields
         {
             get
@@ -497,6 +500,7 @@ namespace Origine.BGDatabase
             }
         }
 
+        //used by test code only?
         public static List<Type> AllValueFields
         {
             get
@@ -512,58 +516,27 @@ namespace Origine.BGDatabase
             }
         }
 
-        private static HashSet<Type> KeyFieldExclusions =>
-            //basically all classes with floating point fields
-            keyFieldExclusions ?? (keyFieldExclusions = new HashSet<Type>
-            {
-                typeof(BGFieldBounds),
-                typeof(BGFieldColor),
-                typeof(BGFieldDouble),
-                typeof(BGFieldDecimal),
-                typeof(BGFieldFloat),
-                typeof(BGFieldQuaternion),
-                typeof(BGFieldRay),
-                typeof(BGFieldRay2d),
-                typeof(BGFieldRect),
-                typeof(BGFieldVector2),
-                typeof(BGFieldVector3),
-                typeof(BGFieldVector4),
-                typeof(BGFieldEnumList),
-                typeof(BGFieldGradient)
-            });
-
-        //this is a bad method, cause supported fields should be enumerated, rather than excluding from all fields 
-        public static bool IsFieldSupportedAsKey(Type fieldType)
+        private static readonly HashSet<Type> SupportedKeyFields = new HashSet<Type>()
         {
-            //should be field
-            if (!typeof(BGField).IsAssignableFrom(fieldType)) return false;
-            //no calc fields
-            if (typeof(BGFieldCalcI).IsAssignableFrom(fieldType)) return false;
-            //no programmable fields
-            if (typeof(BGFieldCodedI).IsAssignableFrom(fieldType)) return false;
-            //no assets
-            if (typeof(BGAssetLoaderA.WithLoaderI).IsAssignableFrom(fieldType)) return false;
-            //no relations
-            if (typeof(BGAbstractRelationI).IsAssignableFrom(fieldType)) return false;
-            //no references
-            if (typeof(BGSceneObjectReferenceI).IsAssignableFrom(fieldType)) return false;
-            //no lists
-            if (typeof(BGListI).IsAssignableFrom(fieldType)) return false;
-            //no arrays
-            if (typeof(BGArrayI).IsAssignableFrom(fieldType)) return false;
-            //no nullable structs
-            if (typeof(BGStructNullableI).IsAssignableFrom(fieldType)) return false;
-            //no hashmap
-            if (typeof(BGFieldHashtable) == fieldType) return false;
-            //no animation curve
-            if (fieldType.FullName.StartsWith("Origine.BGDatabase.BGFieldAnimationCurve")) return false;
-            //no floating point 
-            if (KeyFieldExclusions.Contains(fieldType)) return false;
+            typeof(BGFieldBool),
+            typeof(BGFieldByte),
+            typeof(BGFieldGuid),
+            typeof(BGFieldInt),
+            typeof(BGFieldLong),
+            // typeof(BGFieldDateTime),
+            typeof(BGFieldShort),
+            typeof(BGFieldString),
+            typeof(BGFieldText),
+            typeof(BGFieldId),
+            typeof(BGFieldEnum),
+            typeof(BGFieldEnumByte),
+            typeof(BGFieldEnumShort),
+            typeof(BGFieldKeyCode),
+        };
 
-            return true;
-        }
+        public static bool IsFieldSupportedAsKey(Type fieldType) => SupportedKeyFields.Contains(fieldType);
 
-        //this is a bad method, cause supported fields should be enumerated, rather than excluding from all fields
+        //this is a bad method because supported fields should be enumerated, rather than excluding from all fields
         public static bool IsFieldSupportedAsValue(Type fieldType)
         {
             //should be field
@@ -588,12 +561,17 @@ namespace Origine.BGDatabase
             if (typeof(BGFieldEnumList) == fieldType) return false;
             //no arrays (do not pass QA tests because of empty array)
             if (typeof(BGArrayI).IsAssignableFrom(fieldType)) return false;
+            //no 2d arrays
+            if (typeof(BGFieldBool2d) == fieldType) return false;
 
 
             //no class fields
             //no animationCurve
             if (fieldType.FullName.StartsWith("Origine.BGDatabase.BGFieldAnimationCurve")) return false;
             if (typeof(BGFieldGradient) == fieldType) return false;
+
+            //no meta ref
+            if (typeof(BGFieldMetaReference) == fieldType) return false;
 
             return true;
         }
@@ -669,31 +647,29 @@ namespace Origine.BGDatabase
             return BGField.Create(meta, type, BGId.NewId, name, config == null ? new ArraySegment<byte>(Array.Empty<byte>()) : new ArraySegment<byte>(config), false, null, null, false);
         }
 
-        /// <inheritdoc/>
-        public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
         {
-            if (fromEntityIndex == -1 || fromField.IsDeleted) return;
-            var index = Meta.FindEntityIndex(toEntityId);
-            if (index == -1) return;
-
-            var otherField = (BGFieldHashtable)fromField;
-            var otherValue = otherField[fromEntityIndex];
-            if (otherValue == null || otherValue.Count == 0) ClearValueNoEvent(index);
-            else
+            request.Copy(this, () =>
             {
-                var keyDelegate = KeyDelegate;
-                var valueDelegate = ValueDelegate;
+                var otherValue = ((BGFieldHashtable)request.FromField)[request.FromEntityIndex];
+                if (otherValue == null || otherValue.Count == 0) ClearValueNoEvent(request.ToEntityIndex);
+                else
+                {
+                    var keyDelegate = KeyDelegate;
+                    var valueDelegate = ValueDelegate;
 
-                var keyIsValue = keyDelegate.ValueType.IsValueType;
-                var keyIsCloneable = !keyIsValue && typeof(ICloneable).IsAssignableFrom(keyDelegate.ValueType);
-                var valueIsValue = valueDelegate.ValueType.IsValueType;
-                var valueIsCloneable = !valueIsValue && typeof(ICloneable).IsAssignableFrom(valueDelegate.ValueType);
+                    var keyIsValue = keyDelegate.ValueType.IsValueType;
+                    var keyIsCloneable = !keyIsValue && typeof(ICloneable).IsAssignableFrom(keyDelegate.ValueType);
+                    var valueIsValue = valueDelegate.ValueType.IsValueType;
+                    var valueIsCloneable = !valueIsValue && typeof(ICloneable).IsAssignableFrom(valueDelegate.ValueType);
 
-                var result = new Hashtable(otherValue.Count);
-                foreach (DictionaryEntry entry in otherValue) result[Clone(keyIsValue, keyIsCloneable, entry.Key)] = Clone(valueIsValue, valueIsCloneable, entry.Value);
+                    var result = new Hashtable(otherValue.Count);
+                    foreach (DictionaryEntry entry in otherValue) result[Clone(keyIsValue, keyIsCloneable, entry.Key)] = Clone(valueIsValue, valueIsCloneable, entry.Value);
 
-                Store[index] = result;
-            }
+                    StoreSet(request.ToEntityIndex, result);
+                }
+            });
         }
 
         private static object Clone(bool isValue, bool isCloneable, object obj)

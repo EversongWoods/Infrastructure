@@ -1,16 +1,18 @@
 /*
 <copyright file="BGFilterFunctionGroup.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public partial class BGFilterFunctionGroup : BGFilterFunctionA
     {

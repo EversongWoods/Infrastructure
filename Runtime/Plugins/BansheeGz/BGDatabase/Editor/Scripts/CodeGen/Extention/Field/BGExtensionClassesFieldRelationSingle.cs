@@ -1,35 +1,40 @@
 /*
 <copyright file="BGExtensionClassesFieldRelationSingle.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 namespace Origine.BGDatabase.Editor
 {
-    [BGExtensionClassesGenerator.FieldBuilder(FieldTypes = new[] { typeof(BGFieldRelationSingle) })]
+    [BGExtensionClassesGenerator.FieldBuilder(FieldTypes = new[] { typeof(BGFieldRelationSingleContract) })]
     public class BGExtensionClassesFieldRelationSingle : BGExtensionClassesField, BGExtensionClassesField.CustomFieldTypeProvider
     {
-        private BGFieldRelationSingle relation;
+        private BGFieldRelationSingleContract relation;
         private BGExtensionClassesGenerator generator;
 
-        public override void Init(BGField field, string name, BGExtensionClassesGenerator generator)
+        public override void Init(BGField field, BGExtensionClassesGenerator generator)
         {
-            base.Init(field, name, generator);
+            base.Init(field, generator);
             this.generator = generator;
-            relation = (BGFieldRelationSingle)field;
+            relation = (BGFieldRelationSingleContract)field;
 
             Type = generator.GetMetaClass(relation.To);
 
-            var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(name);
-
+            var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldName(generator.GetFieldName(field), generator.Addon.InitializationStrategy);
+            var handler = BGExtensionClassesOptimizationFactory.GetFieldOptimization(generator.Addon, field);
+            
             Getter = b =>
             {
-                b.AppendLine("return ($) $[Index];", Type, fieldPropertyName);
+                generator.CheckForDelete(b);
+                if (handler != null) handler.GetterMethod(b);
+                else b.AppendLine("return ($) $[Index];", Type, fieldPropertyName);
             };
             if (!generator.IsReadonly(field))
                 Setter = b =>
                 {
-                    b.AppendLine("$[Index] = value;", fieldPropertyName);
+                    generator.CheckForDelete(b);
+                    if (handler != null) handler.SetterMethod(b);
+                    else b.AppendLine("$[Index] = value;", fieldPropertyName);
                 };
         }
 

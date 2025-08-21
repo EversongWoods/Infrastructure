@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -21,6 +21,7 @@ namespace Origine.BGDatabase
         protected readonly BGSyncIdConfig IdConfig;
         protected readonly BGSyncRelationsConfig RelationsConfig;
         protected readonly bool PrintWarnings;
+        protected BGSyncAssetsConfig AssetsConfig;
 
         //do not remove it!! it's used by legacy code
         protected BGSyncA(BGLogger logger, BGRepo mainRepo, BGMergeSettingsEntity entitySettings, BGMergeSettingsMeta metaSettings) : this(logger, mainRepo, entitySettings, metaSettings, null)
@@ -133,9 +134,10 @@ namespace Origine.BGDatabase
                 else
                 {
                     //merge
-                    //we should exclude non existing metas and fields from settings
+                    //we should exclude non-existing metas and fields from settings
                     var settingsClone = (BGMergeSettingsEntity)EntitySettings.Clone();
                     settingsClone.RemoveNotExistent(repo, readerInfo(repo));
+                    AssetsConfig?.RemoveAssetFieldsPassedByValue(repo, settingsClone);
                     new BGMergerEntity(Logger, repo, MainRepo, settingsClone).Merge();
 
                     //sort

@@ -1,15 +1,17 @@
 /*
 <copyright file="BGDataSourceModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
     //do not make fields readonly!!!
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public partial class BGDataSourceModel : BGObjectWithNameI, ISerializationCallbackReceiver
     {

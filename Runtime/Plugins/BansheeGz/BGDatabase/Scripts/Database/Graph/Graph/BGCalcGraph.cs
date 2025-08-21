@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcGraph.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -70,13 +70,18 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Get unit with provided index
         /// </summary>
-        public BGCalcUnitI GetUnit(int index) => units[index];
+        public BGCalcUnitI GetUnit(int index)
+        {
+            EnsureGraphIsLoaded();
+            return units[index];
+        }
 
         /// <summary>
         /// Find first unit using provided filter
         /// </summary>
         public BGCalcUnitI FindUnit(Predicate<BGCalcUnitI> filter = null)
         {
+            EnsureGraphIsLoaded();
             for (var i = 0; i < units.Count; i++)
             {
                 var unit = units[i];
@@ -91,6 +96,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public List<BGCalcUnitI> FindUnits(Predicate<BGCalcUnitI> filter = null, List<BGCalcUnitI> result = null)
         {
+            EnsureGraphIsLoaded();
             var list = result ?? new List<BGCalcUnitI>();
             for (var i = 0; i < units.Count; i++)
             {
@@ -123,7 +129,7 @@ namespace Origine.BGDatabase
             if (units.Count >= byte.MaxValue) throw new Exception($"Maximum number of units [{MaxUnitsNumber}] was already added!");
             if (unit is BGCalcUnitGraphStart start)
             {
-                if (startUnit != null) throw new Exception("Can not add a start node cause start node already added!");
+                if (startUnit != null) throw new Exception("Can not add a start node because start node already added!");
                 startUnit = start;
             }
 
@@ -389,7 +395,7 @@ namespace Origine.BGDatabase
         //=======================================================================
         //                          Equals
         //=======================================================================
-        protected bool Equals(BGCalcGraph other)
+        public bool IsEqual(BGCalcGraph other)
         {
             if (!BGCalcVarContainerBaseA<BGCalcVar>.IsEqual(GetVars(), other.GetVars())) return false;
             if (units.Count != other.units.Count) return false;
@@ -397,7 +403,7 @@ namespace Origine.BGDatabase
             {
                 var unit = units[i];
                 var unit2 = other.units[i];
-                if (!Equals(unit, unit2)) return false;
+                if (!unit.IsEqual(unit2)) return false;
             }
 
             return true;
@@ -408,13 +414,11 @@ namespace Origine.BGDatabase
             if (ReferenceEquals(null, obj)) return false;
             if (ReferenceEquals(this, obj)) return true;
             if (obj.GetType() != GetType()) return false;
-            return Equals((BGCalcGraph)obj);
+            if (!(obj is BGCalcGraph typed)) return false;
+            return IsEqual(typed);
         }
 
-        public override int GetHashCode()
-        {
-            return units != null ? units.GetHashCode() : 0;
-        }
+        public override int GetHashCode() => units != null ? units.GetHashCode() : 0;
 
         //=======================================================================
         //                          Static

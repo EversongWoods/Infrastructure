@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAbstractRelationI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -20,6 +20,11 @@ namespace Origine.BGDatabase
         List<BGEntity> GetRelatedIn(BGId entityId, List<BGEntity> result = null);
 
         /// <summary>
+        /// get list of entities, which refer to entity with specified id
+        /// </summary>
+        List<T> GetRelatedInGeneric<T>(BGId entityId, List<T> result = null) where T : BGEntity;
+
+        /// <summary>
         /// get list of entities, which refer to entities with specified ids
         /// </summary>
         List<BGEntity> GetRelatedIn(HashSet<BGId> entityIds, List<BGEntity> result = null);
@@ -33,5 +38,7 @@ namespace Origine.BGDatabase
         /// clear all values, which use any value from entityIds as it's target 
         /// </summary>
         void ClearToValue(HashSet<BGId> entityIds);
+        
+        bool IsReversedListOrderIgnored { get; set; }
     }
 }

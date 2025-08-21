@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCodeGenInterface.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,6 +13,7 @@ namespace Origine.BGDatabase.Editor
     public class BGCodeGenInterface 
     {
         private readonly List<Property> fields = new List<Property>();
+        private readonly List<Method> methods = new List<Method>();
         public string[] AllImport;
         public string[] Extends;
         public string Package;
@@ -81,10 +82,12 @@ namespace Origine.BGDatabase.Editor
             using (builder.Braces)
             {
                 foreach (var field in fields) field.Build(builder);
+                foreach (var method in methods) method.Build(builder);
             }
         }
 
         public void Add(Property property) => fields.Add(property);
+        public void Add(Method method) => methods.Add(method);
 
         /*
         public void AppendLine(string line, params object[] args)
@@ -120,6 +123,24 @@ namespace Origine.BGDatabase.Editor
         */
 
 
+        public class Method
+        {
+            public string MethodName;
+            public string ReturnType;
+            public BGCodeGenClass.MethodArg[] MethodArgs;
+
+            public Method(string methodName, string returnType, params BGCodeGenClass.MethodArg[] methodArgs)
+            {
+                MethodName = methodName;
+                ReturnType = returnType;
+                MethodArgs = methodArgs;
+            }
+
+            public void Build(BGCodeGenBuilder.BuilderI b)
+            {
+                b.AppendLine("$ $($);", ReturnType, MethodName, BGCodeGenClass.MethodArg.ParamsAsString(MethodArgs));
+            }
+        }
         public class Property
         {
             public enum PropertyTypeEnum

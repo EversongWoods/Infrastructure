@@ -1,11 +1,12 @@
 /*
 <copyright file="BGEditorAssemblyExtensions.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.U2D;
 
 namespace Origine.BGDatabase.Editor
 {
@@ -16,24 +17,7 @@ namespace Origine.BGDatabase.Editor
             if (value == null) field.SetStoredValue(entityIndex, null);
             else
             {
-                BGAssetLoaderManagerA loaderManager;
-                switch (field.AssetLoader)
-                {
-                    case BGAssetLoaderResources _:
-                        loaderManager = new BGAssetLoaderManagerResources();
-                        break;
-                    case BGAssetLoaderAddressables _:
-                        loaderManager = new BGAssetLoaderManagerAddressables();
-                        break;
-                    default:
-                        loaderManager = BGAssetLoaderManagerA.GetManager(field.AssetLoader.GetType());
-                        break;
-                }
-
-                if (loaderManager == null) throw new BGException("Can not assign field value: can not create asset loader manager");
-
-                var path = loaderManager.ResolvePath(field.AssetLoader, value);
-                if (path == null) throw new BGException("Can not resolve path/address for asset $ using loader $ - path is null", value, loaderManager.GetType().Name);
+                var path = ResolvePath(field.AssetLoader, value);
 
                 switch (field)
                 {
@@ -49,17 +33,17 @@ namespace Origine.BGDatabase.Editor
 
                         var typedField = (BGFieldUnitySprite)(object)field;
 
-                        if ((AssetImporter.GetAtPath(path) as TextureImporter).spriteImportMode != SpriteImportMode.Multiple)
+                        if ((AssetImporter.GetAtPath(assetPath) as TextureImporter).spriteImportMode != SpriteImportMode.Multiple)
                         {
                             //single
                             ExitIfConstraintIsInvalid(typedField, BGFieldUnitySprite.LocationConstraintEnum.Single);
-                            field.SetStoredValue(entityIndex, assetPath);
+                            field.SetStoredValue(entityIndex, path);
                         }
                         else
                         {
                             //multiple
                             ExitIfConstraintIsInvalid(typedField, BGFieldUnitySprite.LocationConstraintEnum.Multiple);
-                            var spriteLocation = new BGFieldUnitySprite.SpriteLocation(BGFieldUnitySprite.LocationEnum.Multiple, assetPath, sprite.name);
+                            var spriteLocation = new BGFieldUnitySprite.SpriteLocation(BGFieldUnitySprite.LocationEnum.Multiple, path, sprite.name);
 
                             var fullPath = spriteLocation.FullPath;
                             field.SetStoredValue(entityIndex, fullPath);
@@ -111,6 +95,40 @@ namespace Origine.BGDatabase.Editor
                     }
                 }
             }
+        }
+
+        public static void SetAsset(this BGFieldUnitySprite field, int entityIndex, SpriteAtlas atlas, string spriteName) 
+        {
+            if (atlas == null || string.IsNullOrEmpty(spriteName)) field.SetStoredValue(entityIndex, null);
+            else
+            {
+                var path = ResolvePath(field.AssetLoader, atlas);
+                if (atlas.GetSprite(spriteName) == null) throw new BGException($"There is no sprite with name {spriteName} in provided sprite atlas");
+                field.SetAssetPath(entityIndex, new BGFieldUnitySprite.SpriteLocation(BGFieldUnitySprite.LocationEnum.SpriteAtlas, path, spriteName).FullPath);
+            }
+        }
+
+        public static string ResolvePath<T>(BGAssetLoaderA loader, T value) where T : Object
+        {
+            BGAssetLoaderManagerA loaderManager;
+            switch (loader)
+            {
+                case BGAssetLoaderResources _:
+                    loaderManager = new BGAssetLoaderManagerResources();
+                    break;
+                case BGAssetLoaderAddressables _:
+                    loaderManager = new BGAssetLoaderManagerAddressables();
+                    break;
+                default:
+                    loaderManager = BGAssetLoaderManagerA.GetManager(loader.GetType());
+                    break;
+            }
+
+            if (loaderManager == null) throw new BGException("Can not assign field value: can not create asset loader manager");
+
+            var path = loaderManager.ResolvePath(loader, value);
+            if (string.IsNullOrEmpty(path)) throw new BGException("Can not resolve path/address for asset $ using loader $ - path is null", value, loaderManager.GetType().Name);
+            return path;
         }
 
         private static void ExitIfConstraintIsInvalid(BGFieldUnitySprite spriteField, BGFieldUnitySprite.LocationConstraintEnum constraint)

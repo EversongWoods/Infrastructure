@@ -1,6 +1,6 @@
 /*
-<copyright file="BGLocalizationLoadedRepos.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+<copyright file="BGLocalizationReposCache.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -26,7 +26,7 @@ namespace Origine.BGDatabase
         {
             if (context == null)
             {
-                Debug.Log("Unable to load localized data, cause context is null");
+                Debug.Log("Unable to load localized data because the context is null");
                 return null;
             }
 
@@ -35,13 +35,13 @@ namespace Origine.BGDatabase
 
             if (string.IsNullOrEmpty(locale))
             {
-                Debug.Log("Unable to load localized data, cause locale is null");
+                Debug.Log("Unable to load localized data because the locale is null");
                 return null;
             }
 
             if (structure.Find(locale) == null)
             {
-                Debug.Log(BGUtil.Format("Unable to load localized data, cause locale [$] is not found", locale));
+                Debug.Log(BGUtil.Format("Unable to load localized data because the locale [$] is not found", locale));
                 return null;
             }
 
@@ -93,7 +93,7 @@ namespace Origine.BGDatabase
             var loadAll = context.PushFieldsConfig.LoadPartitionsMode == BGLocalizationLoadingContext.LoadPartitionsModeEnum.LoadAll;
 
             var partitionAddon = structure.Repo.Addons.Get<BGAddonPartition>();
-            if (partitionAddon == null || !partitionAddon.Enabled) return;
+            if (partitionAddon == null || !partitionAddon.EnabledHorizontal) return;
 
             var settings = new BGMergeSettingsEntity()
             {
@@ -104,10 +104,10 @@ namespace Origine.BGDatabase
             partitionMeta.ForEachEntity(entity =>
             {
                 BGRepo partitionRepo = null;
-                var partitionLocaleKey = new PartitionLocaleKey(locale, entity.Id);
+                var partitionLocaleKey = new PartitionLocaleKey(locale, entity);
                 if (context.NotMain || !partition2Repo.TryGetValue(partitionLocaleKey, out partitionRepo))
                 {
-                    var keys = BGUtil.Concat(BGAddonLocalization.GetLocalePaths(locale), BGAddonPartition.GetPartitionPaths(entity.Id));
+                    var keys = BGUtil.Concat(BGAddonLocalization.GetLocalePaths(locale), new []{BGAddonPartition.GetPartitionPath(null, entity, null)});
                     var partitionContent = LoadContent(structure.Repo, loader, keys, context.ErrorIfNotFound, context.BasePath);
                     if (partitionContent != null)
                     {
@@ -193,10 +193,7 @@ namespace Origine.BGDatabase
             partition2Repo.Clear();
         }
 
-        public static bool IsLoaded(string locale)
-        {
-            return locale2Repo.ContainsKey(locale);
-        }
+        public static bool IsLoaded(string locale) => locale2Repo.ContainsKey(locale);
 
         public static void ForEachLoadedLocale(Action<string, BGRepo> action)
         {
@@ -208,7 +205,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public static void Load<T>(BGFieldLocaleA<T> field) //where T : Object
         {
-            if (!BGRepo.DefaultRepo(field.Meta.Repo)) throw new Exception("Can not load a field, cause field's repo is not main repo");
+            if (!BGRepo.DefaultRepo(field.Meta.Repo)) throw new Exception("Can not load the field because the field's repo is not the main repo");
 
             var delegateRepo = BGUtil.Get(locale2Repo, field.Name);
             if (delegateRepo == null)
@@ -221,11 +218,11 @@ namespace Origine.BGDatabase
                 );
             }
 
-            if (delegateRepo == null) throw new BGException("Can not load localized values for $ field, cause locale repo can not be loaded", field.FullName);
+            if (delegateRepo == null) throw new BGException("Can not load localized values for the $ field because the locale repo can not be loaded", field.FullName);
             var delegateMeta = delegateRepo[field.MetaId];
-            if (delegateMeta == null) throw new BGException("Can not load localized values for $ field, cause locale repo's meta is not found", field.FullName);
+            if (delegateMeta == null) throw new BGException("Can not load localized values for the $ field because the locale repo's meta is not found", field.FullName);
             var delegateField = delegateMeta.GetField(field.Id, false);
-            if (delegateField == null) throw new BGException("Can not load localized values for $ field, cause locale repo meta field is not found", field.FullName);
+            if (delegateField == null) throw new BGException("Can not load localized values for the $ field because the locale repo meta field is not found", field.FullName);
 
             field.Repo.Events.WithEventsDisabled(() =>
             {
@@ -250,12 +247,12 @@ namespace Origine.BGDatabase
 
         public static BGRepo LoadPartitionRepo(PartitionLocaleKey partitionLocaleKey, BGRepo repo, BGLoaderForRepo loader)
         {
-            var partitionId = partitionLocaleKey.PartitionId;
+            var partition = partitionLocaleKey.Partition;
             var locale = partitionLocaleKey.Locale;
             BGRepo partitionRepo;
             if (!partition2Repo.TryGetValue(partitionLocaleKey, out partitionRepo))
             {
-                var paths = BGUtil.Concat(BGAddonLocalization.GetLocalePaths(locale), BGAddonPartition.GetPartitionPaths(partitionId));
+                var paths = BGUtil.Concat(BGAddonLocalization.GetLocalePaths(locale),new string[]{BGAddonPartition.GetPartitionPath(null,partition, null)});
                 var content = LoadContent(repo, loader, paths, true, null);
                 // if (content == null) throw new BGException("Can not load partition $ for $ locale: file path is $ ", partitionEntity.Name, locale, partitionPath);
                 partitionRepo = new BGRepo(content);
@@ -274,17 +271,17 @@ namespace Origine.BGDatabase
         public class PartitionLocaleKey
         {
             public readonly string Locale;
-            public readonly BGId PartitionId;
+            public readonly BGEntity Partition;
 
-            public PartitionLocaleKey(string locale, BGId partitionId)
+            public PartitionLocaleKey(string locale, BGEntity partition)
             {
                 Locale = locale;
-                PartitionId = partitionId;
+                Partition = partition;
             }
 
             protected bool Equals(PartitionLocaleKey other)
             {
-                return Locale == other.Locale && PartitionId.Equals(other.PartitionId);
+                return Locale == other.Locale && Partition.Id.Equals(other.Partition.Id);
             }
 
             public override bool Equals(object obj)
@@ -297,7 +294,7 @@ namespace Origine.BGDatabase
 
             public override int GetHashCode()
             {
-                unchecked { return ((Locale != null ? Locale.GetHashCode() : 0) * 397) ^ PartitionId.GetHashCode(); }
+                unchecked { return ((Locale != null ? Locale.GetHashCode() : 0) * 397) ^ Partition.Id.GetHashCode(); }
             }
 
             public static bool operator ==(PartitionLocaleKey left, PartitionLocaleKey right)

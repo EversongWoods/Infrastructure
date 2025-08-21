@@ -1,18 +1,18 @@
 /*
 <copyright file="BGCalcWindow.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-
+using System.Reflection;
 using UnityEditor;
-
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     public class BGCalcWindow : EditorWindow
     {
         public static BGCalcWindow LastWindow;
@@ -27,30 +27,18 @@ namespace Origine.BGDatabase.Editor
         {
             if (context?.Graph == null)
             {
-                BGEditorUtility.ExitOk("Can not open a graph, cause the graph is null. Try to reload BGDatabase window");
+                BGEditorUtility.ShowInfo("Can not open the graph because the graph is null. Try to reload BGDatabase window");
                 return;
             }
-            try
-            {
-                var window = GetWindow<BGCalcWindow>();
-                window.Init(context, onChange);
-                window.Show();
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError(ex);
-            }
+
+            var window = GetWindow<BGCalcWindow>();
+            window.Init(context, onChange);
+            window.Show();
         }
 
-        private void OnEnable()
-        {
-            MarkWindowObsolete();
-        }
+        private void OnEnable() => MarkWindowObsolete();
 
-        private void OnFocus()
-        {
-            LastWindow = this;
-        }
+        private void OnFocus() => LastWindow = this;
 
         private void OnDisable()
         {
@@ -116,16 +104,13 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        private void Release()
-        {
-            graphView?.Release();
-        }
+        private void Release() => graphView?.Release();
 
         private void MarkWindowObsolete()
         {
             invalidContent = true;
             rootVisualElement.Clear();
-            var label = new Label("Please, re-open this window, cause the context was lost!")
+            var label = new Label("Please re-open this window because the context was lost!")
             {
                 style =
                 {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldCalcValue.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -352,7 +352,7 @@ namespace Origine.BGDatabase
                 }
             }
 
-            if (config.Graph?.units != null && config.Graph.units.Count > 0)
+            if (config.Graph?.units?.Count > 0)
             {
                 graph = BGCalcGraph.ExistingGraph();
                 config.Graph.ToGraph(graph);
@@ -367,7 +367,11 @@ namespace Origine.BGDatabase
         //================================================================================================
         protected bool Equals(BGFieldCalcValue other)
         {
-            return Equals(field, other.field) && Equals(entity, other.entity) && Equals(graph, other.graph) && Equals(vars, other.vars);
+            var equals = Equals(field, other.field);
+            var b = Equals(entity, other.entity);
+            var equals1 = Equals(graph, other.graph);
+            var b1 = Equals(vars, other.vars);
+            return equals && b && equals1 && b1;
         }
 
         public override bool Equals(object obj)

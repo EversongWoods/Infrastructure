@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldBounds.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,10 +13,10 @@ namespace Origine.BGDatabase
     /// bounds Field 
     /// </summary>
     [FieldDescriptor(Name = "bounds", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerBounds")]
-    public partial class BGFieldBounds : BGFieldCachedStructA<Bounds>
+    public partial class BGFieldBounds : BGFieldCachedStructA<Bounds>, BGFieldBoundsContract
     {
         public const ushort CodeType = 60;
-        
+
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
@@ -95,6 +95,40 @@ namespace Origine.BGDatabase
                     center = center,
                     extents = extends
                 };
+            }
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (Size * i);
+                    var center = Vector3.zero;
+                    center.x = BitConverter.ToSingle(array, startIndex);
+                    center.y = BitConverter.ToSingle(array, startIndex + 4);
+                    center.z = BitConverter.ToSingle(array, startIndex + 8);
+
+                    var extends = Vector3.zero;
+                    extends.x = BitConverter.ToSingle(array, startIndex + 12);
+                    extends.y = BitConverter.ToSingle(array, startIndex + 16);
+                    extends.z = BitConverter.ToSingle(array, startIndex + 20);
+
+                    StoreItems[i] = new Bounds
+                    {
+                        center = center,
+                        extents = extends
+                    };
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (Size * i), Size));
             }
         }
 

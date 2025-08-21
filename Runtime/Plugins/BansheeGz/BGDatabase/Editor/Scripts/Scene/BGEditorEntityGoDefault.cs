@@ -1,6 +1,6 @@
 /*
 <copyright file="BGEditorEntityGoDefault.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -43,7 +43,7 @@ namespace Origine.BGDatabase.Editor
             entityGo = context.EntityGo;
             serializedObject = context.SerializedObject;
             repaint = context.Repaint;
-            BGStyle.Init();
+            // BGStyle.Init();
             numberLabelStyle = null;
 
             BGRepo.DefaultEvents.On = true;
@@ -92,16 +92,10 @@ namespace Origine.BGDatabase.Editor
             if (BGRepoWindow.Active) BGEditorUtility.InvokeDelayed(1, () => BGRepoWindow.Instance.MarkRepoSaved(), null);
         }
 
-        private void RepaintWindow(object sender, BGEventArgsAnyChange e)
-        {
-            repaint();
-        }
+        private void RepaintWindow(object sender, BGEventArgsAnyChange e) => repaint();
 
 
-        public virtual void Gui()
-        {
-            EntityGui();
-        }
+        public virtual void Gui() => EntityGui();
 
 
         //======================================================================================
@@ -117,14 +111,17 @@ namespace Origine.BGDatabase.Editor
                 return;
             }
 
+            /*
+             //this can not happen anymore
             var disconnected = BGRepo.I.Addons.Has<BGAddonLazyLoad>() && BGRepo.I.Addons.Get<BGAddonLazyLoad>().DisconnectEntity;
-            if (disconnected && !BGRepo.I.LazyLoaded)
+            if (disconnected)
             {
                 BGEditorUtility.HelpBox("Entity is disconnected from database, due to LazyLoad addon settings.", MessageType.Warning);
                 if (GUILayout.Button("Connect", BGStyle.Button)) BGRepo.I.LazyLoad();
 
                 return;
             }
+            */
 
             serializedObject.Update();
             var meta = entityGo.Meta;
@@ -147,9 +144,13 @@ namespace Origine.BGDatabase.Editor
                         {
                             if (BGEditorUtility.Button(meta == null ? "None" : meta.Name))
                             {
-                                var tree = new BGTreeViewMeta(MetaTreeConfig);
+                                var tree = new BGTreeViewMeta(MetaTreeConfig)
+                                {
+                                    UseScrollView = true,
+                                    HeightProvider = () => 500,
+                                };
 
-                                BGPopup.Popup("Select meta", 450, 400, popup => { tree.Gui(); }, popup =>
+                                BGPopup.Popup("Select meta", 450, 500, popup => { tree.Gui(); }, popup =>
                                 {
                                     tree.OnSelect = m =>
                                     {
@@ -182,6 +183,7 @@ namespace Origine.BGDatabase.Editor
                                 if (initWithFirst) SetEntityId(serializedObject, null);
                                 property.boolValue = initWithFirst;
                             });
+                            EditorApplication.RepaintHierarchyWindow();
                             GUIUtility.ExitGUI();
                         }
                     });
@@ -217,10 +219,10 @@ namespace Origine.BGDatabase.Editor
 
                             using (BGUsingEditor.DisableGUI(entity == null))
                             {
-                                if (GUILayout.Button("Copy", BGStyle.Button, GUILayout.Width(40))) BGEditorUtility.CopyToClipboard(entity.Id.ToString());
+                                if (GUILayout.Button("Copy", BGStyle.Button, GUILayout.Width(44))) BGEditorUtility.CopyToClipboard(entity.Id.ToString());
                             }
 
-                            if (GUILayout.Button("Paste", BGStyle.Button, GUILayout.Width(42)))
+                            if (GUILayout.Button("Paste", BGStyle.Button, GUILayout.Width(46)))
                             {
                                 var clipboardValue = BGEditorUtility.GetClipboardValue();
                                 BGEditorUtility.ExitIf(clipboardValue == null || clipboardValue.Length != 22, "Clipboard does not have valid id value");
@@ -253,7 +255,7 @@ namespace Origine.BGDatabase.Editor
                                 {
                                     if (entityGo.MetaConstraint != null && entityGo.MetaConstraint.Id != newEntity.MetaId)
                                     {
-                                        BGEditorUtility.ShowInfo("Can not set entity, cause it has the wrong table(meta)!");
+                                        BGEditorUtility.ShowInfo("Can not set entity because it has the wrong table(meta)!");
                                         return;
                                     }
 
@@ -270,6 +272,8 @@ namespace Origine.BGDatabase.Editor
                                         properties[0].stringValue = newEntity.Id.ToString();
                                         properties[1].boolValue = false;
                                     });
+
+                                EditorApplication.RepaintHierarchyWindow();
                             });
                             GUI.enabled = oldEnabled;
                         });
@@ -304,9 +308,8 @@ namespace Origine.BGDatabase.Editor
                 //                                Fields
                 //==================================================================
                 ShowFields(entity);
-                
-                BGEntityNavigation.ProcessEffect(BGEntityNavigation.EffectOrigin.Inspector);
 
+                BGEntityNavigation.ProcessEffect(BGEntityNavigation.EffectOrigin.Inspector);
             });
         }
 
@@ -314,10 +317,7 @@ namespace Origine.BGDatabase.Editor
         {
             GUILayout.Space(4);
             if (entity == null)
-                BGEditorUtility.Vertical(BGStyle.TableBack, () =>
-                {
-                    BGEditorUtility.HelpBox("Entity is not identified. Choose entity to be able to edit fields.", MessageType.Info);
-                });
+                BGEditorUtility.Vertical(BGStyle.TableBack, () => { BGEditorUtility.HelpBox("Entity is not identified. Choose entity to be able to edit fields.", MessageType.Info); });
             else
             {
                 GUILayout.Label("Fields", BGStyle.TableName);
@@ -360,12 +360,24 @@ namespace Origine.BGDatabase.Editor
 
                         BGEditorUtility.Horizontal(() =>
                         {
-                            GUILayout.Label(field.Name, first ? BGStyle.CellHeader : BGStyle.CellHeaderLRB, labelOptions);
+                            GUILayout.Label(field.Name + (field is BGFieldNested ? " \u2192" : ""), first ? BGStyle.CellHeader : BGStyle.CellHeaderLRB, labelOptions);
                             BGFieldManagerA.GetManager(field.GetType()).Edit(context, field, entity, fieldContext);
                         });
 
                         first = false;
                     });
+                    if (!BGEditorPrefs.NoBackwardRelationNavigation)
+                    {
+                        var relations = BGReverseRelationColumn.GetReverseRelations(entity.Meta);
+                        foreach (var relation in relations)
+                        {
+                            BGEditorUtility.Horizontal(() =>
+                            {
+                                GUILayout.Label(relation.FullName + " \u21D2", BGStyle.CellHeaderLRB, labelOptions);
+                                new BGReverseRelationColumn(entity.Meta, relation, context, null).OnGui(entity, fieldContext);
+                            });
+                        }
+                    }
                 });
             }
         }
@@ -426,6 +438,7 @@ namespace Origine.BGDatabase.Editor
                 property.stringValue = newEntity?.Id.ToString();
                 entityGo.Entity = newEntity;
             });
+            EditorApplication.RepaintHierarchyWindow();
         }
 
         protected static void Change(SerializedObject serializedObject, string name, Action<SerializedProperty> action)
@@ -472,7 +485,7 @@ namespace Origine.BGDatabase.Editor
 
                 if (GUILayout.Button(entityMessage, BGStyle.CellButton, GUILayout.ExpandWidth(true)))
                     BGMetaManagerA.GetManager(meta.GetType())
-                        .ChoseObject(meta, entity => { Change(serializedObject, propertyName, p => p.stringValue = entity?.Id.ToString()); });
+                        .ChoseObject(meta, entity => Change(serializedObject, propertyName, p => p.stringValue = entity?.Id.ToString()));
             });
         }
 
@@ -480,11 +493,11 @@ namespace Origine.BGDatabase.Editor
 
         public static BGEntityViewContext Context => new BGEntityViewContext(BGEntityViewContext.ModeEnum.Editor, null);
 
-        public static BGFieldViewContext FieldContext => new BGFieldViewContext(FieldValueWidth, 21, 0, 1);
+        public static BGFieldViewContext FieldContext => new BGFieldViewContext(FieldValueWidth, BGEditorUtility.MinRowHeight, 0, 1);
 
         public static GUILayoutOption[] LabelOptions
         {
-            get { return new[] { GUILayout.Width(EditorGUIUtility.labelWidth + 4), GUILayout.Height(21) }; }
+            get { return new[] { GUILayout.Width(EditorGUIUtility.labelWidth + 4), GUILayout.Height(BGEditorUtility.MinRowHeight) }; }
         }
 
         public class BGEditorEntityGoContext

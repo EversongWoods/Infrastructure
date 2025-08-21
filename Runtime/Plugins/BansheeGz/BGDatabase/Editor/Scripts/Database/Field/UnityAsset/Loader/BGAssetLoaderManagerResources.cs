@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAssetLoaderManagerResources.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -37,7 +37,7 @@ namespace Origine.BGDatabase.Editor
         public override string ResolvePath(BGAssetLoaderA assetLoader, Object obj)
         {
             var path = AssetDatabase.GetAssetPath(obj);
-            BGException.ThrowIf(path == null, "Can not find path for $", obj);
+            BGException.ThrowIf(string.IsNullOrEmpty(path), "Can not find asset path for $", obj);
 
             var fileInfo = new FileInfo(path);
             BGException.ThrowIf(!fileInfo.Exists, "File at path $ does not exist", path);

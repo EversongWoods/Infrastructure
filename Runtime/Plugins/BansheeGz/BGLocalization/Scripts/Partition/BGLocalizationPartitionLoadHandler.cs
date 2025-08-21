@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationPartitionLoadHandler.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -34,7 +34,7 @@ namespace Origine.BGDatabase
 
             BGLocalizationReposCache.ForEachLoadedLocale((locale, localeRepo) =>
             {
-                var partitionRepo = BGLocalizationReposCache.LoadPartitionRepo(new BGLocalizationReposCache.PartitionLocaleKey(locale, partitionEntity.Id), repo, loader);
+                var partitionRepo = BGLocalizationReposCache.LoadPartitionRepo(new BGLocalizationReposCache.PartitionLocaleKey(locale, partitionEntity), repo, loader);
 
                 //transfer all data to main database
                 BGAddonPartition.Merge(partitionRepo, BGRepo.I, settings);
@@ -52,7 +52,7 @@ namespace Origine.BGDatabase
 
             BGLocalizationReposCache.ForEachLoadedLocale((locale, localeRepo) =>
             {
-                BGLocalizationReposCache.UnloadPartitionRepo(new BGLocalizationReposCache.PartitionLocaleKey(locale, partitionEntity.Id));
+                BGLocalizationReposCache.UnloadPartitionRepo(new BGLocalizationReposCache.PartitionLocaleKey(locale, partitionEntity));
                 var provider = new BGMetaPartitionModelLocalizationProvider(repo);
                 localeRepo.ForEachMeta(localeMeta =>
                 {

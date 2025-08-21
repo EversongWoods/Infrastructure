@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSettingsViewTranslation.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,6 +14,7 @@ namespace Origine.BGDatabase.Editor
 
         public override int Order => 1000;
 
+        private BGScrollView.DefaultScrollView scrollView;
         public override void Gui()
         {
             var addon = BGRepo.I.Addons.Get<BGAddonLocalization>();
@@ -23,13 +24,15 @@ namespace Origine.BGDatabase.Editor
                 return;
             }
 
-            var services = BGTranslationServiceA.TranslationServices;
-            foreach (var service in services)
-                BGEditorUtility.Vertical(BGStyle.Pane, () =>
+            if (scrollView == null)
+            {
+                scrollView = new BGScrollView.DefaultScrollView(() =>
                 {
-                    BGEditorUtility.Label(service.Name);
-                    service.SettingsViewGui();
-                });
+                    var services = BGTranslationServiceA.TranslationServices;
+                    foreach (var service in services) BGEditorUtility.TabPanel(service.Name, () => service.SettingsViewGui());
+                }, false,false);
+            }
+            scrollView.Gui();
         }
     }
 }

@@ -1,10 +1,12 @@
 /*
 <copyright file="BGPaneSettingsSaving.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
@@ -34,7 +36,13 @@ namespace Origine.BGDatabase.Editor
         private bool disableRightClickNavigation;
         private bool savePopupPosition;
         private bool enableRichText;
+        private bool doNotSyncActiveTable;
 
+        private bool showPopupEditorColumn;
+        private bool showPopupEditorOnAdd;
+        private bool noBackwardRelationNavigation;
+        private BGEditorPrefs.KeyConfig keyConfig;
+        private bool repaintEveryFrameInPlayMode;
         public BGPaneSettingsSaving()
         {
             UseScrollView = true;
@@ -155,6 +163,30 @@ namespace Origine.BGDatabase.Editor
 
                             BGSpriteEditor.ResetAssetBackgound();
                         });
+                    if (BGSettingsEditor.Ok)
+                    {
+                        BGEditorUtility.Horizontal(() =>
+                        {
+                            var coloringEnabled = BGColoringSettings.Enabled;
+                            BGEditorUtility.Label("Colorization enabled", 140);
+                            var newColoringEnabled = GUILayout.Toggle(coloringEnabled, "", BGStyle.Editor_toggle);
+                            if (coloringEnabled != newColoringEnabled)
+                            {
+                                BGEditorUtility.CatchException(() =>
+                                {
+                                    if (newColoringEnabled) BGColoringSettings.Enable();
+                                    else if (BGEditorUtility.Confirm("All colorization settings will be deleted! Continue?")) BGColoringSettings.Disable();
+                                });
+                            }
+
+                            using (BGUsingEditor.DisableGUI(!coloringEnabled))
+                            {
+                                if (BGEditorUtility.Button("Open settings")) BGColoringWindow.Open();
+                            }
+
+                            GUILayout.FlexibleSpace();
+                        });
+                    }
                 });
 
                 BGEditorUtility.TabPanel("Navigation", () =>
@@ -169,14 +201,29 @@ namespace Origine.BGDatabase.Editor
                         disableRightClickNavigation = b;
                         BGEditorPrefs.DisableRightClickNavigation = b;
                     });
-                    
+
                     BoolField("Ignore navigation history if current entity is not set", "" +
-                                                                           "If set to true, table will not be added to navigation history (back/forward buttons) " +
-                                                                           "if the current entity is not selected" +
-                                                                           " ", ignoreNavigationHistoryWithoutEntity, b =>
+                                                                                        "If set to true, table will not be added to navigation history (back/forward buttons) " +
+                                                                                        "if the current entity is not selected" +
+                                                                                        " ", ignoreNavigationHistoryWithoutEntity, b =>
                     {
                         ignoreNavigationHistoryWithoutEntity = b;
                         BGEditorPrefs.IgnoreNavigationHistoryWithoutEntity = b;
+                    });
+                });
+                BGEditorUtility.TabPanel("Popup row editor", () =>
+                {
+                    BoolField("Show editor column ", "If set to true, row editor column will be shown under 'Database' tab. " +
+                                                     "Row editor column contains a button, which can be used to open popup row editor",
+                        showPopupEditorColumn, b =>
+                        {
+                            showPopupEditorColumn = b;
+                            BGEditorPrefs.ShowPopupEditorColumn = b;
+                        });
+                    BoolField("Show editor on row adding", "If set to true, popup row editor will be shown after row is added", showPopupEditorOnAdd, b =>
+                    {
+                        showPopupEditorOnAdd = b;
+                        BGEditorPrefs.ShowPopupEditorOnAdd = b;
                     });
                 });
 
@@ -193,6 +240,80 @@ namespace Origine.BGDatabase.Editor
                         disableWarning = b;
                         BGEditorPrefs.DisableDeleteWarning = b;
                     });
+
+                    BGEditorUtility.Horizontal(() =>
+                    {
+                        BGEditorUtility.Label("Open multiline editor for string fields:");
+
+                        BGEditorUtility.Toggle("Enable", keyConfig.e, b =>
+                        {
+                            keyConfig.e = b;
+                            SetMultiLineConfig();
+                        });
+                        using (BGUsingEditor.DisableGUI(!keyConfig.e))
+                        {
+                            /*
+                                //way too slow
+                                using (BGUsingEditor.LabelWidth(30))
+                                {
+                                    BGEditorUtility.EnumPopup(new GUIContent("key"), multilineEditor.k, code =>
+                                    {
+                                        multilineEditor.k = code;
+                                        SetMultiLineConfig();
+                                    });
+                                }
+                            */
+                            BGEditorUtility.Label("key:");
+                            if (BGEditorUtility.Button(keyConfig.k.ToString(), 100))
+                            {
+                                var list = new KeyCodeList(keyConfig.k);
+                                const int popupHeight = 500;
+                                list.HeightProvider = () => popupHeight;
+                                BGPopup.Popup("Select key code", 200, popupHeight, popup =>
+                                {
+                                    if (list.OnSelect == null)
+                                    {
+                                        list.OnSelect = code =>
+                                        {
+                                            keyConfig.k = code;
+                                            SetMultiLineConfig();
+                                            popup.Close();
+                                        };
+                                    }
+                                    list.Gui();
+                                });
+                            }
+
+                            BGEditorUtility.Toggle("+control", keyConfig.c, b =>
+                            {
+                                keyConfig.c = b;
+                                SetMultiLineConfig();
+                            });
+                            BGEditorUtility.Toggle("+shift", keyConfig.s, b =>
+                            {
+                                keyConfig.s = b;
+                                SetMultiLineConfig();
+                            });
+                            BGEditorUtility.Toggle("+alt", keyConfig.a, b =>
+                            {
+                                keyConfig.a = b;
+                                SetMultiLineConfig();
+                            });
+                        }
+
+                        if (BGEditorUtility.Button("Reset to defaults"))
+                        {
+                            keyConfig.e = false;
+                            keyConfig.k = KeyCode.Q;
+                            keyConfig.c = true;
+                            keyConfig.s = false;
+                            keyConfig.a = false;
+                            SetMultiLineConfig();
+                        }
+
+                        GUILayout.FlexibleSpace();
+                    });
+
                     BoolField("Disable CopyPaste mode", "CopyPaste mode allows to copy cell values by hovering over the cells and pressing Ctrl+C/V/X", disableCopyPasteMode, b =>
                     {
                         disableCopyPasteMode = b;
@@ -269,7 +390,7 @@ namespace Origine.BGDatabase.Editor
                             BGSettingsEditor.Model.MRHeightProp = BGSettingsEditorModel.MRHeightMin;
                         }
                     });
-                    
+
                     BoolField("Save popup positions", "By default popup windows are opened under mouse position. " +
                                                       "If this setting is on, popup positions will be persisted between sessions. " +
                                                       "There are several window groups, each group has it's own position" +
@@ -292,13 +413,39 @@ namespace Origine.BGDatabase.Editor
                         enableRichText = b;
                         BGEditorPrefs.RichText = b;
                     });
+                    BoolField("Do not sync active table between DB and Config tabs", "If set to true, you can select active table independently in 'Database' and 'Configuration' tabs",
+                        doNotSyncActiveTable,
+                        b =>
+                        {
+                            doNotSyncActiveTable = b;
+                            BGEditorPrefs.DoNotSyncActiveTable = b;
+                            if (BGRepoWindow.Active) BGRepoWindow.Instance.DoNotSyncActiveTable = b;
+                        });
+                    BoolField("Disable backward relations navigation", "If set to true, no columns  for backward relation navigation is added", noBackwardRelationNavigation,
+                        b =>
+                        {
+                            noBackwardRelationNavigation = b;
+                            BGEditorPrefs.NoBackwardRelationNavigation = b;
+                        });
+                    BoolField("Repaint database window in every frame in play mode (expensive!)", 
+                        "[Attention!] This is very expensive and should only be used as a last resort. Database Editor GUI is using events to detect when the window should be repainted, " +
+                        "but you can use raw setters, which does not fire events. In this case, the Database Editor GUI may not update properly and may not reflect the changes. " +
+                        "If this parameter is set, database window will be updating every frame to show the actual database data", 
+                        repaintEveryFrameInPlayMode,
+                        b =>
+                        {
+                            repaintEveryFrameInPlayMode = b;
+                            BGEditorPrefs.RepaintWindowInPlayMode = b;
+                            BGRepoWindow.Instance.ReadEveryFrameParameter();
+                        });
+                    if (repaintEveryFrameInPlayMode) BGEditorUtility.LabelWithStyle("Repainting window in every frame is very expensive and should be used only as a last resort", BGStyle.Attention);
                 });
-
+                
                 BGEditorUtility.TabPanel("EXPERIMENTAL", () =>
                 {
                     BGEditorUtility.HelpBox("Repo auto-saving is an experimental feature!", MessageType.Warning);
 
-                    BGEditorUtility.Toggle("Repo autosave", BGEditorPrefs.RepoAutosave, b => { BGEditorPrefs.RepoAutosave = b; });
+                    BGEditorUtility.Toggle("Database auto-save", BGEditorPrefs.RepoAutosave, b => { BGEditorPrefs.RepoAutosave = b; });
                     using (BGUsingEditor.DisableGUI(!BGEditorPrefs.RepoAutosave))
                     {
                         BGEditorUtility.FloatField("Repo autosave delay", BGEditorPrefs.RepoAutosaveDelay, b => { BGEditorPrefs.RepoAutosaveDelay = b; });
@@ -311,6 +458,12 @@ namespace Origine.BGDatabase.Editor
                     }
                 });
             }));
+        }
+
+        private void SetMultiLineConfig()
+        {
+            BGEditorPrefs.MultiEditor = keyConfig;
+            BGMultilineStringEditor.ResetConfig();
         }
 
         private void Init()
@@ -329,8 +482,15 @@ namespace Origine.BGDatabase.Editor
             disableRightClickNavigation = BGEditorPrefs.DisableRightClickNavigation;
             ignoreNavigationHistoryWithoutEntity = BGEditorPrefs.IgnoreNavigationHistoryWithoutEntity;
             subAssets = BGEditorPrefs.SubAssets;
-            savePopupPosition= BGEditorPrefs.SavePopupPosition;
-            enableRichText= BGEditorPrefs.RichText;
+            savePopupPosition = BGEditorPrefs.SavePopupPosition;
+            enableRichText = BGEditorPrefs.RichText;
+            doNotSyncActiveTable = BGEditorPrefs.DoNotSyncActiveTable;
+
+            showPopupEditorColumn = BGEditorPrefs.ShowPopupEditorColumn;
+            showPopupEditorOnAdd = BGEditorPrefs.ShowPopupEditorOnAdd;
+
+            noBackwardRelationNavigation = BGEditorPrefs.NoBackwardRelationNavigation;
+            keyConfig = BGEditorPrefs.MultiEditor;
             BGRepoWindow.InitStyles();
         }
 
@@ -392,6 +552,36 @@ namespace Origine.BGDatabase.Editor
 
                 GUILayout.FlexibleSpace();
             });
+        }
+
+        private class KeyCodeList : BGListView<KeyCode>
+        {
+            private List<KeyCode> list;
+            private string filter = "";
+            private readonly BGTableFocusController.TransferFocus focus;
+
+            public KeyCodeList(KeyCode selected) : base("Key codes", null, selected)
+            {
+                list = new List<KeyCode>(Enum.GetValues(typeof(KeyCode)).Cast<KeyCode>());
+                Provider = () =>
+                {
+                    if(string.IsNullOrWhiteSpace(filter)) return list;
+                    return list.Where(code => code.ToString().IndexOf(filter, StringComparison.Ordinal) != -1).ToList();
+                };
+                customNameProvider = code => code.ToString();
+                focus = new BGTableFocusController.TransferFocus();
+            }
+
+            public override void Gui()
+            {
+                using (BGUsingEditor.LabelWidth(60))
+                {
+                    focus.Start();
+                    BGEditorUtility.TextField("Filter", filter, s => filter=s);
+                    focus.End();
+                }
+                base.Gui();
+            }
         }
     }
 }

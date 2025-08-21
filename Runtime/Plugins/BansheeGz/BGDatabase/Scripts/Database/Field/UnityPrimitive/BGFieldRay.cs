@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldRay.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// ray Field 
     /// </summary>
     [FieldDescriptor(Name = "ray", Folder = "Unity Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerRay")]
-    public partial class BGFieldRay : BGFieldCachedStructA<Ray>
+    public partial class BGFieldRay : BGFieldCachedStructA<Ray>, BGFieldRayContract
     {
         public const ushort CodeType = 65;
         
@@ -92,6 +92,40 @@ namespace Origine.BGDatabase
                 direction.z = BGFieldFloat.ValueFromBytes(new ArraySegment<byte>(array, offset + 20, 4));
 
                 this[entityIndex] = new Ray(origin, direction);
+            }
+        }
+
+        /// <inheritdoc />
+        public void FromBytes(BGBinaryBulkRequestStruct request)
+        {
+            var array = request.Array;
+            var offset = request.Offset;
+            var entitiesCount = request.EntitiesCount;
+            if (BitConverter.IsLittleEndian)
+            {
+                for (var i = 0; i < entitiesCount; i++)
+                {
+                    var startIndex = offset + (Size * i);
+                    var origin = Vector3.zero;
+                    origin.x = BitConverter.ToSingle(array, startIndex);
+                    origin.y = BitConverter.ToSingle(array, startIndex + 4);
+                    origin.z = BitConverter.ToSingle(array, startIndex + 8);
+
+                    var direction = Vector3.zero;
+                    direction.x = BitConverter.ToSingle(array, startIndex + 12);
+                    direction.y = BitConverter.ToSingle(array, startIndex + 16);
+                    direction.z = BitConverter.ToSingle(array, startIndex + 20);
+
+                    StoreItems[i] = new Ray
+                    {
+                        origin = origin,
+                        direction = direction
+                    };
+                }
+            }
+            else
+            {
+                for (var i = 0; i < entitiesCount; i++) FromBytes(i, new ArraySegment<byte>(array, offset + (Size * i), Size));
             }
         }
 

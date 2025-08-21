@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaManagerLocalizationSingleValue.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,31 +15,19 @@ namespace Origine.BGDatabase.Editor
         public override string MetaTypeName => "Locale-S";
 
 
-        public override BGPaneMeta GetMetaView(BGMetaEntity meta)
-        {
-            return new BGPaneLocalizationMeta((BGMetaLocalizationSingleValue)meta, false, false);
-        }
+        public override BGPaneMeta GetMetaView(BGMetaEntity meta) => new BGPaneLocalizationMeta((BGMetaLocalizationSingleValue)meta, false, false);
 
         //================================================================================================
         //                                              Entity
         //================================================================================================
 
-        public override BGView GetEntityView(BGMetaEntity meta, BGEntityViewContext context)
-        {
-            return new BGTableLocalization((BGMetaLocalizationSingleValue)meta, context);
-        }
+        public override BGView GetEntityView(BGMetaEntity meta, BGEntityViewContext context) => new BGTableLocalization((BGMetaLocalizationSingleValue)meta, context);
 
-        protected override AddHandler NewAddHandler()
-        {
-            return new LocalizationSingleValueAddHandler();
-        }
+        protected override AddHandler NewAddHandler() => new LocalizationSingleValueAddHandler();
 
         protected class LocalizationSingleValueAddHandler : LocalizationAddHandlerA
         {
-            public override BGMetaEntity AddMeta(string name)
-            {
-                return new BGMetaLocalizationSingleValue(BGRepo.I, name, Fields[fieldTypeIndex]);
-            }
+            public override BGMetaEntity AddMeta(string name) => new BGMetaLocalizationSingleValue(BGRepo.I, name, Fields[fieldTypeIndex]);
         }
     }
 }

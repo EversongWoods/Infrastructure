@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcGraphModel.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -34,7 +34,7 @@ namespace Origine.BGDatabase
 
             if (graph.UnitsCount > 0)
             {
-                if (graph.UnitsCount > byte.MaxValue) throw new Exception($"Can not serialize graph, cause the number of units={graph.UnitsCount} exceeds maximum {byte.MaxValue}");
+                if (graph.UnitsCount > byte.MaxValue) throw new Exception($"Can not serialize the graph because the number of units={graph.UnitsCount} exceeds maximum {byte.MaxValue}");
                 var context = new BGCalcSaveContext(graph);
                 units = new List<BGCalcUnitModel>();
                 graph.ForEachUnit(unit => units.Add(new BGCalcUnitModel(unit, context)));

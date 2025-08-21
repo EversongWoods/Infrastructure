@@ -1,6 +1,6 @@
 /*
 <copyright file="BGToolScanScriptableObjects.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -41,7 +41,8 @@ namespace Origine.BGDatabase.Editor
                 });
             }
         }
-
+        public override bool IsEnabled(BGMetaEntity meta) => !BGLocalizationUglyHacks.IsLocalesTable(meta);
+        
         public override void Ui()
         {
             if (AllTypes == null)
@@ -124,7 +125,7 @@ namespace Origine.BGDatabase.Editor
 
         public override void DoIt()
         {
-            BGEditorUtility.ExitIf(scriptableObjectType == null, "Please, choose ScriptableObject type");
+            BGEditorUtility.ExitIf(scriptableObjectType == null, "Please choose ScriptableObject type");
 
             var enyError = false;
             var needToSave = false;

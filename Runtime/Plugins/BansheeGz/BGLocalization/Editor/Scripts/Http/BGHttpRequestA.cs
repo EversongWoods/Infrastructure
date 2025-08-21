@@ -1,6 +1,6 @@
 /*
 <copyright file="BGHttpRequestA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -55,7 +55,10 @@ namespace Origine.BGDatabase.Editor
                 key2Value[key] = value;
             }
 
-            public UnityWebRequest Send()
+            //for backward compatibility
+            public UnityWebRequest Send() => Send(out var handler);
+
+            public UnityWebRequest Send(out UnityWebRequestAsyncOperation handler)
             {
                 if (!string.IsNullOrEmpty(User) && !string.IsNullOrEmpty(Password)) AddHeader("AUTHORIZATION", "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(User + ":" + Password)));
 
@@ -70,11 +73,11 @@ namespace Origine.BGDatabase.Editor
                         method = method == RequestModelMethod.Post ? UnityWebRequest.kHttpVerbPOST : UnityWebRequest.kHttpVerbGET
                     };
 
-                if (header2Value != null && header2Value.Count > 0)
+                if (header2Value?.Count > 0)
                     foreach (var pair in header2Value)
                         request.SetRequestHeader(pair.Key, pair.Value);
 
-                request.Send();
+                handler = request.SendWebRequest();
                 return request;
             }
         }

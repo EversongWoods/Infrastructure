@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneLocalization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -40,8 +40,8 @@ namespace Origine.BGDatabase.Editor
 
             BGEditorUtility.Horizontal(() =>
             {
-                BGEditorUtility.Label("If you use data binders and target Mobile OS (Android/IOS), please, read ");
-                var buttonClicked = BGEditorUtility.Button("this", 80);
+                BGEditorUtility.Label("If you use data binders and target Mobile OS (Android/IOS), please read ");
+                var buttonClicked = BGEditorUtility.Button(new GUIContent("this", "Open help page in your browser"), 80);
                 GUILayout.FlexibleSpace();
                 if (buttonClicked) Application.OpenURL("www.Origine.com/BGDatabase/DataBinding/index.html#codeStripping");
             });

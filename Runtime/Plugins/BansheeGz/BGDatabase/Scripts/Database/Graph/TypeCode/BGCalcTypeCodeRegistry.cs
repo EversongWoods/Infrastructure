@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcTypeCodeRegistry.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -40,7 +40,10 @@ namespace Origine.BGDatabase
         public static readonly BGCalcTypeCodeGameObject GameObject = new BGCalcTypeCodeGameObject();
         public static readonly BGCalcTypeCodeComponent Component = new BGCalcTypeCodeComponent();
         public static readonly BGCalcTypeCodeCalcAction CalcAction = new BGCalcTypeCodeCalcAction();
+        public static readonly BGCalcTypeCodeColor Color = new BGCalcTypeCodeColor();
 
+        public static readonly BGCalcTypeCodeLong Long = new BGCalcTypeCodeLong();
+        public static readonly BGCalcTypeCodeDateTime DateTime = new BGCalcTypeCodeDateTime();
 
         /// <summary>
         /// all supported type codes
@@ -75,7 +78,10 @@ namespace Origine.BGDatabase
                     Vector4,
                     GameObject,
                     Component,
-                    CalcAction
+                    CalcAction,
+                    Color,
+                    Long,
+                    DateTime
                 };
             }
         }
@@ -88,133 +94,63 @@ namespace Origine.BGDatabase
             switch (code)
             {
                 //1
-                case BGCalcTypeCodeControl.Code:
-                {
-                    return Control;
-                }
+                case BGCalcTypeCodeControl.Code: return Control;
                 //2
-                case BGCalcTypeCodeBool.Code:
-                {
-                    return Bool;
-                }
+                case BGCalcTypeCodeBool.Code: return Bool;
                 //3
-                case BGCalcTypeCodeString.Code:
-                {
-                    return String;
-                }
+                case BGCalcTypeCodeString.Code: return String;
                 //4
-                case BGCalcTypeCodeInt.Code:
-                {
-                    return Int;
-                }
+                case BGCalcTypeCodeInt.Code: return Int;
                 //5
-                case BGCalcTypeCodeFloat.Code:
-                {
-                    return Float;
-                }
+                case BGCalcTypeCodeFloat.Code: return Float;
                 //6
-                case BGCalcTypeCodeBGId.Code:
-                {
-                    return BGId;
-                }
+                case BGCalcTypeCodeBGId.Code: return BGId;
                 //7
-                case BGCalcTypeCodeEnum.Code:
-                {
-                    return new BGCalcTypeCodeEnum();
-                }
+                case BGCalcTypeCodeEnum.Code: return new BGCalcTypeCodeEnum();
                 //8
-                case BGCalcTypeCodeEntityRuntime.Code:
-                {
-                    return new BGCalcTypeCodeEntityRuntime();
-                }
+                case BGCalcTypeCodeEntityRuntime.Code: return new BGCalcTypeCodeEntityRuntime();
                 //9
-                case BGCalcTypeCodeSource.Code:
-                {
-                    return new BGCalcTypeCodeSource();
-                }
+                case BGCalcTypeCodeSource.Code: return new BGCalcTypeCodeSource();
                 //10
-                case BGCalcTypeCodeObject.Code:
-                {
-                    return Object;
-                }
+                case BGCalcTypeCodeObject.Code: return Object;
                 //11
-                case BGCalcTypeCodeList.Code:
-                {
-                    return List;
-                }
+                case BGCalcTypeCodeList.Code: return List;
                 //12
-                case BGCalcTypeCodeMeta.Code:
-                {
-                    return Meta;
-                }
+                case BGCalcTypeCodeMeta.Code: return Meta;
                 //14
-                case BGCalcTypeCodeField.Code:
-                {
-                    return Field;
-                }
+                case BGCalcTypeCodeField.Code: return Field;
                 //15
-                case BGCalcTypeCodeEntity.Code:
-                {
-                    return Entity;
-                }
+                case BGCalcTypeCodeEntity.Code: return Entity;
                 //16
-                case BGCalcTypeCodeCell.Code:
-                {
-                    return Cell;
-                }
+                case BGCalcTypeCodeCell.Code: return Cell;
                 //17
-                case BGCalcTypeCodeByte.Code:
-                {
-                    return Byte;
-                }
+                case BGCalcTypeCodeByte.Code: return Byte;
                 //18
-                case BGCalcTypeCodeShort.Code:
-                {
-                    return Byte;
-                }
+                case BGCalcTypeCodeShort.Code: return Short;
                 //19
-                case BGCalcTypeCodeSByte.Code:
-                {
-                    return SByte;
-                }
+                case BGCalcTypeCodeSByte.Code: return SByte;
                 //20
-                case BGCalcTypeCodeUShort.Code:
-                {
-                    return UShort;
-                }
+                case BGCalcTypeCodeUShort.Code: return UShort;
                 //21
-                case BGCalcTypeCodeVector2.Code:
-                {
-                    return Vector2;
-                }
+                case BGCalcTypeCodeVector2.Code: return Vector2;
                 //22
-                case BGCalcTypeCodeVector3.Code:
-                {
-                    return Vector3;
-                }
+                case BGCalcTypeCodeVector3.Code: return Vector3;
                 //23
-                case BGCalcTypeCodeVector4.Code:
-                {
-                    return Vector4;
-                }
+                case BGCalcTypeCodeVector4.Code: return Vector4;
                 //24
-                case BGCalcTypeCodeGameObject.Code:
-                {
-                    return GameObject;
-                }
+                case BGCalcTypeCodeGameObject.Code: return GameObject;
                 //25
-                case BGCalcTypeCodeComponent.Code:
-                {
-                    return Component;
-                }
+                case BGCalcTypeCodeComponent.Code: return Component;
                 //26
-                case BGCalcTypeCodeCalcAction.Code:
-                {
-                    return CalcAction;
-                }
-
-                default:
-                    throw new Exception($"unknown type code {code}");
+                case BGCalcTypeCodeCalcAction.Code: return CalcAction;
+                //27
+                case BGCalcTypeCodeColor.Code: return Color;
+                //28
+                case BGCalcTypeCodeLong.Code: return Long;
+                //29
+                case BGCalcTypeCodeDateTime.Code: return DateTime;
+                // unsupported
+                default: throw new Exception($"unknown type code {code}");
             }
         }
 
@@ -352,6 +288,21 @@ namespace Origine.BGDatabase
                 case "Origine.BGDatabase.BGFieldCalcActionValue":
                 {
                     result = CalcAction;
+                    break;
+                }
+                case "UnityEngine.Color":
+                {
+                    result = Color;
+                    break;
+                }
+                case "System.Int64":
+                {
+                    result = Long;
+                    break;
+                }
+                case "System.DateTime":
+                {
+                    result = DateTime;
                     break;
                 }
             }

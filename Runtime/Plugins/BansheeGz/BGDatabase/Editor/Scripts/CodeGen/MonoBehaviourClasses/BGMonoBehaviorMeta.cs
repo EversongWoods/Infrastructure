@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMonoBehaviorMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,49 +16,51 @@ namespace Origine.BGDatabase.Editor
         //================================================================================================
         private static readonly string ReusableRelatedInListName = "_tugjbyuhfv_reusableList";
 
-        private static readonly Dictionary<Type, BGMonoBehaviorField> FieldType2BuilderForAddon = new Dictionary<Type, BGMonoBehaviorField>();
-        private static readonly Dictionary<Type, BGMonoBehaviorField> FieldType2Builder = new Dictionary<Type, BGMonoBehaviorField>();
+        private static readonly List<Tuple<Type, BGMonoBehaviorField>> FieldType2BuilderForAddon = new List<Tuple<Type, BGMonoBehaviorField>>();
+        private static readonly List<Tuple<Type, BGMonoBehaviorField>> FieldType2Builder = new List<Tuple<Type, BGMonoBehaviorField>>();
 
-        public static BGMonoBehaviorField GetFieldBuilderForAddon(Type type)
+        public static BGMonoBehaviorField GetFieldBuilderForAddon(BGField field)
         {
-            return Find<BGMonoBehaviorClassesGenerator.FieldBuilderForExtensionAddon>(type, FieldType2BuilderForAddon, (dict, a, t) =>
+            var type = BGReplacementUtils.GetFieldType(field);
+            return Find<BGMonoBehaviorClassesGenerator.FieldBuilderForExtensionAddon>(type, FieldType2BuilderForAddon, (list, a, t) =>
             {
-                foreach (var fieldType in a.FieldTypes) dict[fieldType] = t;
+                foreach (var fieldType in a.FieldTypes) list.Add(Tuple.Create(fieldType, t));
             });
         }
 
-        public static BGMonoBehaviorField GetFieldBuilder(Type type)
+        public static BGMonoBehaviorField GetFieldBuilder(BGField field)
         {
-            return Find<BGMonoBehaviorClassesGenerator.FieldBuilder>(type, FieldType2Builder, (dict, a, t) =>
+            var type = BGReplacementUtils.GetFieldType(field);
+            return Find<BGMonoBehaviorClassesGenerator.FieldBuilder>(type, FieldType2Builder, (list, a, t) =>
             {
-                foreach (var fieldType in a.FieldTypes) dict[fieldType] = t;
+                foreach (var fieldType in a.FieldTypes) list.Add(Tuple.Create(fieldType, t));
             });
             // return Find<BGMonoBehaviorClassesGenerator.FieldBuilder>(type, FieldType2Builder, (dict, a, t) => dict[a.FieldType] = t);
         }
 
-        private static BGMonoBehaviorField Find<T>(Type type, Dictionary<Type, BGMonoBehaviorField> dict, Action<Dictionary<Type, BGMonoBehaviorField>, T, BGMonoBehaviorField> add)
+        private static BGMonoBehaviorField Find<T>(Type type, List<Tuple<Type, BGMonoBehaviorField>> list, Action<List<Tuple<Type, BGMonoBehaviorField>>, T, BGMonoBehaviorField> add)
             where T : System.Attribute
         {
-            if (dict.Count == 0)
+            if (list.Count == 0)
                 BGEditorUtility.ForEachWithAttribute<T>(BGUtil.GetAllSubTypes(typeof(BGMonoBehaviorField)), (t, a) =>
                 {
-                    add(dict, a, BGUtil.Create<BGMonoBehaviorField>(t, false));
+                    add(list, a, BGUtil.Create<BGMonoBehaviorField>(t, false));
                 });
 
-            var builderType = BGUtil.Get(dict, type);
-            return builderType == null ? new BGMonoBehaviorField() : (BGMonoBehaviorField)builderType.Clone();
+            var builderType = list.Find(tuple => tuple.Item1.IsAssignableFrom(type));
+            return builderType == null ? new BGMonoBehaviorField() : (BGMonoBehaviorField)builderType.Item2.Clone();
         }
 
         //================================================================================================
         //                                              Constructor
         //================================================================================================
 
-        public BGMonoBehaviorMeta(BGMonoBehaviorClassesGenerator generator, BGMetaEntity meta) : base(generator.GetMetaClass(meta))
+        public BGMonoBehaviorMeta(BGMonoBehaviorClassesGenerator generator, BGMetaEntity meta, BGAddonCodeGen addon) : base(generator.GetMetaClass(meta))
         {
             Comment = meta.Comment;
             IsPartial = true;
             Extends = "BGEntityGo";
-            Imports = new[] { "System", "System.Collections.Generic", "System.Threading.Tasks", "UnityEngine", "Origine" , "Origine.BGDatabase"  };
+            Imports = new[] { "System", "System.Collections.Generic", "UnityEngine", "Origine.BGDatabase" };
             Package = generator.Settings.Package;
             Add(new Attribute("AddComponentMenu", "\"Origine/Generated/" + ClassName + "\""));
 
@@ -70,7 +72,7 @@ namespace Origine.BGDatabase.Editor
                 Getter = b => b.AppendLine("return $;", BGExtensionClassesMeta.MetaPropertyName)
             });
 
-            Add(BGExtensionClassesMeta.GetMetaProperty(meta));
+            Add(new BGExtensionClassesMetaProperty(meta, addon, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
             Add(new Property
             {
@@ -83,29 +85,21 @@ namespace Origine.BGDatabase.Editor
             var useAddonClasses = ((BGCodeGenMonoBehaviourModel)generator.Settings).UseAddonClasses;
             meta.ForEachField(field =>
             {
-                var builder = !useAddonClasses ? GetFieldBuilder(field.GetType()) : GetFieldBuilderForAddon(field.GetType());
-                builder.Init(generator, field);
+                var builder = !useAddonClasses ? GetFieldBuilder(field) : GetFieldBuilderForAddon(field);
+                builder.Init(generator, field, true);
                 Add(builder);
             });
 
-            /*
-            meta.ForEachField(field =>
-            {
-                var builder = new BGMonoBehaviorFieldMeta();
-                builder.Init(generator, field);
-                Add(builder);
-            });
-            */
-            meta.ForEachField(field => Add(new BGExtensionClassesFieldMeta(field, generator.GetFieldName(field))));
+            meta.ForEachField(field => Add(new BGExtensionClassesFieldProperty(field, generator.GetFieldName(field), addon, BGAddonCodeGen.InitializationStrategyEnum.OnDemand)));
 
             meta.ForEachKey(key =>
             {
-                var builder = new BGExtensionClassesKey(key);
+                var builder = new BGExtensionClassesKey(key, BGAddonCodeGen.InitializationStrategyEnum.OnDemand);
                 Add(builder);
             });
             meta.ForEachIndex(index =>
             {
-                var builder = new BGExtensionClassesIndex(index);
+                var builder = new BGExtensionClassesIndex(index, BGAddonCodeGen.InitializationStrategyEnum.OnDemand);
                 Add(builder);
             });
 
@@ -118,85 +112,24 @@ namespace Origine.BGDatabase.Editor
 
         private void ProcessIncomingRelations(BGMetaEntity meta, BGMonoBehaviorClassesGenerator generator)
         {
-            if (generator.MonoSettings.UseAddonClasses) BGExtensionClassesMeta.ProcessIncomingRelations(this, meta, new BGExtensionClassesGenerator(), "Entity.Id");
+            if (generator.MonoSettings.UseAddonClasses) BGExtensionClassesMeta.ProcessIncomingRelations(this, meta, 
+                new BGExtensionClassesGenerator(), meta.Repo.Addons.Get<BGAddonCodeGen>(),"Entity.Id");
             else
             {
                 BGExtensionClassesMeta.ForEachIncomingRelation(meta, f =>
                 {
                     var relatedMetaListClassName = BGCodeGeneratorA.GetListClass("BGEntity");
-                    var fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(generator.GetFieldName(f));
-                    AddImport(BGExtensionClassesMeta.GetClassAliasImport(f.Meta, generator.GetMetaClassWithPackage(f.Meta)));
+                    var fieldPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(generator.GetFieldName(f));
+                    // AddImport(BGExtensionClassesMeta.GetClassAliasImport(f.Meta, generator.GetMetaClassWithPackage(f.Meta)));
                     Add(new Property
                     {
                         ProperyName = BGExtensionClassesMeta.GetPropertyNameForInboundRelation(f),
                         Type = relatedMetaListClassName,
                         IsPublic = true,
                         Getter = b => b.AppendLine("BGCodeGenUtils.GetRelatedInbound<$>($.$, Entity.Id);", 
-                            typeof(BGEntity).FullName, BGExtensionClassesMeta.GetClassAlias(f.Meta), fieldPropertyName)
+                            typeof(BGEntity).FullName, generator.GetMetaClassWithPackage(f.Meta), fieldPropertyName)
                     });
                 });
-
-                /*
-                var reusableListAdded = false;
-                BGExtensionClassesMeta.ForEachIncomingRelation(meta, f =>
-                {
-                    if (!reusableListAdded)
-                    {
-                        Add(new Property
-                        {
-                            Type = BGCodeGeneratorA.GetListClass("BGEntity"),
-                            VariableName = ReusableRelatedInListName,
-                            VariableValue = "new List<BGEntity>()",
-                            IsStatic = true,
-                            IsReadOnly = true
-                        });
-                        reusableListAdded = true;
-                    }
-
-                    string fieldPropertyName;
-                    if (generator.MonoSettings.UseAddonClasses)
-                    {
-                        var codeGenAddon = BGRepo.I.Addons.Get<BGAddonCodeGen>();
-                        fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(codeGenAddon.GetFieldName(f.Name));
-                        var relatedMetaClassName = codeGenAddon.GetMetaTypeWithPackage(f.Meta.Name);
-                        AddImport(BGExtensionClassesMeta.GetClassAliasImport(f.Meta, relatedMetaClassName));
-                        Add(new Property
-                        {
-                            ProperyName = "Related" + f.Meta.Name + "ListUsing" + f.Name + "Relation",
-                            Type = BGCodeGeneratorA.GetListClass(relatedMetaClassName),
-                            IsPublic = true,
-                            Getter = b =>
-                            {
-                                b.AppendLine("var _private_related_list = $.$.GetRelatedIn(Entity.Id, $);", BGExtensionClassesMeta.GetClassAlias(f.Meta), fieldPropertyName, ReusableRelatedInListName);
-                                b.AppendLine("if (_private_related_list.Count == 0) return null;");
-                                b.AppendLine("var _private_result_list = new List<$>(_private_related_list.Count);", relatedMetaClassName);
-                                b.AppendLine("for (var i = 0; i < _private_related_list.Count; i++) _private_result_list.Add(($) _private_related_list[i]);", relatedMetaClassName);
-                                b.AppendLine("$.Clear();", ReusableRelatedInListName);
-                                b.AppendLine("return _private_result_list;");
-                            }
-                        });
-                    }
-                    else
-                    {
-                        fieldPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(generator.GetFieldName(f));
-                        AddImport(BGExtensionClassesMeta.GetClassAliasImport(f.Meta, generator.GetMetaClassWithPackage(f.Meta)));
-                        Add(new Property
-                        {
-                            ProperyName = "Related" + f.Meta.Name + "ListUsing" + f.Name + "Relation",
-                            Type = BGCodeGeneratorA.GetListClass("BGEntity"),
-                            IsPublic = true,
-                            Getter = b =>
-                            {
-                                b.AppendLine("var _private_related_list = $.$.GetRelatedIn(Entity.Id, $);", BGExtensionClassesMeta.GetClassAlias(f.Meta), fieldPropertyName, ReusableRelatedInListName);
-                                b.AppendLine("if (_private_related_list.Count == 0) return null;");
-                                b.AppendLine("var _private_result_list = new List<BGEntity>(_private_related_list);");
-                                b.AppendLine("$.Clear();", ReusableRelatedInListName);
-                                b.AppendLine("return _private_result_list;");
-                            }
-                        });
-                    }
-                });
-            */
             }
         }
     }

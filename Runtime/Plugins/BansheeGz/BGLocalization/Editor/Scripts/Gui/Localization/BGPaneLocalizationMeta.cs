@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneLocalizationMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,9 +12,6 @@ namespace Origine.BGDatabase.Editor
     {
         private readonly bool manageEntities;
         private readonly bool manageFields;
-
-        protected override bool DuplicateSupported => false;
-
         protected override string Warning
         {
             get
@@ -24,13 +21,17 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
+        protected override bool Init()
+        {
+            if(!base.Init()) return false;
+            if(manageFields) FieldsTable.OnAdd = null;
+            return true;
+        }
+
         public BGPaneLocalizationMeta(BGMetaLocalizationA meta, bool manageEntities, bool manageFields) : base(meta)
         {
             this.manageEntities = manageEntities;
             this.manageFields = manageFields;
-
-            if(manageFields) FieldsTable.OnAdd = null;
-//            FieldsTable.Delete(FieldsTable.ColumnCount - 1);
         }
         
         

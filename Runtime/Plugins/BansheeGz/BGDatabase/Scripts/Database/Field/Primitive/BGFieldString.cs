@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldString.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -12,7 +12,7 @@ namespace Origine.BGDatabase
     /// stirng Field 
     /// </summary>
     [FieldDescriptor(Name = "string", Folder = "Primitive", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerString")]
-    public partial class BGFieldString : BGFieldStringA
+    public partial class BGFieldString : BGFieldStringA, BGFieldStringContract
     {
         public const ushort CodeType = 34;
         /// <inheritdoc/>

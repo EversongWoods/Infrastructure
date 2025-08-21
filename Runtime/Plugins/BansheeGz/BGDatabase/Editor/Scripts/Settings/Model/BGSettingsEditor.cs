@@ -1,11 +1,12 @@
 /*
 <copyright file="BGSettingsEditor.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using SysPath = System.IO.Path;
@@ -99,6 +100,16 @@ namespace Origine.BGDatabase.Editor
         {
             get
             {
+                var repoGuid = RepoGuid;
+                if (repoGuid == null) return null;
+                return System.IO.Path.ChangeExtension("BGS_" + repoGuid, "json");
+            }
+        }
+
+        public static string RepoGuid
+        {
+            get
+            {
                 var assetPath = AssetDatabase.GetAssetPath(BGRepo.DefaultRepoAssetId);
 
                 if (string.IsNullOrEmpty(assetPath))
@@ -106,8 +117,7 @@ namespace Origine.BGDatabase.Editor
                     assetPath = AssetDatabase.GUIDToAssetPath(BGLoaderForRepoCustom.CustomDatabaseGuid);
                 if (string.IsNullOrEmpty(assetPath)) return null;
                 var repoGuid = AssetDatabase.AssetPathToGUID(assetPath);
-                if (string.IsNullOrEmpty(repoGuid)) return null;
-                return System.IO.Path.ChangeExtension("BGS_" + repoGuid, "json");
+                return string.IsNullOrEmpty(repoGuid) ? null : repoGuid;
             }
         }
 
@@ -163,6 +173,7 @@ namespace Origine.BGDatabase.Editor
             }
 
             Load(settingsContent);
+            BGColoringSettings.TryToLoad();
             if (needToSave) Save();
         }
 
@@ -367,6 +378,7 @@ namespace Origine.BGDatabase.Editor
         */
 
 
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         [Serializable]
         public class BGHashtableString2String : BGHashtableForSerialization<string, string>
         {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaLocalizationSettings.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -8,8 +8,8 @@ using System;
 
 namespace Origine.BGDatabase
 {
-    [MetaDescriptor(ManagerType = "Origine.BGDatabase.Editor.BGMetaManagerLocalizationSettings")]
-    public partial class BGMetaLocalizationSettings : BGMetaEntity
+    [BGMetaEntity.MetaDescriptor(ManagerType = "Origine.BGDatabase.Editor.BGMetaManagerLocalizationSettings")]
+    public partial class BGMetaLocalizationSettings : BGMetaEntityWithEntities<BGEntity>
     {
         public const ushort CodeType = 3;
 

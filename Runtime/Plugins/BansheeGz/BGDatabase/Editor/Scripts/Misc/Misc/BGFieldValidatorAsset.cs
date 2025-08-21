@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldValidatorAsset.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -41,7 +41,7 @@ namespace Origine.BGDatabase.Editor
                 else if (valueType == typeof(Texture2D)) typeConstant = 8;
                 else if (valueType == typeof(Sprite[])) typeConstant = 9;
                 else
-                    //sprite array
+                    //sprite array or objects list
                     typeConstant = -1;
             }
         }

@@ -25,12 +25,21 @@ namespace Origine.BGDatabase.Editor
         private readonly BGSyncNameMapConfig nameMapConfig;
         private readonly BGSyncIdConfig idConfig;
         private readonly BGSyncRelationsResolver relationsResolver;
+        private readonly BGSyncCustomFieldValuesManager customValuesManager;
         private readonly bool printWarnings;
+        private readonly BGSyncAssetsConfig assetsConfig;
+        private readonly BGSyncHeaderRowConfig headerRowConfig;
+        private readonly object controller;
 
         public IWorkbook Book => book;
 
-        public BGExcelWriter(BGLogger logger, BGRepo sourceRepo, BGRepo repo, BGRepo repoMeta, bool useXml, bool transferRowsOrder, BGSyncNameMapConfig nameMapConfig = null,
-            BGSyncIdConfig idConfig = null, BGSyncRelationsResolver relationsResolver = null, bool printWarnings = false)
+        public BGBookInfo BookInfo => bookInfo;
+
+        public BGExcelWriter(BGLogger logger, BGRepo sourceRepo, BGRepo repo, BGRepo repoMeta, bool useXml, bool transferRowsOrder,
+            BGSyncNameMapConfig nameMapConfig = null,
+            BGSyncIdConfig idConfig = null, BGSyncRelationsResolver relationsResolver = null, bool printWarnings = false,
+            BGSyncAssetsConfig assetsConfig = null, BGSyncCustomFieldValuesManager customValuesManager = null, 
+            BGSyncHeaderRowConfig headerRowConfig = null)
         {
             this.logger = logger;
             this.repo = repo;
@@ -43,11 +52,18 @@ namespace Origine.BGDatabase.Editor
             this.relationsResolver = relationsResolver;
             this.printWarnings = printWarnings;
             bookInfo = new BGBookInfo();
+            this.assetsConfig = assetsConfig;
+            this.customValuesManager = customValuesManager;
+            this.headerRowConfig = headerRowConfig;
             Write();
         }
 
-        public BGExcelWriter(BGLogger logger, BGRepo sourceRepo, BGRepo repo, BGRepo repoMeta, BGMergeSettingsEntity entitySettings, BGMergeSettingsMeta metaSettings, IWorkbook book,
-            BGBookInfo bookInfo, bool transferRowsOrder, BGSyncNameMapConfig nameMapConfig = null, BGSyncIdConfig idConfig = null, BGSyncRelationsResolver relationsResolver = null, bool printWarnings = false)
+        public BGExcelWriter(BGLogger logger, BGRepo sourceRepo, BGRepo repo, BGRepo repoMeta, BGMergeSettingsEntity entitySettings,
+            BGMergeSettingsMeta metaSettings, IWorkbook book,
+            BGBookInfo bookInfo, bool transferRowsOrder, BGSyncNameMapConfig nameMapConfig = null, BGSyncIdConfig idConfig = null,
+            BGSyncRelationsResolver relationsResolver = null, bool printWarnings = false,
+            BGSyncAssetsConfig assetsConfig = null, BGSyncCustomFieldValuesManager customValuesManager = null, 
+            BGSyncHeaderRowConfig headerRowConfig = null)
         {
             this.logger = logger;
             this.repo = repo;
@@ -62,6 +78,9 @@ namespace Origine.BGDatabase.Editor
             this.relationsResolver = relationsResolver;
             this.printWarnings = printWarnings;
             this.bookInfo = (BGBookInfo)bookInfo.Clone();
+            this.assetsConfig = assetsConfig;
+            this.customValuesManager = customValuesManager;
+            this.headerRowConfig = headerRowConfig;
             Write();
         }
 
@@ -70,15 +89,8 @@ namespace Origine.BGDatabase.Editor
             logger.Section("Writing xls file", () =>
             {
                 //entities
-                new BGExcelSheetWriterEntity(logger, sourceRepo, repo, book, bookInfo, entitySettings, transferRowsOrder, nameMapConfig, idConfig, relationsResolver, printWarnings).Write();
-
-                //meta
-                if (repoMeta != null)
-                {
-                    new BGExcelSheetWriterMeta(logger, repoMeta, book, bookInfo, metaSettings).Write();
-                    new BGExcelSheetWriterField(logger, repoMeta, book, bookInfo, metaSettings).Write();
-                    new BGExcelSheetWriterAddon(logger, repoMeta, book, bookInfo, metaSettings).Write();
-                }
+                new BGExcelSheetWriterEntity(logger, sourceRepo, repo, book, bookInfo, entitySettings, transferRowsOrder, nameMapConfig, idConfig,
+                    relationsResolver, printWarnings, assetsConfig, customValuesManager, headerRowConfig).Write();
             });
         }
     }

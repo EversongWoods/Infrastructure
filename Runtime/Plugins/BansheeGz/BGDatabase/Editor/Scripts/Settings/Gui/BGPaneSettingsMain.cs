@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPaneSettingsMain.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -37,7 +37,7 @@ namespace Origine.BGDatabase.Editor
 
         private GUIStyle okStyle;
         private GUIStyle errorStyle;
-        private GUIStyle highlightStyle;
+        // private GUIStyle highlightStyle;
         private string newRepoResourcesFolder;
         private string newRepoCustomFolder;
         private string newRepoCustomFile;
@@ -48,33 +48,31 @@ namespace Origine.BGDatabase.Editor
 
         public BGPaneSettingsMain()
         {
-            okStyle = new GUIStyle
-            {
-                normal = { textColor = new Color(0f, 0.72f, 0f) },
-                fontStyle = FontStyle.Bold
-            };
-            errorStyle = new GUIStyle
-            {
-                normal = { textColor = new Color(0.72f, 0f, 0f) },
-                fontStyle = FontStyle.Bold
-            };
-            highlightStyle = new GUIStyle
-            {
-                normal = { textColor = new Color(0f, 0f, 0.72f) }
-                // fontStyle = FontStyle.Bold
-            };
+            // highlightStyle = new GUIStyle
+            // {
+            //     normal = { textColor = new Color(0f, 0f, 0.72f) }
+            //     // fontStyle = FontStyle.Bold
+            // };
 
             scrollView = new BGScrollView.DefaultScrollView(() =>
             {
                 BGEditorUtility.Horizontal(() =>
                 {
-                    EditorGUILayout.LabelField("Status (version " + BGRepo.Version + "): ");
+                    BGEditorUtility.Label("Status: ");
 
-                    if (BGRepo.Ok && BGSettingsEditor.Ok) EditorGUILayout.LabelField("Ok!", okStyle);
-                    else EditorGUILayout.LabelField("Error", errorStyle);
+                    if (BGRepo.Ok && BGSettingsEditor.Ok) GUILayout.Label("Ok!", okStyle);
+                    else GUILayout.Label("Error", errorStyle);
+                    GUILayout.FlexibleSpace();
                 });
-
-                if (BGRepo.Ok && BGSettingsEditor.Ok) EditorGUILayout.LabelField("Binary format version: " + BGRepo.I.BinaryFormatVersion);
+                BGEditorUtility.Horizontal(() =>
+                {
+                    BGEditorUtility.Label("Version: " + BGRepo.Version);
+                    GUILayout.Space(4);
+                    BGEditorUtility.Label("Build: " + BGRepo.VersionBuild);
+                    GUILayout.Space(4);
+                    if (BGRepo.Ok && BGSettingsEditor.Ok) BGEditorUtility.Label("Binary format version: " + BGRepo.I.BinaryFormatVersion);
+                    GUILayout.FlexibleSpace();
+                });
 
                 if (!BGRepo.Ok) BGEditorUtility.MessageField("Database can not be loaded: $", BGRepo.DefaultRepoErrorOnLoad);
                 if (!BGSettingsEditor.Ok) BGEditorUtility.MessageField("Editor config can not be loaded: $", BGSettingsEditor.ErrorOnLoad);
@@ -151,105 +149,12 @@ namespace Origine.BGDatabase.Editor
                     {
                         BGEditorUtility.OpenFile("Load settings file", null, "json", path =>
                         {
-                            BGEditorUtility.ExitIf(!File.Exists(path), "Can not open file, cause it does not exist");
+                            BGEditorUtility.ExitIf(!File.Exists(path), "Can not open the file because it does not exist");
                             BGSettingsEditor.Load(File.ReadAllText(path));
                             BGSettingsEditor.FireChange();
                         });
                     });
                 });
-                /*
-
-NewButton("New", "Create new file and use it as settings file", () =>
-{
-    BGEditorUtility.SaveFile("Create settings file", null, "Origine_db_settings", "json", path =>
-    {
-        BGEditorUtility.ExitIf(File.Exists(path), "File already exists. Choose 'Open file' instead");
-        File.WriteAllText(path, "");
-        BGSettingsEditor.ChangeSettingsLocation(path);
-        BGSettingsEditor.Load();
-    });
-});
-NewButton("Open", "Open existing file and use it as settings file", () =>
-{
-    BGEditorUtility.OpenFile("Open settings file", null, "json", path =>
-    {
-        BGEditorUtility.ExitIf(!File.Exists(path), "Can not open file, cause it does not exist");
-        BGSettingsEditor.ChangeSettingsLocation(path);
-        BGSettingsEditor.Load();
-        BGSettingsEditor.FireChange();
-    });
-});
-NewButton("Load", "Load data from existing settings file, but keep current settings file path intact. Current settings will be erased", () =>
-{
-    BGEditorUtility.Confirm("Are you sure? All current settings will be erased", () =>
-    {
-        BGEditorUtility.OpenFile("Load settings file", null, "json", path =>
-        {
-            BGEditorUtility.ExitIf(!File.Exists(path), "Can not open file, cause it does not exist");
-            BGSettingsEditor.Load(File.ReadAllText(path));
-            BGSettingsEditor.FireChange();
-        });
-    });
-});
-NewButton("Move", "Move current settings file to a different location", () =>
-{
-    BGEditorUtility.ExitIf(BGSettingsEditor.Changed, "Please, save your settings first");
-    BGEditorUtility.SaveFile("Change file location", null, "Origine_db_settings", "json", path =>
-    {
-        BGEditorUtility.ExitIf(File.Exists(path), "Can not overwrite file: File already exists. Please, choose non existent file");
-        BGEditorUtility.CatchException(() =>
-        {
-            File.Move(BGSettingsEditor.Path, path);
-            BGSettingsEditor.ChangeSettingsLocation(path);
-            BGSettingsEditor.Load();
-        });
-    });
-});
-NewButton("Clear", "Clear file path location, which is stored in EditorPrefs", () =>
-{
-    BGEditorUtility.ExitIf(BGEditorPrefs.SettingsFile == null, "Path is already cleared.");
-    BGSettingsEditor.ChangeSettingsLocation(null);
-    BGSettingsEditor.Load();
-    BGSettingsEditor.FireChange();
-    GUIUtility.ExitGUI();
-});
-*/
-
-                /*
-                //relative/absolute
-                var settingsFileLocation = BGSettingsEditor.SettingsFileLocation;
-                if (!BGSettingsEditor.DefaultPathIsUsed && !string.IsNullOrEmpty(settingsFileLocation))
-                {
-                    var isRelativePath = !Path.IsPathRooted(settingsFileLocation);
-                    var changePath = isRelativePath ? "absolute" : "relative";
-                    NewButton("Switch to " + changePath + " path", "Keep path intact, but switch path to be " + changePath, () =>
-                    {
-                        BGEditorUtility.ExitIf(BGRepo.DefaultRepoAssetId == 0, "Can not identify database location- the origin of database is not known!");
-                        BGEditorUtility.ExitIf(BGSettingsEditor.Changed, "Please, save your settings first");
-
-                        var databasePath = BGEditorUtility.GetAbsolutePath(AssetDatabase.GetAssetPath(BGRepo.DefaultRepoAssetId));
-
-                        if (isRelativePath)
-                        {
-                            var absolutePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(databasePath), settingsFileLocation));
-                            BGSettingsEditor.ChangeSettingsLocation(absolutePath);
-                        }
-                        else
-                        {
-                            var fromUri = new Uri(databasePath);
-                            var toUri = new Uri(settingsFileLocation);
-
-                            var relativeUri = fromUri.MakeRelativeUri(toUri);
-                            var relativePath = Uri.UnescapeDataString(relativeUri.ToString());
-                            relativePath = relativePath.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-                            BGSettingsEditor.ChangeSettingsLocation(relativePath);
-                        }
-
-                        BGSettingsEditor.Load();
-                        GUIUtility.ExitGUI();
-                    });
-                }
-            */
             });
         }
 
@@ -291,54 +196,12 @@ NewButton("Clear", "Clear file path location, which is stored in EditorPrefs", (
                         BGEditorUtility.Label("Choose an action to fix settings", 200);
                         if (BGEditorUtility.Button("Create at custom location")) BGEditorUtility.CatchException(BGSettingsEditor.CreateFile);
                     });
-                /*BGEditorUtility.Horizontal(() =>
-                    {
-                        var rect = GUILayoutUtility.GetRect(BGEditorUtility.MinRowHeight, BGEditorUtility.MinRowHeight, BGEditorUtility.OptionsMinRect);
-                        if (BGEditorUtility.EventIsRepaint) GUI.DrawTexture(rect, BGBinaryResources.BGUpdateAvailable.Texture);
-                        BGEditorUtility.Label("Choose an action to fix settings", 200);
-
-                        if (BGEditorUtility.Button("Create/open at custom location"))
-                        {
-                            BGEditorUtility.SaveFile("Save settings file", null, "Origine_db_settings", "json", path =>
-                            {
-                                if (!File.Exists(path)) File.WriteAllText(path, "");
-                                BGSettingsEditor.ChangeSettingsLocation(path);
-                                BGSettingsEditor.Load();
-                            });
-                        }
-
-
-                        if (BGEditorUtility.Button("Create at default location"))
-                        {
-                            BGEditorUtility.CatchException(() =>
-                            {
-                                if (BGRepo.DefaultRepoAssetId == 0) throw new Exception("Can not create settings at default location, cause database location is not identified");
-                                if (BGRepo.DefaultRepoLoader == null || BGRepo.DefaultRepoLoader.Name != BGLoaderForRepoResources.LoaderName)
-                                    throw new Exception("This function works for 'Resources' loader only");
-                                var relativePath = AssetDatabase.GetAssetPath(BGRepo.DefaultRepoAssetId);
-                                var path = BGEditorUtility.GetAbsolutePath(relativePath);
-                                if (path.EndsWith(".bytes")) path = path.Substring(0, path.Length - 6);
-                                var configPath = path + "_settings.json";
-                                if (File.Exists(configPath)) throw new BGException("Unexpected error: File already exists at path $", path);
-                                File.WriteAllText(configPath, "");
-                                AssetDatabase.ImportAsset(BGEditorUtility.GetRelativePath(configPath));
-                                BGSettingsEditor.Load();
-                                GUIUtility.ExitGUI();
-                            });
-                        }
-
-                        if (BGEditorUtility.Button("Reload"))
-                        {
-                            BGSettingsEditor.Load();
-                            GUIUtility.ExitGUI();
-                        }
-                    });*/
                 else BGEditorUtility.Label("Database was not loaded properly. Fix database error first");
             });
             BGEditorUtility.Horizontal(() =>
             {
                 BGEditorUtility.Label("Learn more about how database files are resolved");
-                var buttonPressed = BGEditorUtility.Button("here", 80);
+                var buttonPressed = BGEditorUtility.Button(new GUIContent("here", "Open help page in your browser"), 80);
                 GUILayout.FlexibleSpace();
                 if (buttonPressed) Application.OpenURL("http://www.Origine.com/BGDatabase/Setup/");
             });
@@ -379,7 +242,7 @@ NewButton("Clear", "Clear file path location, which is stored in EditorPrefs", (
                     */
 
                     if (BGRepo.IsFallbackRepo)
-                        BGEditorUtility.HelpBox("You are using default (fallback) repo. Please, choose 'Create new database' tab and create your own database!", MessageType.Warning);
+                        BGEditorUtility.HelpBox("You are using default (fallback) repo. Please choose 'Create new database' tab and create your own database!", MessageType.Warning);
                 }
                 else EditorGUILayout.LabelField("Database is not loaded");
             });
@@ -529,6 +392,16 @@ NewButton("Clear", "Clear file path location, which is stored in EditorPrefs", (
                             AssetDatabase.ImportAsset(relativePath);
                             postAction2?.Invoke();
 
+                            //experimentation: create settings file
+                            try
+                            {
+                                if (!Directory.Exists(BGSettingsEditor.SettingsFolder)) Directory.CreateDirectory(BGSettingsEditor.SettingsFolder);
+                                var dbGuid = AssetDatabase.AssetPathToGUID(relativePath);
+                                var filePath = Path.ChangeExtension(Path.Combine(BGSettingsEditor.SettingsFolder, "BGS_" + dbGuid) , "json");
+                                File.WriteAllText(filePath, "");
+                            }
+                            catch(Exception){}
+                            
                             BGRepo.Load();
 
                             BGSettingsEditor.CreateFile();
@@ -555,6 +428,17 @@ NewButton("Clear", "Clear file path location, which is stored in EditorPrefs", (
 
         public override void Gui()
         {
+            BGEditorUtility.Assign(ref okStyle, () => new GUIStyle(BGStyle.Editor_label)
+            {
+                normal = { textColor = new Color(0f, 0.72f, 0f) },
+                fontStyle = FontStyle.Bold
+            });
+            BGEditorUtility.Assign(ref errorStyle, () => new GUIStyle(BGStyle.Editor_label)
+            {
+                normal = { textColor = new Color(0.72f, 0f, 0f) },
+                fontStyle = FontStyle.Bold
+            });
+            
             scrollView.Gui();
         }
 

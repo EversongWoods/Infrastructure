@@ -1,6 +1,6 @@
 /*
 <copyright file="BGTranslationServiceYandex.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,6 +11,7 @@ using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obsolete]
     public partial class BGTranslationServiceYandex : BGTranslationServiceA
     {
         // public const string BaseUrl = "https://translate.yandex.net/api/v1.5/tr.json/";
@@ -49,7 +50,7 @@ namespace Origine.BGDatabase.Editor
 
         public override void SettingsViewGui()
         {
-            BGEditorUtility.HelpBox("Yandex service is no more recommended, cause they replaced free service and zero setup with paid service and overcomplicated setup", MessageType.Info);
+            BGEditorUtility.HelpBox("[OBSOLETE] Yandex service is obsolete and not recommended!", MessageType.Warning);
             BGSettingsEditor.TextField(new GUIContent("API Key (*)", "API key must be obtained from Yandex"), BGSettingsLocalization.Model.YandexAPIKey, value =>
             {
                 BGSettingsLocalization.Model.YandexAPIKey = value;

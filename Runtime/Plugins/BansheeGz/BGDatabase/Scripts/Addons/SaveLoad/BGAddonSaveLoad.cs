@@ -1,10 +1,11 @@
 /*
 <copyright file="BGAddonSaveLoad.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -16,12 +17,23 @@ namespace Origine.BGDatabase
     [AddonDescriptor(Name = "SaveLoad", ManagerType = "Origine.BGDatabase.Editor.BGAddonManagerSaveLoad")]
     public partial class BGAddonSaveLoad : BGAddon
     {
+        public const string DefaultSettingsName = "Default";
+
         private BGMergeSettingsEntity mergeSettings = new BGMergeSettingsEntity();
+        private readonly Dictionary<string, BGMergeSettingsEntity> name2Setting = new Dictionary<string, BGMergeSettingsEntity>();
+
+        private static readonly List<BeforeSaveReciever> saveReceivers = new List<BeforeSaveReciever>();
+        private static readonly List<AfterLoadReciever> loadReceivers = new List<AfterLoadReciever>();
 
         /// <summary>
         /// Setting to use while saving/loading
         /// </summary>
         public BGMergeSettingsEntity MergeSettings => mergeSettings;
+
+        /// <summary>
+        /// additional settings
+        /// </summary>
+        public Dictionary<string, BGMergeSettingsEntity> Name2Setting => name2Setting;
 
         public BGAddonSaveLoad()
         {
@@ -35,7 +47,9 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override string ConfigToString()
         {
-            var configToString = JsonUtility.ToJson(new Settings { MergeSettings = mergeSettings });
+            var settings = new Settings { MergeSettings = mergeSettings };
+            foreach (var pair in name2Setting) settings.AdditionalSettings[pair.Key] = pair.Value;
+            var configToString = JsonUtility.ToJson(settings);
             return configToString;
         }
 
@@ -45,12 +59,23 @@ namespace Origine.BGDatabase
             var fromJson = JsonUtility.FromJson<Settings>(config);
             mergeSettings = fromJson.MergeSettings;
             mergeSettings.OnChange += SettingsChanged;
+
+            ClearAdditionalSettings();
+            foreach (var pair in fromJson.AdditionalSettings)
+            {
+                var additionalSettings = pair.Value;
+                additionalSettings.OnChange += SettingsChanged;
+                name2Setting[pair.Key] = additionalSettings;
+            }
         }
 
         [Serializable]
         private class Settings
         {
             public BGMergeSettingsEntity MergeSettings = new BGMergeSettingsEntity();
+
+            public BGHashtableForSerialization<string, BGMergeSettingsEntity> AdditionalSettings =
+                new BGHashtableForSerialization<string, BGMergeSettingsEntity>();
         }
 
         /// <inheritdoc />
@@ -60,10 +85,20 @@ namespace Origine.BGDatabase
             var writer = new BGBinaryWriter(4 + BGBinaryWriter.GetBytesCount(configToBytes));
 
             //version
-            writer.AddInt(1);
+            writer.AddInt(2);
 
-            //fields
+            //default config
             writer.AddByteArray(configToBytes);
+
+            //Version 2: additional configs
+            writer.AddArray(() =>
+            {
+                foreach (var pair in name2Setting)
+                {
+                    writer.AddString(pair.Key);
+                    writer.AddByteArray(pair.Value.ConfigToBytes());
+                }
+            }, name2Setting.Count);
 
             return writer.ToArray();
         }
@@ -71,6 +106,8 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void ConfigFromBytes(ArraySegment<byte> config)
         {
+            ClearAdditionalSettings();
+
             var reader = new BGBinaryReader(config);
             var version = reader.ReadInt();
             switch (version)
@@ -78,6 +115,19 @@ namespace Origine.BGDatabase
                 case 1:
                 {
                     mergeSettings.ConfigFromBytes(reader.ReadByteArray());
+                    break;
+                }
+                case 2:
+                {
+                    mergeSettings.ConfigFromBytes(reader.ReadByteArray());
+                    reader.ReadArray(() =>
+                    {
+                        var settingName = reader.ReadString();
+                        var additionalSettings = new BGMergeSettingsEntity();
+                        additionalSettings.ConfigFromBytes(reader.ReadByteArray());
+                        additionalSettings.OnChange += SettingsChanged;
+                        name2Setting[settingName] = additionalSettings;
+                    });
                     break;
                 }
                 default:
@@ -99,14 +149,25 @@ namespace Origine.BGDatabase
                 mergeSettings = (BGMergeSettingsEntity)mergeSettings.Clone()
             };
             clone.mergeSettings.OnChange += clone.SettingsChanged;
+
+            foreach (var pair in name2Setting)
+            {
+                var additionalSettingClone = (BGMergeSettingsEntity)pair.Value.Clone();
+                additionalSettingClone.OnChange += clone.SettingsChanged;
+                clone.name2Setting[pair.Key] = additionalSettingClone;
+            }
+
             return clone;
         }
 
-        //fire settings change event
-        private void SettingsChanged()
+        private void ClearAdditionalSettings()
         {
-            FireChange();
+            foreach (var pair in name2Setting) pair.Value.OnChange -= SettingsChanged;
+            name2Setting.Clear();
         }
+
+        //fire settings change event
+        private void SettingsChanged() => FireChange();
 
         //check if save-load data should be encrypted
         private void CheckEncryption(BGRepo saveRepo)
@@ -128,55 +189,35 @@ namespace Origine.BGDatabase
         //================================================================================================
 
         /// <summary>
-        /// Serialize current database state as byte array, using save/load merge setting
+        /// Serialize current database state as byte array, using default save/load merge setting
         /// </summary>
-        public byte[] Save()
-        {
-            BGMainThreadRunner.EnsureMainThread("SaveLoad add-on should be run on main thread");
-            //fire event
-            var receivers = BGInterfaceFinder.FindObjects<BeforeSaveReciever>(true);
-            if (receivers != null)
-                for (var i = 0; i < receivers.Count; i++)
-                    try
-                    {
-                        receivers[i].OnBeforeSave();
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.LogException(e);
-                    }
-
-
-            //mt addon
-            var mtAddon = Repo.Addons.Get<BGAddonMT>();
-            if (mtAddon != null && mtAddon.MergeOnSave) mtAddon.Merge();
-
-            //save
-            var saveRepo = mergeSettings.NewRepo(Repo, true);
-            CheckEncryption(saveRepo);
-            return new BGRepoBinary().Write(saveRepo);
-        }
+        public byte[] Save() => SaveInternal(new BGSaveLoadAddonSaveContext());
 
         /// <summary>
-        /// restore database state from byte array, using save/load merge setting
+        /// Serialize current database state as byte array, using custom additional merge setting
         /// </summary>
-        public void Load(byte[] data)
+        public byte[] Save(BGSaveLoadAddonSaveContext context) => SaveInternal(context);
+
+        private byte[] SaveInternal(BGSaveLoadAddonSaveContext context)
         {
             BGMainThreadRunner.EnsureMainThread("SaveLoad add-on should be run on main thread");
-            events?.BeforeLoad();
-            //load
-            BGRepo.Load();
-            var loadedRepo = new BGRepoBinary().Read(data);
-            new BGMergerEntity(null, loadedRepo, Repo, mergeSettings).Merge();
 
-            //fire events
-            var receivers = BGInterfaceFinder.FindObjects<AfterLoadReciever>();
-            if (receivers != null)
-                for (var i = 0; i < receivers.Count; i++)
+            if (context == null) throw new Exception("Can not save because saveContext is null");
+            if (string.IsNullOrEmpty(context.ConfigName)) throw new Exception("Can not save because saveContext.ConfigName is null or empty");
+
+            BGMergeSettingsEntity settings;
+            if (context.ConfigName == DefaultSettingsName) settings = mergeSettings;
+            else if (!Name2Setting.TryGetValue(context.ConfigName, out settings))
+                throw new Exception($"Can not save because the config with name {context.ConfigName} can not be found");
+
+            if (context.FireBeforeSaveEvents)
+            {
+                //fire event
+                foreach (var receiver in saveReceivers)
                 {
                     try
                     {
-                        receivers[i].OnAfterLoad();
+                        receiver.OnBeforeSave();
                     }
                     catch (Exception e)
                     {
@@ -184,8 +225,130 @@ namespace Origine.BGDatabase
                     }
                 }
 
-            if (events != null)
+                var receivers = BGInterfaceFinder.FindObjects<BeforeSaveReciever>(true);
+                if (receivers != null)
+                    for (var i = 0; i < receivers.Count; i++)
+                        try
+                        {
+                            receivers[i].OnBeforeSave();
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogException(e);
+                        }
+            }
+
+
+            if (context.MergeDataFromMTAddon)
             {
+                //mt addon
+                var mtAddon = Repo.Addons.Get<BGAddonMT>();
+                if (mtAddon != null && mtAddon.MergeOnSave) mtAddon.Merge();
+            }
+
+            //save
+            var controller = settings.NewController(null);
+
+            BGRepo saveRepo;
+            if (!(controller is BGMergeSettingsEntity.ISaveLoadAddonSavedEntityFilter saveController)) saveRepo = settings.NewRepo(Repo, true);
+            else saveRepo = settings.NewRepo(Repo, true, entity => !saveController.OnSaveEntity(entity));
+
+            CheckEncryption(saveRepo);
+            return new BGRepoBinary().Write(saveRepo);
+        }
+
+
+        /// <summary>
+        /// restore database state from byte array, using save/load merge setting
+        /// </summary>
+        public void Load(byte[] data) => LoadInternal(new BGSaveLoadAddonLoadContext(new BGSaveLoadAddonLoadContext.LoadRequest(DefaultSettingsName, data)));
+
+        public void Load(BGSaveLoadAddonLoadContext loadContext) => LoadInternal(loadContext);
+
+        private void LoadInternal(BGSaveLoadAddonLoadContext context)
+        {
+            BGMainThreadRunner.EnsureMainThread("SaveLoad add-on should run on main thread");
+
+            if (context == null) throw new Exception("Can not load because loadContext is null");
+            if (context.Requests.Count == 0) throw new Exception("Can not load because load requests are empty");
+
+            //load requests
+            var toLoad = new List<Tuple<BGMergeSettingsEntity, byte[]>>();
+            foreach (var request in context.Requests)
+            {
+                if (string.IsNullOrEmpty(request.ConfigName)) throw new Exception("Can not load because one of the requests has empty config name");
+                BGMergeSettingsEntity settings;
+                if (request.ConfigName == DefaultSettingsName) settings = mergeSettings;
+                else if (!Name2Setting.TryGetValue(request.ConfigName, out var target) || target == null)
+                    throw new Exception($"Can not load because the config with name {request.ConfigName} can not be found");
+                else settings = target;
+                toLoad.Add(new Tuple<BGMergeSettingsEntity, byte[]>(settings, request.data));
+            }
+
+            //preserve requests
+            if (context.PreserveRequests != null && context.PreserveRequests.Count > 0)
+            {
+                foreach (var request in context.PreserveRequests)
+                {
+                    if (string.IsNullOrEmpty(request.ConfigName)) throw new Exception("Can not load because one of the reload requests has empty config name");
+                    BGMergeSettingsEntity settings;
+                    if (request.ConfigName == DefaultSettingsName) settings = mergeSettings;
+                    else if (!Name2Setting.TryGetValue(request.ConfigName, out var target) || target == null)
+                        throw new Exception($"Can not load because config with name {request.ConfigName} can not be found");
+                    else settings = target;
+                    var data = SaveInternal(new BGSaveLoadAddonSaveContext(request.ConfigName));
+                    toLoad.Add(new Tuple<BGMergeSettingsEntity, byte[]>(settings, data));
+                }
+            }
+
+            events?.BeforeLoad();
+
+            //load
+            if (context.ReloadDatabase) BGRepo.Load();
+
+            //callback
+            context.FireOnAfterDatabaseLoaded();
+
+            foreach (var (settings, data) in toLoad)
+            {
+                var loadedRepo = new BGRepoBinary().Read(data);
+                var actualSettings = BGSaveLoadAddonVersionHandler.GetSetting(Repo, settings);
+                new BGMergerEntity(null, loadedRepo, Repo, actualSettings).Merge();
+            }
+
+            //fire events
+            if (context.FireAfterLoadEvents)
+            {
+                foreach (var receiver in loadReceivers)
+                {
+                    try
+                    {
+                        receiver.OnAfterLoad();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e);
+                    }
+                }
+
+                var receivers = BGInterfaceFinder.FindObjects<AfterLoadReciever>();
+                if (receivers != null)
+                    for (var i = 0; i < receivers.Count; i++)
+                    {
+                        try
+                        {
+                            receivers[i].OnAfterLoad();
+                        }
+                        catch (Exception e)
+                        {
+                            Debug.LogException(e);
+                        }
+                    }
+            }
+
+            if (events != null && context.ReloadDatabase)
+            {
+                //renew event after database is reloaded
                 var addonSaveLoad = Repo.Addons.Get<BGAddonSaveLoad>();
                 addonSaveLoad.events = events;
                 events.Addon = addonSaveLoad;
@@ -198,6 +361,7 @@ namespace Origine.BGDatabase
         //                                              Events
         //================================================================================================
         private BGSaveLoadEventsManager events;
+
         /// <summary>
         /// Add entity listener
         /// </summary>
@@ -207,15 +371,17 @@ namespace Origine.BGDatabase
             events = events ?? new BGSaveLoadEventsManager(this);
             events.Add(pointer, handler);
         }
+
         /// <summary>
         /// Remove entity listener
         /// </summary>
-        public void RemoveEntityListener(BGEntityPointer pointer , EventHandler<BGSaveLoadEventArgsEntityChanged> handler)
+        public void RemoveEntityListener(BGEntityPointer pointer, EventHandler<BGSaveLoadEventArgsEntityChanged> handler)
         {
             if (pointer == null) throw new Exception("entity pointer can not be null");
             if (events == null) return;
             events.Remove(pointer, handler);
         }
+
         /// <summary>
         /// Add cell listener
         /// </summary>
@@ -225,14 +391,49 @@ namespace Origine.BGDatabase
             events = events ?? new BGSaveLoadEventsManager(this);
             events.Add(pointer, handler);
         }
+
         /// <summary>
         /// Remove cell listener
         /// </summary>
-        public void RemoveCellListener(BGCellPointer pointer , EventHandler<BGSaveLoadEventArgsCellChanged> handler)
+        public void RemoveCellListener(BGCellPointer pointer, EventHandler<BGSaveLoadEventArgsCellChanged> handler)
         {
             if (pointer == null) throw new Exception("cell pointer can not be null");
             if (events == null) return;
             events.Remove(pointer, handler);
+        }
+
+        //================================================================================================
+        //                                              static
+        //================================================================================================
+        public static void AddSaveReceiver(BeforeSaveReciever receiver) => saveReceivers.Add(receiver);
+        public static void RemoveSaveReceiver(BeforeSaveReciever receiver) => saveReceivers.Remove(receiver);
+        public static void AddLoadReceiver(AfterLoadReciever receiver) => loadReceivers.Add(receiver);
+
+        public static void RemoveLoadReceiver(AfterLoadReciever receiver) => loadReceivers.Remove(receiver);
+
+        public static byte[] SaveDefault()
+        {
+            var addon = BGRepo.I.Addons.Get<BGAddonSaveLoad>();
+            if (addon == null) throw new Exception("Can not save the database, because the default repo does not have SaveLoad addon enabled");
+            return addon.Save();
+        }
+        public static byte[] SaveDefault(BGSaveLoadAddonSaveContext context)
+        {
+            var addon = BGRepo.I.Addons.Get<BGAddonSaveLoad>();
+            if (addon == null) throw new Exception("Can not save the database, because the default repo does not have SaveLoad addon enabled");
+            return addon.Save(context);
+        }
+        public static void LoadDefault(byte[] data)
+        {
+            var addon = BGRepo.I.Addons.Get<BGAddonSaveLoad>();
+            if (addon == null) throw new Exception("Can not load the database, because the default repo does not have SaveLoad addon enabled");
+            addon.Load(data);
+        }
+        public static void LoadDefault(BGSaveLoadAddonLoadContext context)
+        {
+            var addon = BGRepo.I.Addons.Get<BGAddonSaveLoad>();
+            if (addon == null) throw new Exception("Can not load the database, because the default repo does not have SaveLoad addon enabled");
+            addon.Load(context);
         }
         //================================================================================================
         //                                              Interfaces

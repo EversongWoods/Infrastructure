@@ -1,6 +1,6 @@
 /*
 <copyright file="BGStartUp.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -137,7 +137,7 @@ namespace Origine.BGDatabase.Editor
 
                 var lazyLoadAddon = BGRepo.I.Addons.Get<BGAddonLazyLoad>();
                 var checkForError = true;
-                if (lazyLoadAddon != null) checkForError = !lazyLoadAddon.DisconnectEntity || BGRepo.I.LazyLoaded;
+                if (lazyLoadAddon != null) checkForError = !lazyLoadAddon.DisconnectEntity;
 
                 var hasError = false;
                 if (checkForError)

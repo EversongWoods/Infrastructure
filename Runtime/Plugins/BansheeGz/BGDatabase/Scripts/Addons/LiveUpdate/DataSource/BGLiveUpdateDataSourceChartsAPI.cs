@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLiveUpdateDataSourceChartsAPI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,7 +15,6 @@ namespace Origine.BGDatabase
     /// <summary>
     /// Google Visualization API data source 
     /// </summary>
-
     public class BGLiveUpdateDataSourceChartsAPI : BGLiveUpdateDataSourceA
     {
         public BGLiveUpdateDataSourceChartsAPI(BGLiveUpdateContext context) : base(context)
@@ -23,17 +22,18 @@ namespace Origine.BGDatabase
         }
 
         //return full URL for specified table
-        private string GetUrl(string metaName)
-        {
-            return "https://docs.google.com/spreadsheets/d/" + addon.SpreadsheetId + "/gviz/tq?tqx=out:csv&sheet=" + metaName;
-        }
+        private string GetUrl(string metaName) => "https://docs.google.com/spreadsheets/d/" + addon.SpreadsheetId + "/gviz/tq?tqx=out:csv&sheet=" + metaName;
 
         /// <inheritdoc />
-        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null)
+        public override void Load(BGMetaEntity meta, BGMergeSettingsEntity actualSettings, BGLiveUpdateUrl url = null, bool applyLastDataOnFailure = false)
         {
             var loadContext = url?.URL == null
-                ? new BGLiveUpdateLoaderA.LoadContext(GetUrl(meta.Name))
-                : new BGLiveUpdateLoaderA.LoadContext(url.URL, url.HttpMethod, url.HttpParametersAsTuples, url.HttpHeadersAsTuples);
+                ? new BGLiveUpdateLoaderA.LoadContext(GetUrl(meta.Name), addon.Log)
+                : new BGLiveUpdateLoaderA.LoadContext(url.URL, addon.Log, url.HttpMethod, url.HttpParametersAsTuples, url.HttpHeadersAsTuples);
+
+            if (applyLastDataOnFailure)
+                loadContext.LocalFileName =
+                    Path.ChangeExtension("BGD_LU_" + (string.IsNullOrEmpty(LocalFileID) ? "CHARTS_" : LocalFileID + "_") + BGAddonPartition.ToFilePath(meta.Id), "csv");
 
             loader.Load(loadContext, result => LoaderCallback(meta, actualSettings, result));
         }
@@ -71,6 +71,13 @@ namespace Origine.BGDatabase
             if (string.IsNullOrEmpty(result.Result))
             {
                 Error(actualSettings, meta, "Loaded result is null");
+                return null;
+            }
+
+            if (result.Result.StartsWith("<") && result.Result.IndexOf("><html", 0, 24, StringComparison.OrdinalIgnoreCase) != -1)
+            {
+                Error(actualSettings, meta, "It looks like the result is not a valid CSV content. Try to open Visualization API URL in your browser " +
+                                            "(the URL can be found here: https://www.Origine.com/BGDatabase/Addons/LiveUpdate ). ");
                 return null;
             }
 

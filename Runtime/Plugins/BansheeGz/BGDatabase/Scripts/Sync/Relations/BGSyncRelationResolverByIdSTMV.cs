@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationResolverByIdSTMV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase
     {
         private static readonly StringBuilder builder = new StringBuilder();
 
-        public BGSyncRelationResolverByIdSTMV(BGFieldRelationMultiple relation, BGRepo backUpRepo) : base( relation, backUpRepo)
+        public BGSyncRelationResolverByIdSTMV(BGFieldRelationMultipleContract relation, BGRepo backUpRepo) : base((BGField) relation, backUpRepo)
         {
         }
 

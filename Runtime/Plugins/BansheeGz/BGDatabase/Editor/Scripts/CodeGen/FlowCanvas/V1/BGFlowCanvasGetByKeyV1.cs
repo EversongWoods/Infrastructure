@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFlowCanvasGetByKeyV1.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,7 +17,7 @@ namespace Origine.BGDatabase.Editor
         public BGFlowCanvasGetByKeyV1(BuildContext context, BGKey key) : base(context, "GetByKey" + key.Name)
         {
             this.key = key;
-            Add(new BGExtensionClassesKey(key));
+            Add(new BGExtensionClassesKey(key, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
             /*
 key.ForEachField(field =>
@@ -73,7 +73,7 @@ builder.Add(new BGCodeGenClass.Method(GetEntitiesMethod, "List<" + typeof(BGEnti
                 NewInput(b, field.Name, GetFieldType(field));
             });
 
-            var keyPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(key.Name);
+            var keyPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(key.Name);
             if (key.CountFields == 1)
             {
                 b.AppendLine("ValueHandler<BGEntity> $ = () =>", GetEntityMethod);

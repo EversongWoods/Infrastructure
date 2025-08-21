@@ -1,11 +1,12 @@
 /*
 <copyright file="BGFieldManagerRelationMultiple.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
@@ -20,17 +21,19 @@ namespace Origine.BGDatabase.Editor
 
         public override string SettingsToString(BGField field)
         {
-            var relationMultiple = (BGFieldRelationMultiple)field;
-            return "Related: " + relationMultiple.To.Name + " Duplicates:" + relationMultiple.AllowDuplicates;
+            var relationMultiple = (BGFieldRelationMultipleContract)field;
+            return "Related: " + relationMultiple.To.Name + " Duplicates:" + relationMultiple.AllowDuplicates+ " ReverseListOrderIsIgnored: " + relationMultiple.IsReversedListOrderIgnored;
         }
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
-            var relation = (BGFieldRelationMultiple)field;
+            var relation = (BGFieldRelationMultipleContract)field;
             var relatedList = relation[entity.Index];
             var hasValue = !BGUtil.IsEmpty(relatedList);
-            var nameField = GetNameField(relation.To);
-            var text = BGEditorUtility.GetButtonText(relatedList, e => nameField[e.Index]);
+            // var nameField = GetNameField(relation.To);
+            if (!BGFieldManagerWithButtonA.GetTextFromTextProvider(ButtonTextProvider, field, entity, out var text)) 
+                text = BGEditorUtility.GetButtonText(relatedList, BGEditorUtility.GetEntityName);
+
             if (!GUILayout.Button(new GUIContent(text, text), BGFieldManagerWithButtonA.GetButtonStyle(fieldContext.Last, hasValue), fieldContext.Options)) return;
 
             context.SetLastEditRequestEntityId(entity.Id, field.Id);
@@ -120,9 +123,14 @@ namespace Origine.BGDatabase.Editor
         {
             return field =>
             {
-                var typed = (BGFieldRelationMultiple)field;
+                var typed = (BGFieldRelationMultipleContract)field;
                 BGPopup.Popup("Edit relation settings", 500, 200, popup =>
                 {
+                    typed.IsReversedListOrderIgnored = GUILayout.Toggle(typed.IsReversedListOrderIgnored, 
+                        new GUIContent("The order of entities in reverse list is not defined", 
+                            "Enable this toggle if the order of entities is not important when traversing relationships in reverse. " +
+                            "This option is faster and uses less memory, but note that the order of entities will be undefined, they may appear in any arrangement."),
+                        BGStyle.Editor_toggle);
                     var newValue = GUILayout.Toggle(typed.AllowDuplicates, "Allow duplicates", BGStyle.Editor_toggle);
                     if (newValue != typed.AllowDuplicates)
                     {
@@ -137,15 +145,9 @@ namespace Origine.BGDatabase.Editor
             };
         }
 
-        public override AddHandler GetAddHandler()
-        {
-            return new AddHandlerRelationMultiple(this);
-        }
+        public override AddHandler GetAddHandler() => new AddHandlerRelationMultiple(this);
 
-        public override BGField NewField(BGMetaEntity meta, string name, BGMetaEntity related)
-        {
-            return new BGFieldRelationMultiple(meta, name, related);
-        }
+        public override BGField NewField(BGMetaEntity meta, string name, BGMetaEntity related) => new BGFieldRelationMultiple(meta, name, related);
 
         private class AddHandlerRelationMultiple : AddHandlerRelation
         {
@@ -163,9 +165,10 @@ namespace Origine.BGDatabase.Editor
 
             public override void AddField(BGMetaEntity meta, string name, Type fieldType)
             {
-                var related = GetRelated();
-                var newField = (BGFieldRelationMultiple)manager.NewField(meta, name, related);
+                if (related == null || related.IsDeleted) throw new BGException("Related meta is a required parameter!");
+                var newField = (BGFieldRelationMultipleContract)manager.NewField(meta, name, related);
                 newField.AllowDuplicates = allowDuplicates;
+                newField.IsReversedListOrderIgnored = reverseListOrderIgnored;
             }
         }
 

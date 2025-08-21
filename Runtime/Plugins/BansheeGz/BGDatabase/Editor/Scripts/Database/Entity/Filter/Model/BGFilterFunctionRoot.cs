@@ -1,16 +1,18 @@
 /*
 <copyright file="BGFilterFunctionRoot.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obfuscation(Exclude = true, ApplyToMembers = true)]
     [Serializable]
     public partial class BGFilterFunctionRoot : BGFilterFunctionGroup, ISerializationCallbackReceiver
     {
@@ -43,10 +45,19 @@ namespace Origine.BGDatabase.Editor
 
         public static BGFilterFunctionRoot FromJson(string json, BGId metaId)
         {
-            var root = JsonUtility.FromJson<BGFilterFunctionRoot>(json);
-            root.MetaId = metaId;
-            root.Setup();
-            return root;
+            try
+            {
+                var root = JsonUtility.FromJson<BGFilterFunctionRoot>(json);
+                root.MetaId = metaId;
+                root.Setup();
+                return root;
+            }
+            catch (Exception e)
+            {
+                Debug.Log($"BGDatabase error: can not serialize filter value from JSON for meta with ID={metaId}, see the next error for more details. The JSON value={json}");
+                Debug.LogException(e);
+                return new BGFilterFunctionRoot(metaId);
+            }
         }
 
         public override List<BGEntity> Filter(List<BGEntity> entities)
@@ -163,26 +174,21 @@ namespace Origine.BGDatabase.Editor
             Setup();
         }
 
-        public bool SupportAsSortField(BGField field)
-        {
-            return GetSortProvider(field) != null;
-        }
+        public bool SupportAsSortField(BGField field) => GetSortProvider(field) != null;
 
         private Func<BGEntity, object> GetSortProvider(BGField field)
         {
             switch (field)
             {
-                case BGFieldRelationSingle relationSingle:
-                    return entity => relationSingle[entity.Index]?.Name;
-                case BGFieldRelationMultiple relationMultiple:
+                case BGFieldRelationSingleContract relationSingle: return entity => relationSingle[entity.Index]?.Name;
+                case BGFieldRelationMultipleContract relationMultiple:
                     return entity =>
                     {
                         var list = relationMultiple[entity.Index];
                         if (list == null || list.Count == 0) return null;
                         return list[0].Name;
                     };
-                case BGFieldManyRelationsSingle relationSingle:
-                    return entity => relationSingle[entity.Index]?.Name;
+                case BGFieldManyRelationsSingleContract relationSingle: return entity => relationSingle[entity.Index]?.Name;
                 case BGFieldManyRelationsMultiple relationMultiple:
                     return entity =>
                     {
@@ -194,13 +200,13 @@ namespace Origine.BGDatabase.Editor
                 case BGFieldIntNullable _:
                 case BGFieldLongNullable _:
                 case BGFieldFloatNullable _:
-                case BGFieldDoubleNullable _:
-                    return entity => field.GetValue(entity.Index);
+                case BGFieldDoubleNullable _: return entity => field.GetValue(entity.Index);
             }
 
             return null;
         }
-
+        
+        [Obfuscation(Exclude = true, ApplyToMembers = true)]
         [Serializable]
         public class SortField : BGObjectI
         {

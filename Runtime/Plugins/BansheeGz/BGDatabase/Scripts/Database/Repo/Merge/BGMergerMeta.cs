@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMergerMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -99,6 +99,7 @@ namespace Origine.BGDatabase
                             metaTo.EmptyName = metaFrom.EmptyName;
                             metaTo.UniqueName = metaFrom.UniqueName;
                             metaTo.Comment = metaFrom.Comment;
+                            metaTo.ControllerType = metaFrom.ControllerType;
                             metaTo.UserDefinedReadonly = metaFrom.UserDefinedReadonly;
 
                             AppendLine("Meta was found and updated.");
@@ -139,6 +140,7 @@ namespace Origine.BGDatabase
                                     fieldTo.UserDefinedReadonly = fieldFrom.UserDefinedReadonly;
                                     fieldTo.DefaultValue = fieldFrom.DefaultValue;
                                     fieldTo.Comment = fieldFrom.Comment;
+                                    fieldTo.ControllerType = fieldFrom.ControllerType;
                                     updated++;
                                     AppendLine("field $ was updated", fieldFrom.Name);
                                 }

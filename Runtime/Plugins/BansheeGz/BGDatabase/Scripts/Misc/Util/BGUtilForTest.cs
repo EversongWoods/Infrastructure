@@ -1,8 +1,10 @@
 /*
 <copyright file="BGUtilForTest.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
+
+using System;
 
 namespace Origine.BGDatabase
 {
@@ -37,6 +39,16 @@ namespace Origine.BGDatabase
             third = 127,
             forth = 200,
             fifth = 255
+        }
+        [Flags]
+        public enum TestEnumIntFlags
+        {
+            zero = 0, 
+            one = 1,
+            two = 2,
+            four = 4,
+            eight = 8,
+            sixteen = 16
         }
     }
 }

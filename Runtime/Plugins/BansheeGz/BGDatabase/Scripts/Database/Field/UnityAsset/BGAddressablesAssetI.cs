@@ -1,10 +1,11 @@
 /*
 <copyright file="BGAddressablesAssetI.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Collections.Generic;
 
 namespace Origine.BGDatabase
 {
@@ -17,6 +18,16 @@ namespace Origine.BGDatabase
         /// convert internal stored value to Addressables supported format 
         /// </summary>
         string GetAddressablesAddress(int entityIndex);
+    }
+    /// <summary>
+    /// field, supporting loading assets from addressables
+    /// </summary>
+    public interface BGAddressablesAssetListI : BGFieldUnityAssetListI
+    {
+        /// <summary>
+        /// convert internal stored value to Addressables supported format 
+        /// </summary>
+        List<string> GetAddressablesAddresses(int entityIndex);
     }
 
     /// <summary>

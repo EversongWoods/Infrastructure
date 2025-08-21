@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitGetEntityMeta.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -30,7 +30,7 @@ namespace Origine.BGDatabase
         private BGMetaEntity GetMeta(BGCalcFlowI flow)
         {
             var entity = flow.GetValue<BGEntity>(entityInput);
-            if (entity == null) throw new Exception("Can not get a meta, cause the entity is not set!");
+            if (entity == null) throw new Exception("Can not get the meta because the entity is not set!");
             return entity.Meta;
         }
     }

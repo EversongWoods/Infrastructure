@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBinaryWriter.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -175,5 +175,14 @@ namespace Origine.BGDatabase
         public void AddULong(ulong value) => AddLong((long)value);
 
         public override string ToString() => "[" + list.Count + "]";
+
+        public void ReplaceInt(int value, int position)
+        {
+            var array = BGFieldInt.ValueToBytes(value);
+            list[position] = array[0];
+            list[position + 1] = array[1];
+            list[position + 2] = array[2];
+            list[position + 3] = array[3];
+        }
     }
 }

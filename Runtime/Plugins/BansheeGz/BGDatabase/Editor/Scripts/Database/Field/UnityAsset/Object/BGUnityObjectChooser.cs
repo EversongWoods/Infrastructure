@@ -1,6 +1,6 @@
 /*
 <copyright file="BGUnityObjectChooser.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -36,7 +36,7 @@ namespace Origine.BGDatabase.Editor
                     GUILayout.Space(4);
 
                     BGEditorUtility.Label("Filter");
-                    var newFilter = GUILayout.TextField(filter, BGStyle.Editor_textField, GUILayout.Width(80));
+                    var newFilter = GUILayout.TextField(filter ?? "", BGStyle.Editor_textField, GUILayout.Width(80));
                     if (!string.Equals(newFilter, filter))
                     {
                         filter = newFilter;

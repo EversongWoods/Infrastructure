@@ -1,6 +1,6 @@
 /*
 <copyright file="BGMetaLocalizationA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Origine.BGDatabase
 {
-    public abstract partial class BGMetaLocalizationA : BGMetaEntity
+    public abstract partial class BGMetaLocalizationA : BGMetaEntityWithEntities<BGEntity>
     {
         //do not change setter to private, it's used by reflection (BGMetaCustomToolProviderLocalization)
         public Type FieldType { get; protected set; }

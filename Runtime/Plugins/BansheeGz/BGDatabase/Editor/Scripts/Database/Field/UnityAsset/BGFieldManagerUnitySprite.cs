@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerUnitySprite.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,59 +16,28 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGFieldManagerUnitySprite : BGFieldManagerUnityAssetA<Sprite>
     {
-        private readonly BGSpriteEditor[] editors =
-        {
-            new BGSpriteEditorSingle(),
-            new BGSpriteEditorMultiple(),
-            new BGSpriteEditorSpriteAtlas(),
-            new BGSpriteEditorNoProtocol()
-        };
+        private readonly BGSpriteEditors spriteEditors = new BGSpriteEditors();
 
-        private BGSpriteEditor NoProtocolEditor => editors[3];
-
-        private BGSpriteEditor SingleEditor => editors[(int)BGFieldUnitySprite.LocationEnum.Single];
-
-        private BGSpriteEditor MultipleEditor => editors[(int)BGFieldUnitySprite.LocationEnum.Multiple];
-
-        private BGSpriteEditor SpriteAtlasEditor => editors[(int)BGFieldUnitySprite.LocationEnum.SpriteAtlas];
-
-        public override string SupportedFileFormats => "psd,tiff,jpg,tga,png,gif,bmp,iff,pict,spriteatlas";
+        public override string SupportedFileFormats => "psd,tiff,jpg,tga,png,gif,bmp,iff,pict,spriteatlas,psb";
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
             //copy paste from base class
             var assetField = (BGFieldUnitySprite)field;
 
-            BGAssetLoaderManagerA loaderManager;
-            switch (assetField.AssetLoader)
-            {
-                case BGAssetLoaderResources _:
-                    loaderManager = resourcesManager;
-                    break;
-                case BGAssetLoaderAddressables _:
-                    loaderManager = addressablesManager;
-                    break;
-                default:
-                    loaderManager = BGAssetLoaderManagerA.GetManager(assetField.AssetLoader.GetType());
-                    break;
-            }
-
+            var loaderManager = BGAssetLoaderManagerA.GetShared(assetField.AssetLoader);
             loaderManager.BeforeEdit(assetField.AssetLoader);
 
             var path = assetField.GetStoredValue(entity.Index);
             var value = string.IsNullOrEmpty(path) ? null : LoadWithAttributes(loaderManager, assetField.AssetLoader, path);
 
             //show value
-            Rect buttonRect;
-            bool buttonPressed;
-            if (value == null) buttonPressed = NoProtocolEditor.ShowValue(context, fieldContext, assetField, loaderManager, entity, null, out buttonRect);
-            else buttonPressed = value.editor.ShowValue(context, fieldContext, assetField, loaderManager, entity, value, out buttonRect);
+            var buttonPressed = value == null
+                ? spriteEditors.ShowNoValue(context, fieldContext, assetField, loaderManager, entity, out var buttonRect)
+                : value.editor.ShowValue(context, fieldContext, assetField, loaderManager, entity, value, out buttonRect);
 
             //drag n drop
-            BGEditorUtility.DragArea<Object>(buttonRect, obj =>
-            {
-                OnDragValue(context, assetField, entity, obj, loaderManager);
-            });
+            BGEditorUtility.DragArea<Object>(buttonRect, obj => OnDragValue(context, assetField, entity, obj, loaderManager));
 
 
             if (!buttonPressed) return;
@@ -83,17 +52,13 @@ namespace Origine.BGDatabase.Editor
                 Popup(context, entity, assetField, value?.sprite, path, loaderManager);
             }
             else
-                value.editor.ChoseSpriteByParent(value.parentObject, value.sprite, context, assetField, entity, loaderManager, value.location.AssetPath, popup =>
-                {
-                    PopupGui(context, assetField, entity, value.sprite, path, loaderManager, popup, transferFocus);
-                });
+                value.editor.ChoseSpriteByParent(value.parentObject, value.sprite, context, assetField, entity, loaderManager, value.location.AssetPath,
+                    popup => PopupGui(context, assetField, entity, value.sprite, path, loaderManager, popup, transferFocus));
         }
 
 
-        protected override void ShowValue(Rect rect, Sprite value)
-        {
+        protected override void ShowValue(Rect rect, Sprite value) =>
             BGSpriteEditor.ShowValueWithAspectRatio(rect, value, false, (int)rect.height, false, true);
-        }
 
 
         protected override void SelectObjectInEditor(Sprite value, string path, BGAssetLoaderManagerA loaderManager, BGAssetLoaderA assetFieldAssetLoader)
@@ -138,156 +103,23 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
-        protected override bool ShowValue(BGEntityViewContext context, BGFieldViewContext fieldContext, Sprite value, BGAssetLoaderManagerA loaderManager, string path,
+        protected override bool ShowValue(BGEntityViewContext context, BGFieldViewContext fieldContext, Sprite value, BGAssetLoaderManagerA loaderManager,
+            string path,
             BGFieldUnityAssetA<Sprite> assetField, BGEntity entity, out Rect buttonRect)
         {
             throw new Exception("This method is Not supposed to be called");
         }
 
 
-        protected override void OnDragValue(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> field, BGEntity entity, Object obj, BGAssetLoaderManagerA loaderManager)
-        {
-            BGEditorUtility.ExitIf(!(obj is SpriteAtlas) && !(obj is Sprite) && !(obj is Texture2D),
-                "Please, chose Sprite or SpriteAtlas or Texture2D object! $ type is not supported by sprite field",
-                obj.GetType().FullName);
-
-            string assetPath = null;
-            try
-            {
-                assetPath = loaderManager.ResolvePath(field.AssetLoader, obj);
-            }
-            catch (Exception e)
-            {
-                BGEditorUtility.Exit("This object path can not be resolved with field's loader= $. Error: $", field.AssetLoader.Name, e.Message);
-            }
-
-            BGSpriteEditor editor = null;
-            try
-            {
-                var spriteField = field as BGFieldUnitySprite;
-                switch (obj)
-                {
-                    case SpriteAtlas _:
-                        ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.SpriteAtlas);
-                        editor = SpriteAtlasEditor;
-                        break;
-                    case Texture2D texture2D:
-                    {
-                        var path = GetAssetPath(texture2D);
-                        var importer = GetTextureImporter(path);
-                        if (importer.textureType != TextureImporterType.Sprite) throw new BGException("Only textures with \"Sprite\" type are supported!");
-                        if (importer.spriteImportMode != SpriteImportMode.Multiple)
-                        {
-                            //single
-                            ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.Single);
-                            var sprite = AssetDatabase.LoadAllAssetsAtPath(path).First(o => o is Sprite);
-                            if (sprite == null) throw new BGException("Can not load sprite from path $!", path);
-                            editor = SingleEditor;
-                        }
-                        else
-                        {
-                            //multiple
-                            ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.Multiple);
-                            editor = MultipleEditor;
-                        }
-
-                        break;
-                    }
-                    default:
-                    {
-                        var sprite = (Sprite)obj;
-                        var path = AssetDatabase.GetAssetPath(sprite);
-                        if (string.IsNullOrEmpty(path)) throw new BGException("Can not find asset path for this sprite");
-
-                        if (IsSingleSprite(sprite))
-                        {
-                            ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.Single);
-                            editor = SingleEditor;
-                        }
-                        else
-                        {
-                            ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.Multiple);
-                            editor = MultipleEditor;
-                        }
-
-                        break;
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                if (e is ExitGUIException) throw;
-                // Debug.LogException(e);
-                BGEditorUtility.Exit(e.Message);
-            }
-
-            editor.OnDrag(context, field, entity, loaderManager, obj, assetPath);
-        }
-
-        private bool IsSingleSprite(Object obj)
-        {
-            return GetTextureImporter(obj).spriteImportMode != SpriteImportMode.Multiple;
-        }
-
-        private TextureImporter GetTextureImporter(string path)
-        {
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer == null) throw new Exception("Can not get TextureImporter at path=" + path);
-            return importer;
-        }
-
-        private TextureImporter GetTextureImporter(Object obj)
-        {
-            var path = GetAssetPath(obj);
-            return GetTextureImporter(path);
-        }
-
-        private static string GetAssetPath(Object obj)
-        {
-            var path = AssetDatabase.GetAssetPath(obj);
-            if (string.IsNullOrEmpty(path)) throw new Exception("Can not get path for this asset");
-            return path;
-        }
+        protected override void OnDragValue(BGEntityViewContext context, BGFieldUnityAssetA<Sprite> field, BGEntity entity, Object obj,
+            BGAssetLoaderManagerA loaderManager) => spriteEditors.OnDragValue(context, field, entity, obj, loaderManager);
 
 
         protected override void OnFileChosen(EditorWindow popup, BGEntityViewContext context, BGFieldUnityAssetA<Sprite> assetField,
             BGEntity entity, BGAssetLoaderManagerA loaderManager, string newPath)
         {
-            var spriteField = assetField as BGFieldUnitySprite;
-
-            var atlas = loaderManager.TryToLoad<SpriteAtlas>(newPath, assetField.AssetLoader);
-            if (atlas != null)
-            {
-                ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.SpriteAtlas);
-//                if (BGEditorUtility.ShowInfo("Can not load SpriteAtlas with selected field loader: " + assetField.AssetLoader.GetType().Name, atlas == null)) return;
-                SpriteAtlasEditor.OnFileChosen(context, assetField, entity, loaderManager, atlas, newPath);
-            }
-            else
-            {
-                var texture = loaderManager.TryToLoad<Texture2D>(newPath, assetField.AssetLoader);
-                BGEditorUtility.ExitIf(texture == null, "Can not load a texture/atlas with selected field loader [$]", assetField.AssetLoader.GetType().Name);
-                if (IsSingleSprite(texture))
-                {
-                    ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.Single);
-                    SingleEditor.OnFileChosen(context, assetField, entity, loaderManager, texture, newPath);
-                }
-                else
-                {
-                    ExitIfConstraintIsInvalid(spriteField, BGFieldUnitySprite.LocationConstraintEnum.Multiple);
-                    MultipleEditor.OnFileChosen(context, assetField, entity, loaderManager, texture, newPath);
-                }
-            }
-
+            spriteEditors.OnFileChosen(context, assetField as BGFieldUnitySprite, entity, loaderManager, newPath);
             if (popup != null) popup.Close();
-        }
-
-        private void ExitIfConstraintIsInvalid(BGFieldUnitySprite spriteField, BGFieldUnitySprite.LocationConstraintEnum constraint)
-        {
-            if (spriteField.LocationConstraint == BGFieldUnitySprite.LocationConstraintEnum.None) return;
-            var constraintNotValid = ((int)spriteField.LocationConstraint & (int)constraint) == 0;
-            BGEditorUtility.ExitIf(constraintNotValid, "This field has location constraint, which does not allow following sprite location: "
-                                                       + constraint + ". You can change constraints at Configuration -> [YouTableName] -> [YouFieldName]-> Settings(gear) icon"
-            );
         }
 
 
@@ -303,10 +135,7 @@ namespace Origine.BGDatabase.Editor
             return GetEditorByLocation(spriteLocation).Load(loaderManager, loader, spriteLocation);
         }
 
-        private BGSpriteEditor GetEditorByLocation(BGFieldUnitySprite.SpriteLocation location)
-        {
-            return editors[(int)location.Location];
-        }
+        private BGSpriteEditor GetEditorByLocation(BGFieldUnitySprite.SpriteLocation location) => spriteEditors.GetEditor((int)location.Location);
 
         //================================================================================================
         //                                              edit settings

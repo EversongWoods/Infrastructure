@@ -1,10 +1,11 @@
 /*
 <copyright file="BGAssetLoaderManagerAddressables.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -36,7 +37,7 @@ namespace Origine.BGDatabase.Editor
             if (BGAssetLoaderAddressables.LoaderDelegate == null && !WarningShown)
             {
                 WarningShown = true;
-                BGEditorUtility.Exit("Your BGDatabase Addressables plug-in is not installed or outdated. Please, download the latest version at www.Origine.com/BGDatabase/Downloads/");
+                BGEditorUtility.Exit("Your BGDatabase Addressables plug-in is not installed or outdated. Please download the latest version at www.Origine.com/BGDatabase/Downloads/");
             }
         }
 
@@ -104,6 +105,15 @@ namespace Origine.BGDatabase.Editor
             string ResolvePath(BGAssetLoaderA assetLoader, Object obj);
             T TryToLoad<T>(string path) where T : Object;
             T[] TryToLoadAll<T>(string path) where T : Object;
+        }
+
+        public static void UpdateCache()
+        {
+            var addressablesDelegate = DelegateManager;
+            if (addressablesDelegate == null) throw new BGException("Addressables plugin is not installed or outdated");
+            var method = addressablesDelegate.GetType().GetMethod("UpdateCache", BindingFlags.Public | BindingFlags.Static);
+            if (method == null) throw new BGException("Addressables plugin is outdated. Please upgrade to plugin version 1.2 at least!");
+            method.Invoke(null, null);
         }
     }
 }

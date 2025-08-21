@@ -1,12 +1,11 @@
 /*
 <copyright file="BGFieldColorNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
-
 
 namespace Origine.BGDatabase
 {
@@ -14,10 +13,10 @@ namespace Origine.BGDatabase
     /// nullable color Field 
     /// </summary>
     [FieldDescriptor(Name = "color?", Folder = "Unity Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerColorNullable")]
-    public class BGFieldColorNullable : BGFieldCachedStructNullableA<Color>
+    public class BGFieldColorNullable : BGFieldCachedStructNullableA<Color>, BGFieldColorNullableContract
     {
         public const ushort CodeType = 71;
-        
+
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
@@ -42,6 +41,14 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         protected override Color ValueFromBytes(ArraySegment<byte> segment) => BGFieldColor.ValueFromBytes(segment);
+
+        protected override Color ValueFromBytes(byte[] array, int offset) => new Color
+        (
+            BitConverter.ToSingle(array, offset),
+            BitConverter.ToSingle(array, offset + 4),
+            BitConverter.ToSingle(array, offset + 8),
+            BitConverter.ToSingle(array, offset + 12)
+        );
 
         /// <inheritdoc />
         protected override string ValueToString(Color value) => BGFieldColor.ValueToString(value);

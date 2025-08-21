@@ -1,6 +1,6 @@
 /*
 <copyright file="BGListViewPlugins.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,7 +17,7 @@ namespace Origine.BGDatabase.Editor
             Provider = () =>
             {
                 var list = BGPluginsManager.List;
-                if (list != null && list.plugins != null) return list.plugins;
+                if (list?.plugins != null) return list.plugins;
                 return new List<BGPluginsManager.PluginModel>();
             };
         }
@@ -33,7 +33,7 @@ namespace Origine.BGDatabase.Editor
             var availableVersion = BGPluginsManager.GetAvailable(item);
             if (availableVersion.UpdateAvailable(installedVersion))
                 //update available
-                GUI.DrawTexture(IncludedIconRect, BGBinaryResources.BGUpdateAvailable.Texture);
+                GUI.DrawTexture(IncludedIconRect, BGBinaryResources.BGNotValidOnly.Texture);
             else
                 //included
                 GUI.DrawTexture(IncludedIconRect,GetIncludedTexture(isCurrent));

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerUnityAssetArrayA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -60,10 +60,7 @@ namespace Origine.BGDatabase.Editor
         public abstract string SupportedFileFormats { get; }
 
 
-        public override Action<BGField> GetEditSettings()
-        {
-            return EditAction;
-        }
+        public override Action<BGField> GetEditSettings() => EditAction;
 
         public override void Edit(BGEntityViewContext context, BGField field, BGEntity entity, BGFieldViewContext fieldContext)
         {
@@ -90,7 +87,7 @@ namespace Origine.BGDatabase.Editor
                 var oldWidth = fieldContext.Width;
 
                 fieldContext.Set(oldWidth - fieldContext.Height, fieldContext.Height);
-                buttonPressed = GUILayout.Button(path + "[" + value.Length + "]", BGStyle.CellButton, fieldContext.Options);
+                buttonPressed = GUILayout.Button($"[{value.Length}] {path}" , BGStyle.CellButton, fieldContext.Options);
                 buttonRect = GUILayoutUtility.GetLastRect();
 
 
@@ -100,7 +97,8 @@ namespace Origine.BGDatabase.Editor
 //                GUILayout.Label("", BGStyle.Get(BGStyle.Name.Cell), fieldContext.Options);
                 GUILayoutUtility.GetRect(fieldContext.Height, fieldContext.Height, fieldContext.Options);
 
-                var newRect = new Rect(buttonRect) { x = buttonRect.max.x + 1, y = buttonRect.y + 1, width = buttonRect.height - 2, height = buttonRect.height - 2 };
+                var newRect = new Rect(buttonRect)
+                    { x = buttonRect.max.x + 1, y = buttonRect.y + 1, width = buttonRect.height - 2, height = buttonRect.height - 2 };
                 ShowValue(newRect, value[0]);
 
                 fieldContext.Set(oldWidth, fieldContext.Height);
@@ -109,8 +107,11 @@ namespace Origine.BGDatabase.Editor
             //drag n drop
             BGEditorUtility.DragArea<UnityEngine.Object>(buttonRect, obj =>
             {
-                BGEditorUtility.ExitIf(!(obj is T) && !CanBeResolved(obj),
-                    "This object can not be assigned to this field. Required type is $, actual type is $", typeof(T).FullName, obj.GetType().FullName);
+                if (!(obj is T))
+                {
+                    var error = CanBeResolved(obj);
+                    BGEditorUtility.ExitIf(error != null, $"This object can not be assigned to this field, the error is '{error}'");
+                }
 
                 string assetPath = null;
                 try
@@ -196,7 +197,7 @@ namespace Origine.BGDatabase.Editor
             });
         }
 
-        protected abstract bool CanBeResolved(UnityEngine.Object o);
+        protected abstract string CanBeResolved(UnityEngine.Object o);
 
         private void CheckIfAvailable(BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, string newPath)
         {

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerUnityAssetA.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -15,7 +15,7 @@ using Random = UnityEngine.Random;
 
 namespace Origine.BGDatabase.Editor
 {
-    public abstract partial class BGFieldManagerUnityAssetA<T> : BGFieldManagerA, BGFieldManagerA.PopupEditorI where T : Object
+    public abstract partial class BGFieldManagerUnityAssetA<T> : BGFieldManagerA, BGFieldManagerA.PopupEditorI, BGFieldManagerUnityAssetI where T : Object
     {
         private static readonly KeyValuePair<long, string>[] Size2Label =
         {
@@ -30,18 +30,15 @@ namespace Origine.BGDatabase.Editor
         };
 
         protected static readonly CacheForAsset cache = new CacheForAsset();
-        protected static readonly BGAssetLoaderManagerResources resourcesManager = new BGAssetLoaderManagerResources();
-        protected static readonly BGAssetLoaderManagerAddressables addressablesManager = new BGAssetLoaderManagerAddressables();
 
         public abstract string SupportedFileFormats { get; }
+
+        public override bool CanReceiveKeyboardFocus => false;
 
         //================ Popup
         public event Action<object, BGField, BGEntity> OnOpen;
 
-        public void Open(BGField field, BGEntity entity)
-        {
-            OnOpen?.Invoke(this, field, entity);
-        }
+        public void Open(BGField field, BGEntity entity) => OnOpen?.Invoke(this, field, entity);
 
 
         public override Action<BGField> GetEditSettings()
@@ -64,7 +61,7 @@ namespace Origine.BGDatabase.Editor
             };
         }
 
-        private static void EditLoader(Type current, Action<Type> newLoaderAction)
+        public static void EditLoader(Type current, Action<Type> newLoaderAction)
         {
             var loaderTypes = BGAssetLoaderA.LoaderTypes;
             var names = loaderTypes.ConvertAll(BGAttribute.GetName).ToArray();
@@ -82,20 +79,8 @@ namespace Origine.BGDatabase.Editor
         {
             var assetField = (BGFieldUnityAssetA<T>)field;
 
-            BGAssetLoaderManagerA loaderManager;
-            switch (assetField.AssetLoader)
-            {
-                case BGAssetLoaderResources _:
-                    loaderManager = resourcesManager;
-                    break;
-                case BGAssetLoaderAddressables _:
-                    loaderManager = addressablesManager;
-                    break;
-                default:
-                    loaderManager = BGAssetLoaderManagerA.GetManager(assetField.AssetLoader.GetType());
-                    break;
-            }
 
+            var loaderManager = BGAssetLoaderManagerA.GetShared(assetField.AssetLoader);
             loaderManager.BeforeEdit(assetField.AssetLoader);
 
             var path = assetField.GetStoredValue(entity.Index);
@@ -104,10 +89,7 @@ namespace Origine.BGDatabase.Editor
             var buttonPressed = ShowValue(context, fieldContext, value, loaderManager, path, assetField, entity, out var buttonRect);
 
             //drag n drop
-            BGEditorUtility.DragArea<Object>(buttonRect, obj =>
-            {
-                OnDragValue(context, assetField, entity, obj, loaderManager);
-            });
+            BGEditorUtility.DragArea<Object>(buttonRect, obj => OnDragValue(context, assetField, entity, obj, loaderManager));
 
 
             if (!buttonPressed) return;
@@ -118,7 +100,7 @@ namespace Origine.BGDatabase.Editor
 
 
             Open(field, entity);
-            
+
             Popup(context, entity, assetField, value, path, loaderManager);
         }
 
@@ -163,17 +145,21 @@ namespace Origine.BGDatabase.Editor
                             }
                         }
 
-                        if (assetField.AssetLoader is BGAssetLoaderAddressables)
+                        if (BGEditorUtility.Button(new GUIContent("Update cache",
+                                "Use this button to clear internal caches. " +
+                                "Also, Addressables system may use folders. " +
+                                "If folders are used we build a cache for retrieving assets. " +
+                                "Building a cache could be very expensive operation. " +
+                                "Press this button to re-build the cache manually"
+                            ))
+                        )
                         {
-                            if (BGEditorUtility.Button(new GUIContent("Update cache",
-                                    "Addressables system may use folders. " +
-                                    "If folders are used we build a cache for retrieving assets. " +
-                                    "Building a cache could be very expensive operation. " +
-                                    "Press this button to re-build the cache manually"
-                                ))
-                            ) UpdateCache();
+                            BGSpriteEditorSpriteAtlas.ClearCache();
+                            if (assetField.AssetLoader is BGAssetLoaderAddressables) UpdateCache();
+                            else if (loaderManager is BGAssetLoaderManagerA.UpdatableCache updatable) updatable.Update();
+                            window.Close();
                         }
-                        else if (loaderManager is BGAssetLoaderManagerA.UpdatableCache updatable && BGEditorUtility.Button("Update cache")) updatable.Update();
+
 
                         // GUILayout.Space(1);
                         if (BGEditorUtility.Button("Select in Editor")) SelectObjectInEditor(value, path, loaderManager, assetField.AssetLoader);
@@ -223,11 +209,7 @@ namespace Origine.BGDatabase.Editor
         {
             BGEditorUtility.CatchException(() =>
             {
-                var addressablesDelegate = BGAssetLoaderManagerAddressables.DelegateManager;
-                if (addressablesDelegate == null) throw new BGException("Addressables plugin is not installed or outdated");
-                var method = addressablesDelegate.GetType().GetMethod("UpdateCache", BindingFlags.Public | BindingFlags.Static);
-                if (method == null) throw new BGException("Addressables plugin is outdated. Please, upgrade to plugin version 1.2 at least!");
-                method.Invoke(null, null);
+                BGAssetLoaderManagerAddressables.UpdateCache();
                 EditorUtility.DisplayDialog("Information", "Cache is updated!", "Ok");
             });
         }
@@ -238,15 +220,11 @@ namespace Origine.BGDatabase.Editor
             EditorGUIUtility.PingObject(value);
         }
 
-        protected virtual string GetAssetPath(T value, string path, BGAssetLoaderManagerA loaderManager, BGAssetLoaderA assetFieldAssetLoader)
-        {
-            return AssetDatabase.GetAssetPath(value);
-        }
+        protected virtual string GetAssetPath(T value, string path, BGAssetLoaderManagerA loaderManager, BGAssetLoaderA assetFieldAssetLoader) => AssetDatabase.GetAssetPath(value);
 
 
         protected virtual bool ShowValue(BGEntityViewContext context, BGFieldViewContext fieldContext, T value, BGAssetLoaderManagerA loaderManager, string path, BGFieldUnityAssetA<T> assetField,
-            BGEntity entity,
-            out Rect buttonRect)
+            BGEntity entity, out Rect buttonRect)
         {
             var buttonPressed = false;
             if (value == null)
@@ -337,6 +315,7 @@ namespace Origine.BGDatabase.Editor
                 "Value was set, however this asset can not be loaded as [$] asset with field loader [$]", typeof(T), loader.GetType().Name);
         }
 
+        public Object LoadAsset(BGField field, BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, string path) => Load(loaderManager, loader, path);
         public virtual T Load(BGAssetLoaderManagerA loaderManager, BGAssetLoaderA loader, string path)
         {
             if (string.IsNullOrEmpty(path)) return null;
@@ -366,10 +345,7 @@ namespace Origine.BGDatabase.Editor
             GUI.DrawTexture(rect, assetPreview);
         }
 
-        public override AddHandler GetAddHandler()
-        {
-            return new AddHandlerAsset();
-        }
+        public override AddHandler GetAddHandler() => new AddHandlerAsset();
 
         internal class AddHandlerAsset : AddHandler
         {

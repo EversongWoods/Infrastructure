@@ -1,3 +1,9 @@
+/*
+<copyright file="BGFlowCanvasFindByIndexV1.cs" company="Origine">
+    Copyright (c) 2018-2025 All Rights Reserved
+</copyright>
+*/
+
 namespace Origine.BGDatabase.Editor
 {
     public class BGFlowCanvasFindByIndexV1 : BGFlowCanvasMetaAV1
@@ -9,7 +15,7 @@ namespace Origine.BGDatabase.Editor
         public BGFlowCanvasFindByIndexV1(BuildContext context, BGIndex index) : base(context, "FindByIndex" + index.Name)
         {
             this.index = index;
-            Add(new BGExtensionClassesIndex(index));
+            Add(new BGExtensionClassesIndex(index, BGAddonCodeGen.InitializationStrategyEnum.OnDemand));
 
         }
 
@@ -23,7 +29,7 @@ namespace Origine.BGDatabase.Editor
             NewInput(b, "FromInclusive", "bool");
             NewInput(b, "ToInclusive", "bool");
 
-            var keyPropertyName = BGExtensionClassesFieldMeta.GetFieldPropertyName(index.Name);
+            var keyPropertyName = BGExtensionClassesFieldProperty.GetFieldPropertyName(index.Name);
 
             b.AppendLine("ValueHandler<List<BGEntity>> $ = () =>", GetEntitiesMethod);
             using (b.Braces)

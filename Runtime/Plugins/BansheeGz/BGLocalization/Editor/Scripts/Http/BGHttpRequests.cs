@@ -1,6 +1,6 @@
 /*
 <copyright file="BGHttpRequests.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -75,7 +75,14 @@ namespace Origine.BGDatabase.Editor
 
                 if (toRemove != null)
                     foreach (var id in toRemove)
-                        id2Request.Remove(id);
+                    {
+                        if (id2Request.TryGetValue(id, out var req))
+                        {
+                            req.Dispose();
+                            id2Request.Remove(id);
+                        }
+                    }
+                        
             }
 
             if (id2Parameter.Count > 0 && id2Request.Count < NumberOfRequests)

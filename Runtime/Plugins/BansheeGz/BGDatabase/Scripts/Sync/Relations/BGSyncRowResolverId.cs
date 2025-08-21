@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRowResolverId.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -18,7 +18,7 @@ namespace Origine.BGDatabase
             this.metaName = metaName;
         }
 
-        public BGRowRef FromString(string value) => !BGId.TryParse(value, out var id) ? null : new BGRowRef(metaId, id);
+        public BGRowRef FromString(string value) => !BGId.TryParse(value, out var id) ? BGRowRef.Empty : new BGRowRef(metaId, id);
 
         public string ToString(BGId rowId) => rowId.IsEmpty ? null : rowId.ToString();
         public BGId MetaId => metaId;

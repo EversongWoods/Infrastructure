@@ -1,6 +1,6 @@
 /*
 <copyright file="BGListViewSync.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -28,7 +28,7 @@ namespace Origine.BGDatabase.Editor
                 // ignored
             }
 
-            GUILayout.Label("[" + type + "] " + item.Name, guiStyle);
+            GUILayout.Label("[" + type + "] " + item.Name, guiStyle, GUILayout.Height(BGEditorUtility.MinRowHeight));
         }
     }
 }

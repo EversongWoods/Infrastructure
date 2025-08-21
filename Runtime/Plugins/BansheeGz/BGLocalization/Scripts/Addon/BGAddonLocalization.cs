@@ -1,6 +1,6 @@
 /*
 <copyright file="BGAddonLocalization.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -130,6 +130,8 @@ namespace Origine.BGDatabase
         //                                              Methods
         //================================================================================================
 
+        public void ChangeLocale(ChangeLocaleRequest request) => CurrentLocaleManager.ChangeLocale(request);
+
         public BGEntity Find(string locale)
         {
             return Structure.Find(locale);
@@ -150,29 +152,34 @@ namespace Origine.BGDatabase
 
             BGMetaLocalizationA.ForEachMeta(Repo, meta =>
             {
-                if (meta.HasField(locale)) throw new BGException($"Meta [{meta.Name}] already has a field with name [{locale}]! Change field name or locale name to avoid naming collision!");
+                if (meta.HasField(locale))
+                    throw new BGException(
+                        $"Meta [{meta.Name}] already has a field with name [{locale}]! Change field name or locale name to avoid naming collision!");
             });
 
             var loader = Repo.RepoLoader ?? BGRepo.DefaultRepoLoader;
             if (loader is BGLoaderForRepoResources || loader is BGLoaderForRepoStreamingAssets)
             {
-                var data = loader.Load(new BGLoaderForRepo.LoadRequest(Repo.RepoAssetPath ?? BGRepo.DefaultRepoAssetPath, GetLocalePaths(locale)));
+                var data = loader.Load(
+                    new BGLoaderForRepo.LoadRequest(Repo.RepoAssetPath ?? BGRepo.DefaultRepoAssetPath,
+                        GetLocalePaths(locale)));
                 if (data != null)
-                    throw new BGException("Can not create a data file for $ locale: you already have a file for this locale under "
-                                          + (loader is BGLoaderForRepoResources ? "Resources" : "StreamingAssets") + " folder!" +
-                                          " Please, backup and remove existing file first", locale);
+                    throw new BGException(
+                        "Can not create a data file for $ locale: you already have a file for this locale under "
+                        + (loader is BGLoaderForRepoResources ? "Resources" : "StreamingAssets") + " folder!" +
+                        " Please, backup and remove existing file first", locale);
             }
 
 
             //add
             var dna = Dna;
-            var localeEntity = dna.Locale.NestedDnaMeta.MetaAs<BGMetaNested>().NewEntity(dna.Settings.Meta[0]);
+            var entity = dna.Settings.Meta[0];
+            var metaNested = (BGMetaNested) dna.Locale.NestedDnaMeta.Meta;
+            var localeEntity = metaNested.NewEntity(entity);
             localeEntity.Name = locale;
 
-            BGMetaLocalizationA.ForEachMeta(Repo, meta =>
-            {
-                BGUtil.Create<BGField>(meta.FieldType, false, meta, locale).System = true;
-            });
+            BGMetaLocalizationA.ForEachMeta(Repo,
+                meta => { BGUtil.Create<BGField>(meta.FieldType, false, meta, locale).System = true; });
             var delegateRepo = Load(new BGLocalizationLoadingContext(locale));
             //sync
             BGMetaLocalizationA.ForEachMeta(structure.Repo, meta =>
@@ -254,9 +261,13 @@ namespace Origine.BGDatabase
             base.OnBeforeAdd(repo);
 
             if (repo.HasMeta(BGDnaMetaLocalizationSettings.MetaName))
-                throw new BGException("Can not activate addon: meta with name $ already exists! Please, rename this meta before enabling localization addon", BGDnaMetaLocalizationSettings.MetaName);
+                throw new BGException(
+                    "Can not activate addon: meta with name $ already exists! Please rename this meta before enabling localization addon",
+                    BGDnaMetaLocalizationSettings.MetaName);
             if (repo.HasMeta(BGLocalizationDna.FieldLocales))
-                throw new BGException("Can not activate addon: meta with name $ already exists! Please, rename this meta before enabling localization addon", BGLocalizationDna.FieldLocales);
+                throw new BGException(
+                    "Can not activate addon: meta with name $ already exists! Please rename this meta before enabling localization addon",
+                    BGLocalizationDna.FieldLocales);
 
             var dna = new BGLocalizationDna();
             dna.Create(repo, "Localization");
@@ -271,6 +282,7 @@ namespace Origine.BGDatabase
         {
             get
             {
+                if (!BGRepo.DefaultRepoLoaded) BGRepo.Load();
                 if (currentLocaleManagerStatic != null) return currentLocaleManagerStatic;
                 if (structureStatic == null) structureStatic = new BGLocalizationStructure(BGRepo.I);
                 currentLocaleManagerStatic = new BGLocalizationCurrentLocale(structureStatic);
@@ -284,7 +296,18 @@ namespace Origine.BGDatabase
             set => CurrentLocaleManagerStatic.CurrentLocale = value;
         }
 
-        public static event Action LocaleForDefaultRepoChanged; 
+        public static event Action LocaleForDefaultRepoChanged;
         public static void FireLocaleChangedEvent() => LocaleForDefaultRepoChanged?.Invoke();
+
+        public class ChangeLocaleRequest
+        {
+            internal readonly string Locale;
+            public bool SkipBinders;
+            public Action BeforeBindersExecution;
+
+            public ChangeLocaleRequest(string locale) => Locale = locale;
+            
+            
+        }
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGViewPane.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -26,20 +26,19 @@ namespace Origine.BGDatabase.Editor
         public BGViewPane(BGMetaView view)
         {
             this.view = view;
-            
+
             Add(new DefaultView(() =>
             {
                 BGPaneMeta.ShowId(view);
                 BGPaneMeta.EditMetaName(view);
-
             }));
-            
-            fieldsTable = new BGTableMetaFields(view.DelegateMeta);
+
+            fieldsTable = new BGTableMetaFields(view.DelegateMeta, true);
             RemoveColumn(fieldsTable, "Required");
             RemoveColumn(fieldsTable, "Is name?");
             RemoveColumn(fieldsTable, "Default value");
             RemoveColumn(fieldsTable, "Addon");
-            fieldsTable.OnAdd = () => BGNewFieldManager.Open(fieldsTable, view.DelegateMeta, BGMetaView.IsFieldTypeSupported);
+            fieldsTable.OnAdd = () => BGNewFieldManager.Open(view);
 
             tabs = new BGTabbedViewCompact(new string[] { "", "", "Parameters", "" }, new BGView[]
             {
@@ -47,7 +46,7 @@ namespace Origine.BGDatabase.Editor
                 new BGViewMappingTable(view),
                 new DefaultView(ShowParameters),
                 new BGTableMetaRelationsIn(() => view.RelationsInbound.Cast<BGObjectWithNameI>().ToList()),
-            }){ExpandHeight = true};
+            }) { ExpandHeight = true };
             Add(tabs);
             tabs.SelectedTab = currentTab;
             tabs.OnChange += () => currentTab = tabs.SelectedTab;
@@ -59,8 +58,8 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.Horizontal(() =>
             {
                 BGEditorUtility.Label("Comment", 60);
-                view.Comment = EditorGUILayout.TextArea(view.Comment, 
-                    new GUIStyle(BGStyle.Editor_textArea) { stretchHeight = true, stretchWidth = true }, 
+                view.Comment = EditorGUILayout.TextArea(view.Comment,
+                    new GUIStyle(BGStyle.Editor_textArea) { stretchHeight = true, stretchWidth = true },
                     GUILayout.Height(42));
             });
         }

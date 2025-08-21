@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldNested.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -11,16 +11,16 @@ using UnityEngine;
 namespace Origine.BGDatabase
 {
     /// <summary>
-    /// nested field. Nested is very special field, cause it creates a new meta (BGMetaNested)
+    /// nested field. Nested is very special field because it creates a new meta (BGMetaNested)
     /// </summary>
     [FieldDescriptor(Name = "nested", Folder = "Relation", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerNested")]
-    public partial class BGFieldNested : BGField<List<BGEntity>>, BGRelationI, BGFieldWithCustomConfigI
+    public partial class BGFieldNested : BGField<List<BGEntity>>, BGFieldNestedContract
     {
         public const ushort CodeType = 44;
         public override ushort TypeCode => CodeType;
 
-        private BGId ownerRelationId;
-        private BGId nestedMetaId;
+        protected  BGId ownerRelationId;
+        protected BGId nestedMetaId;
 
         /// <summary>
         /// relation field id, which is used to link to owner entity
@@ -30,7 +30,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// relation field, which is used to link to owner entity
         /// </summary>
-        public BGFieldRelationSingle OwnerRelation => NestedMeta.GetFieldAs<BGFieldRelationSingle>(ownerRelationId);
+        public BGFieldRelationSingleContract OwnerRelation => (BGFieldRelationSingleContract)NestedMeta.GetField(ownerRelationId);
 
         /// <summary>
         /// related nested meta id
@@ -43,8 +43,10 @@ namespace Origine.BGDatabase
         /// <summary>
         /// related nested meta
         /// </summary>
-        public BGMetaNested NestedMeta => Meta.Repo.GetMeta<BGMetaNested>(nestedMetaId);
+        public BGMetaEntity NestedMeta => Meta.Repo.GetMeta(nestedMetaId);
 
+        public BGMetaNestedContract NestedMetaAsNested=>(BGMetaNestedContract)NestedMeta;
+        
         /// <inheritdoc />
         public override bool System
         {
@@ -66,8 +68,11 @@ namespace Origine.BGDatabase
         /// <inheritdoc/>
         public override bool EmptyContent => true;
 
-        /// <inheritdoc/>
-        public override BGLazyLoaderFieldI Loader { get; set; }
+        public bool IsReversedListOrderIgnored
+        {
+            get => OwnerRelation.IsReversedListOrderIgnored;
+            set => OwnerRelation.IsReversedListOrderIgnored = value;
+        }
 
         //================================================================================================
         //                                              Constructors
@@ -133,15 +138,28 @@ namespace Origine.BGDatabase
         public List<BGEntity> GetRelatedIn(BGId entityId, List<BGEntity> result = null)
         {
             var entity = Meta[entityId];
-            if (entity == null) return null;
-            return NestedMeta.GetNested(entity, result);
+            if (entity == null) return null; //<-throw exception?
+            return NestedMetaAsNested.GetNested(entity, result);
+        }
+
+        public List<T> GetRelatedInGeneric<T>(BGId entityId, List<T> result = null) where T : BGEntity
+        {
+            var entity = Meta[entityId];
+            if (entity == null) return null; //<-throw exception?
+            return NestedMetaAsNested.GetNestedGeneric(entity, result);
+        }
+        public List<T> GetRelatedInGeneric<T>(int entityIndex, List<T> result = null) where T : BGEntity
+        {
+            var entity = Meta[entityIndex];
+            if (entity == null) return null; //<-throw exception?
+            return NestedMetaAsNested.GetNestedGeneric(entity, result);
         }
 
         /// <inheritdoc />
         public List<BGEntity> GetRelatedIn(HashSet<BGId> entityIds, List<BGEntity> result = null)
         {
             if (entityIds == null || entityIds.Count == 0) return result;
-            var metaNested = NestedMeta;
+            var metaNested = NestedMetaAsNested;
             if (metaNested == null) return result;
             var relation = metaNested.OwnerRelation;
             if (relation == null) return result;
@@ -151,13 +169,13 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public void ClearToValue(BGId id)
         {
-            //this method does not make sense for nested field, cause it's readonnly
+            //this method does not make sense for nested field because it's read-only
         }
 
         /// <inheritdoc />
         public void ClearToValue(HashSet<BGId> entityIds)
         {
-            //this method does not make sense for nested field, cause it's readonnly
+            //this method does not make sense for nested field because it's readonly
         }
 
         //================================================================================================
@@ -165,6 +183,11 @@ namespace Origine.BGDatabase
         //================================================================================================
         /// <inheritdoc />
         public override void CopyValue(BGField fromField, BGId fromEntityId, int fromEntityIndex, BGId toEntityId)
+        {
+        }
+
+        /// <inheritdoc />
+        public override void CopyValue(BGCopyCellRequest request)
         {
         }
 
@@ -235,7 +258,7 @@ namespace Origine.BGDatabase
             var index = Meta.FindEntityIndex(toEntityId);
             if (index == -1) return;
 
-            var ownerRelation = NestedMeta.OwnerRelation;
+            var ownerRelation = NestedMetaAsNested.OwnerRelation;
             var entities = ownerRelation.GetRelatedIn(fromEntityId);
             if (entities == null || entities.Count == 0) return;
 
@@ -320,6 +343,7 @@ namespace Origine.BGDatabase
         /// <inheritdoc />
         public override void FromBytes(int entityIndex, ArraySegment<byte> segment)
         {
+            //field does not store any value
         }
 
         /// <inheritdoc />

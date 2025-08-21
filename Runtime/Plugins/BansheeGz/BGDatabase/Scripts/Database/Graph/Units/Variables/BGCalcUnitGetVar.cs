@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitGetVar.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -20,7 +20,6 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override void Definition() => ValueOutput(GraphVar.TypeCode, "value", "v", GetValue);
-
 
         private object GetValue(BGCalcFlowI flow)
         {

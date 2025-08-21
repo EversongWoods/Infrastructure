@@ -1,6 +1,6 @@
 /*
 <copyright file="BGLocalizationCurrentLocale.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -37,19 +37,13 @@ namespace Origine.BGDatabase
 //                var locales = Locales;
 //                return locales.Count > 0 ? locales[0].Name : null;
             }
-            set
-            {
-                if (!Application.isPlaying)
-                    throw new Exception("Can not change current locale: this method is meant to be called only at runtime, " +
-                                        "while application is playing (Application.isPlaying)");
-
-                var isDefaultRepo = BGRepo.DefaultRepo(structure.Repo);
-                SetCurrentLocale(value, isDefaultRepo, isDefaultRepo, isDefaultRepo, isDefaultRepo);
-                if (isDefaultRepo) BGAddonLocalization.FireLocaleChangedEvent();
-            }
+            set => ChangeLocale(new BGAddonLocalization.ChangeLocaleRequest(value));
         }
 
         public void SetCurrentLocale(string value, bool unloadCache, bool loadLocale, bool unloadFields, bool updateBinders)
+            => SetCurrentLocale(value, unloadCache, loadLocale, unloadFields, updateBinders, null);
+        
+        public void SetCurrentLocale(string value, bool unloadCache, bool loadLocale, bool unloadFields, bool updateBinders, Action beforeBindersAction)
         {
             if (value == null) throw new Exception("Can not change current locale: value is null");
 
@@ -101,8 +95,25 @@ namespace Origine.BGDatabase
                     });
 
 
-            if (!updateBinders) return;
+            //check integration with liveUpdate addon
+            CheckLiveUpdateAddonOnLocaleChange();
 
+            //data binders
+            beforeBindersAction?.Invoke();
+            if (updateBinders) UpdateBinders();
+           
+        }
+
+        private void CheckLiveUpdateAddonOnLocaleChange()
+        {
+            var liveUpdateAddon = structure.Repo.Addons.Get<BGAddonLiveUpdate>();
+            if (liveUpdateAddon == null) return;
+            if (!liveUpdateAddon.ApplyOnLocaleChange) return;
+            liveUpdateAddon.Merge();
+        }
+
+        private void UpdateBinders()
+        {
             BGInterfaceFinder.AddInterface(typeof(BGAddonLocalization.LocaleChangeReceiver));
             var listeners = BGInterfaceFinder.FindObjects<BGAddonLocalization.LocaleChangeReceiver>(true);
             if (listeners != null && listeners.Count > 0)
@@ -124,8 +135,11 @@ namespace Origine.BGDatabase
                 {
                     //skip prefab
                     if (BGUtil.IsPrefab(binder.gameObject)) continue;
-                    
+                    //skip binders with errors (not set up properly)
                     if (HasError(binder)) continue;
+                    //skip inactive binders 
+                    // if(!binder.BindedOnce) continue;
+
                     switch (binder)
                     {
                         case BGDataBinderFieldGo fieldGo:
@@ -171,6 +185,19 @@ namespace Origine.BGDatabase
                             try
                             {
                                 graphGo.Bind();
+                            }
+                            catch (Exception e)
+                            {
+                                Debug.LogException(e);
+                            }
+
+                            break;
+                        }
+                        case BGDataBinderComponentsGo componentsGo:
+                        {
+                            try
+                            {
+                                componentsGo.Bind();
                             }
                             catch (Exception e)
                             {
@@ -251,6 +278,21 @@ namespace Origine.BGDatabase
             if (binder.Error == null) return false;
             BGDataBinderGoA.LogError(batchBinder, binder.Error);
             return true;
+        }
+
+        public void ChangeLocale(BGAddonLocalization.ChangeLocaleRequest request)
+        {
+            if (request == null) throw new Exception("Request can not be null");
+            if (string.IsNullOrEmpty(request.Locale)) throw new Exception("Request's locale can not be null");
+
+            if (!Application.isPlaying)
+                throw new Exception("Can not change current locale: this method is meant to be called only at runtime, " +
+                                    "while application is playing (Application.isPlaying)");
+
+            var isDefaultRepo = BGRepo.DefaultRepo(structure.Repo);
+            SetCurrentLocale(request.Locale, isDefaultRepo, isDefaultRepo, isDefaultRepo, 
+                isDefaultRepo && !request.SkipBinders, request.BeforeBindersExecution);
+            if (isDefaultRepo) BGAddonLocalization.FireLocaleChangedEvent();
         }
     }
 }

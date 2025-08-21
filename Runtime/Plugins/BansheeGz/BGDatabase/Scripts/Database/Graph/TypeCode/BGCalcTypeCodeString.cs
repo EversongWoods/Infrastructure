@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcTypeCodeString.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,10 +17,10 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         public override bool SupportDefaultValue => true;
-        
+
         /// <inheritdoc />
         public override byte TypeCode => Code;
-        
+
         /// <inheritdoc />
         public override object DefaultValue => "";
 
@@ -63,9 +63,8 @@ namespace Origine.BGDatabase
                 case BGCalcTypeCodeByte.Code:
                 case BGCalcTypeCodeSByte.Code:
                 case BGCalcTypeCodeUShort.Code:
-                {
+                case BGCalcTypeCodeLong.Code:
                     return true;
-                }
             }
 
             return false;
@@ -83,9 +82,8 @@ namespace Origine.BGDatabase
                 case BGCalcTypeCodeShort.Code:
                 case BGCalcTypeCodeSByte.Code:
                 case BGCalcTypeCodeUShort.Code:
-                {
+                case BGCalcTypeCodeLong.Code:
                     return value.ToString();
-                }
             }
 
             return value;

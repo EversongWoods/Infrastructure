@@ -15,19 +15,17 @@ namespace Origine.BGDatabase.Editor
     {
         private static readonly Dictionary<string, object> CustomConverter2Object = new Dictionary<string, object>();
 
-        private static readonly Dictionary<Type, Func<BGField, int, double>> Type2Getter = new Dictionary<Type, Func<BGField, int, double>>
+        private static readonly List<Tuple<Type, Func<BGField, int, double>>> Type2Getter = new List<Tuple<Type, Func<BGField, int, double>>>
         {
-            { typeof(BGFieldInt), (field, index) => ((BGFieldInt)field)[index] },
+            Tuple.Create<Type, Func<BGField, int, double>>(typeof(BGFieldIntContract), (field, index) => ((BGFieldIntContract)field)[index]),
             // {typeof(BGFieldLong), (field, index) => ((BGFieldLong) field)[index]},
             // {typeof(BGFieldDouble), (field, index) => ((BGFieldDouble) field)[index]},
+            Tuple.Create<Type, Func<BGField, int, double>>(typeof(BGFieldFloatContract), (field, index) =>
             {
-                typeof(BGFieldFloat), (field, index) =>
-                {
-                    var floatValue = ((BGFieldFloat)field)[index];
-                    var doubleValue = double.Parse(floatValue.ToString("g7", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-                    return doubleValue;
-                }
-            }
+                var floatValue = ((BGFieldFloatContract)field)[index];
+                var doubleValue = double.Parse(floatValue.ToString("g7", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+                return doubleValue;
+            })
         };
 
         private readonly BGMergeSettingsEntity settings;
@@ -37,10 +35,18 @@ namespace Origine.BGDatabase.Editor
         private readonly BGSyncIdConfig idConfig;
         private readonly BGSyncRelationsResolver relationsResolver;
         private readonly bool printWarnings;
+        private readonly BGSyncAssetsConfig assetsConfig;
+        private BGEntitySheetInfo currentInfo;
+        private readonly BGSyncCustomFieldValuesManager customValuesManager;
+        private readonly BGSyncHeaderRowConfig headerRowConfig;
 
-        public BGExcelSheetWriterEntity(BGLogger logger, BGRepo sourceRepo, BGRepo repo, IWorkbook book, BGBookInfo bookInfo, BGMergeSettingsEntity settings, bool transferRowsOrder,
-            BGSyncNameMapConfig nameMapConfig = null, BGSyncIdConfig idConfig = null, BGSyncRelationsResolver relationsResolver = null, bool printWarnings = false) : base(logger,
-            repo, book, bookInfo)
+        public BGExcelSheetWriterEntity(BGLogger logger, BGRepo sourceRepo, BGRepo repo, IWorkbook book, BGBookInfo bookInfo, BGMergeSettingsEntity settings,
+            bool transferRowsOrder,
+            BGSyncNameMapConfig nameMapConfig = null, BGSyncIdConfig idConfig = null, BGSyncRelationsResolver relationsResolver = null,
+            bool printWarnings = false,
+            BGSyncAssetsConfig assetsConfig = null, BGSyncCustomFieldValuesManager customValuesManager = null, 
+            BGSyncHeaderRowConfig headerRowConfig = null) 
+            : base(logger, repo, book, bookInfo)
         {
             this.sourceRepo = sourceRepo;
             this.settings = settings;
@@ -49,6 +55,9 @@ namespace Origine.BGDatabase.Editor
             this.idConfig = idConfig;
             this.relationsResolver = relationsResolver;
             this.printWarnings = printWarnings;
+            this.assetsConfig = assetsConfig;
+            this.customValuesManager = customValuesManager;
+            this.headerRowConfig = headerRowConfig;
         }
 
 
@@ -71,10 +80,11 @@ namespace Origine.BGDatabase.Editor
                         },
                         info =>
                         {
+                            currentInfo = info;
                             logger.SubSection(() =>
                             {
                                 //headers
-                                Row(0, () =>
+                                Row(BGSyncHeaderRowConfig.GetHeaderRow(headerRowConfig, meta.Id) - 1 , () =>
                                 {
                                     info.IndexId = MapHeader(meta.Id, BGBookInfo.IdHeader, info.IndexId);
 
@@ -100,7 +110,8 @@ namespace Origine.BGDatabase.Editor
                             var order = transferRowsOrder && sourceMeta != null ? new BGRowsOrder(logger, meta, Swap) : null;
 
                             //fields
-                            var fieldsInfo = new Tuple<BGField, int, Func<BGField, int, double>, BGSyncRelationResolver>[meta.CountFields];
+                            var fieldsInfo =
+                                new Tuple<BGField, int, Func<BGField, int, double>, BGSyncRelationResolver, BGSyncCustomFieldValuesManager.IFieldValueProvider>[meta.CountFields];
                             for (var i = 0; i < fieldsInfo.Length; i++)
                             {
                                 //field
@@ -109,23 +120,28 @@ namespace Origine.BGDatabase.Editor
                                 var fieldColumn = info.GetFieldColumn(field.Id);
                                 //double fields
                                 Func<BGField, int, double> getter = null;
-                                if (!field.CustomStringFormatSupported) Type2Getter.TryGetValue(field.GetType(), out getter);
+                                if (!field.CustomStringFormatSupported) getter = Type2Getter.Find(tuple => tuple.Item1.IsAssignableFrom(field.GetType()))?.Item2;
                                 //relations
                                 BGSyncRelationResolver resolver = null;
                                 if (field is BGAbstractRelationI) resolver = relationsResolver.GetResolver(field);
+                                //custom values
+                                var customProvider = customValuesManager?.GetValueProvider(field.Id);
 
-                                fieldsInfo[i] = new Tuple<BGField, int, Func<BGField, int, double>, BGSyncRelationResolver>(field, fieldColumn, getter, resolver);
+                                fieldsInfo[i] = new Tuple<BGField, int, Func<BGField, int, double>, BGSyncRelationResolver, BGSyncCustomFieldValuesManager.IFieldValueProvider>(
+                                    field, fieldColumn, getter, resolver, customProvider
+                                );
                             }
 
                             //check for duplicates
                             var duplicatesMonitor = BGSyncDuplicateEntitiesMonitor.Get(idConfig, meta);
 
                             //rows
+                            var startForNewRows = BGSyncHeaderRowConfig.GetHeaderRow(headerRowConfig, meta.Id);
                             meta.ForEachEntity(entity =>
                             {
                                 if (duplicatesMonitor != null && !duplicatesMonitor.Process(entity, logger, printWarnings)) return;
 
-                                if (!GetRowIndex(info, entity.Id, isAdding, isUpdating, out var rowIndex)) return;
+                                if (!GetRowIndex(info, entity.Id,startForNewRows,  isAdding, isUpdating, out var rowIndex)) return;
 
                                 Row(rowIndex, () =>
                                 {
@@ -133,11 +149,17 @@ namespace Origine.BGDatabase.Editor
                                     if (info.IndexId >= 0) Cell(info.IndexId, entity.Id.ToString());
 
                                     //fields
-                                    foreach (var (field, fieldColumn, getter, resolver) in fieldsInfo)
+                                    foreach (var (field, fieldColumn, getter, resolver, customManager) in fieldsInfo)
                                     {
+                                        if (assetsConfig != null && assetsConfig.IsFieldTransferredByValue(field))
+                                        {
+                                            Cell(fieldColumn, "");
+                                            continue;
+                                        }
+
                                         if (!field.CustomStringFormatSupported)
                                         {
-                                            if (field is BGFieldBool fieldBool)
+                                            if (field is BGFieldBoolContract fieldBool)
                                             {
                                                 //boolean
                                                 Cell(fieldColumn, fieldBool[entity.Index]);
@@ -150,6 +172,12 @@ namespace Origine.BGDatabase.Editor
                                                 Cell(fieldColumn, getter(field, entity.Index));
                                                 continue;
                                             }
+                                        }
+
+                                        if (customManager != null)
+                                        {
+                                            Cell(fieldColumn, customManager.ToString(field, entity.Index));
+                                            continue;
                                         }
 
                                         if (resolver != null)
@@ -202,6 +230,7 @@ namespace Origine.BGDatabase.Editor
         {
             if (index1 == index2) return;
 
+            currentInfo.SwapRows(index1, index2);
             var sourceRow = sheet.GetRow(index1);
             var targetRow = sheet.GetRow(index2);
             Swap(sourceRow, targetRow);
@@ -218,7 +247,6 @@ namespace Origine.BGDatabase.Editor
 
             return base.MapHeader(header, index);
         }
-
 
         //copied from npoi !!
         private static void Swap(IRow sourceRow, IRow targetRow)

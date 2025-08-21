@@ -1,11 +1,10 @@
 /*
 <copyright file="BGDBGraph.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Origine.BGDatabase
@@ -77,43 +76,48 @@ namespace Origine.BGDatabase
                 EnsureTarget();
                 if (error != null) return null;
 
-                RemoveFieldsListeners();
+                return GetValue();
+            }
+        }
 
-                var myGraph = Graph ?? EnsureGraph();
+        public override object GetValue()
+        {
+            RemoveFieldsListeners();
+
+            var myGraph = Graph ?? EnsureGraph();
+            try
+            {
+                //EVENTS
+                if (LiveUpdate && (Application.isPlaying || BGUtil.TestIsRunning))
+                {
+                    //we need events
+                    if (events == null) events = new BGCalcFlowEvents(Bind);
+                    events.AddBatchListeners = addBatchListeners;
+                }
+                else events = null;
+
+
+                var context = BGCalcFlowContext.Get();
                 try
                 {
-                    //EVENTS
-                    if (LiveUpdate && (Application.isPlaying || BGUtil.TestIsRunning))
-                    {
-                        //we need events
-                        if (events == null) events = new BGCalcFlowEvents(Bind);
-                        events.AddBatchListeners = addBatchListeners;
-                    }
-                    else events = null;
-
-
-                    var context = BGCalcFlowContext.Get();
-                    try
-                    {
-                        context.CurrentGameObject = Owner;
-                        context.Events = events;
-                        context.GraphType = BGCalcGraphTypeEnum.GraphBinder;
-                        var flow = myGraph.Launch(context);
-                        events?.AddListeners();
-                        return flow.Result;
-                    }
-                    finally
-                    {
-                        BGCalcFlowContext.Return(context);
-                    }
+                    context.CurrentGameObject = Owner;
+                    context.Events = events;
+                    context.GraphType = BGCalcGraphTypeEnum.GraphBinder;
+                    var flow = myGraph.Launch(context);
+                    events?.AddListeners();
+                    return flow.Result;
                 }
-                catch (Exception e)
+                finally
                 {
-                    // Debug.LogException(e);
-                    var unitData = e.Data[BGCalcFlow.UnitExceptionKey] as string;
-                    error = "Graph throws exception" + (unitData == null ? ":" : " at [" + unitData + "] unit: ") + e.Message;
-                    return null;
+                    BGCalcFlowContext.Return(context);
                 }
+            }
+            catch (Exception e)
+            {
+                // Debug.LogException(e);
+                var unitData = e.Data[BGCalcFlow.UnitExceptionKey] as string;
+                error = "Graph throws exception" + (unitData == null ? ":" : " at [" + unitData + "] unit: ") + e.Message;
+                return null;
             }
         }
 
@@ -154,10 +158,7 @@ namespace Origine.BGDatabase
         }
 
         /// <inheritdoc/>
-        public override void RemoveFieldsListeners()
-        {
-            events?.Clear();
-        }
+        public override void RemoveFieldsListeners() => events?.Clear();
 
         /// <summary>
         /// set the owner GameObject

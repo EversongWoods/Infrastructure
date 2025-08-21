@@ -1,12 +1,11 @@
 /*
 <copyright file="BGFieldQuaternionNullable.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
 using System;
 using UnityEngine;
-
 
 namespace Origine.BGDatabase
 {
@@ -14,10 +13,10 @@ namespace Origine.BGDatabase
     /// nullable quaternion Field 
     /// </summary>
     [FieldDescriptor(Name = "quaternion?", Folder = "Unity Primitive Nullable", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerQuaternionNullable")]
-    public class BGFieldQuaternionNullable : BGFieldCachedStructNullableA<Quaternion>
+    public class BGFieldQuaternionNullable : BGFieldCachedStructNullableA<Quaternion>, BGFieldQuaternionNullableContract
     {
         public const ushort CodeType = 72;
-        
+
         /// <inheritdoc />
         public override ushort TypeCode => CodeType;
 
@@ -42,6 +41,14 @@ namespace Origine.BGDatabase
 
         /// <inheritdoc />
         protected override Quaternion ValueFromBytes(ArraySegment<byte> segment) => BGFieldQuaternion.ValueFromBytes(segment);
+
+        protected override Quaternion ValueFromBytes(byte[] array, int offset) => new Quaternion
+        (
+            BitConverter.ToSingle(array, offset),
+            BitConverter.ToSingle(array, offset + 4),
+            BitConverter.ToSingle(array, offset + 8),
+            BitConverter.ToSingle(array, offset + 12)
+        );
 
         /// <inheritdoc />
         protected override string ValueToString(Quaternion value) => BGFieldQuaternion.ValueToString(value);

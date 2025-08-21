@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldManagerUnityMaterial.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -10,6 +10,6 @@ namespace Origine.BGDatabase.Editor
 {
     public partial class BGFieldManagerUnityMaterial : BGFieldManagerUnityAssetA<Material>
     {
-        public override string SupportedFileFormats => "*";
+        public override string SupportedFileFormats => "mat";
     }
 }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGSyncRelationResolverFieldSTMV.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -14,7 +14,7 @@ namespace Origine.BGDatabase
     {
         private static readonly StringBuilder builder = new StringBuilder();
 
-        public BGSyncRelationResolverFieldSTMV(BGSyncRowResolver rowResolver, BGFieldRelationMultiple relation, BGRepo backupRepo) : base(rowResolver, relation, backupRepo)
+        public BGSyncRelationResolverFieldSTMV(BGSyncRowResolver rowResolver, BGFieldRelationMultipleContract relation, BGRepo backupRepo) : base(rowResolver, (BGField)relation, backupRepo)
         {
         }
 
@@ -28,7 +28,7 @@ namespace Origine.BGDatabase
                 foreach (var rowRefStr in ids)
                 {
                     var rowRef = rowResolver.FromString(rowRefStr);
-                    if (rowRef == null) throw new BGException("Can not resolve referenced entity, using $ as a reference and [$] row resolver.", rowRefStr, rowResolver);
+                    if (rowRef.IsEmpty) throw new BGException("Can not resolve referenced entity, using $ as a reference and [$] row resolver.", rowRefStr, rowResolver);
                     if (builder.Length != 0) builder.Append('|');
                     builder.Append(rowRef.EntityId);
                 }

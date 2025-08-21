@@ -1,6 +1,6 @@
 /*
 <copyright file="BGBinaryReader.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -16,6 +16,7 @@ namespace Origine.BGDatabase
     {
         //source array
         private byte[] array;
+
         //cursor position
         private int cursor;
 
@@ -29,6 +30,8 @@ namespace Origine.BGDatabase
         /// </summary>
         public int Length => array.Length;
 
+        public byte[] Array => array;
+
         public BGBinaryReader(byte[] array)
         {
             this.array = array;
@@ -36,6 +39,11 @@ namespace Origine.BGDatabase
         }
 
         public BGBinaryReader(ArraySegment<byte> array) => Reset(array);
+
+        /// <summary>
+        /// constructs new reader on top of internal array and set cursor to specified position
+        /// </summary>
+        public BGBinaryReader NewReader(int position = 0) => new BGBinaryReader(new ArraySegment<byte>(array, position, array.Length - position));
 
         /// <summary>
         /// set source array and set cursor to array segment offset 
@@ -52,11 +60,17 @@ namespace Origine.BGDatabase
         public void ShiftCursor(int delta) => cursor += delta;
 
         /// <summary>
+        /// set cursor position 
+        /// </summary>
+        public void SetCursor(int position) => cursor = position;
+
+        /// <summary>
         /// read int value
         /// </summary>
         public int ReadInt()
         {
-            var result = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldInt.SizeOfTheValue));
+            // var result = BGFieldInt.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldInt.SizeOfTheValue));
+            var result = (array[cursor + 3] << 24) | (array[cursor + 2] << 16) | (array[cursor + 1] << 8) | array[cursor];
             cursor += BGFieldInt.SizeOfTheValue;
             return result;
         }
@@ -66,7 +80,10 @@ namespace Origine.BGDatabase
         /// </summary>
         public float ReadFloat()
         {
-            var result = BGFieldFloat.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldFloat.SizeOfTheValue));
+            // var result = BGFieldFloat.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldFloat.SizeOfTheValue));
+            float result;
+            if (BitConverter.IsLittleEndian) result = BitConverter.ToSingle(array, cursor);
+            else result = BGFieldFloat.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldFloat.SizeOfTheValue));
             cursor += BGFieldFloat.SizeOfTheValue;
             return result;
         }
@@ -76,7 +93,8 @@ namespace Origine.BGDatabase
         /// </summary>
         public bool ReadBool()
         {
-            var result = BGFieldBool.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldBool.SizeOfTheValue));
+            // var result = BGFieldBool.ValueFromBytes(new ArraySegment<byte>(array, cursor, BGFieldBool.SizeOfTheValue));
+            var result = array[cursor] != (byte)0;
             cursor += BGFieldBool.SizeOfTheValue;
             return result;
         }
@@ -87,7 +105,7 @@ namespace Origine.BGDatabase
         public byte ReadByte()
         {
             var result = array[cursor];
-            cursor += 1;
+            cursor += BGFieldByte.SizeOfTheValue;
             return result;
         }
 

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGTranslationServiceWatson.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -78,7 +78,7 @@ namespace Origine.BGDatabase.Editor
 
         public override void EntityViewTitleGui()
         {
-            if (!BGEditorUtility.Button("Powered by IBM.Watson", 200)) return;
+            if (!BGEditorUtility.Button(new GUIContent("Powered by IBM.Watson", "Click to open help page in your browser"), 200)) return;
 
             Application.OpenURL("https://www.ibm.com/watson/services/language-translator/");
         }

@@ -1,6 +1,6 @@
 /*
 <copyright file="BGHistoryManager.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -9,6 +9,7 @@ using System.Collections.Generic;
 
 namespace Origine.BGDatabase.Editor
 {
+    [Obsolete]
     public partial class BGHistoryManager
     {
         private readonly Stack<BGView> stack = new Stack<BGView>();
@@ -57,6 +58,7 @@ namespace Origine.BGDatabase.Editor
             BGEditorUtility.ExitGui();
         }
 
+        [Obsolete]
         public interface CustomHistoryManagerView
         {
             Action OnGoBack { set; }

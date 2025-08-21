@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCalcUnitDeleteEntity.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -31,7 +31,7 @@ namespace Origine.BGDatabase
         protected override void Run(BGCalcFlowI flow)
         {
             var entity = flow.GetValue<BGEntity>(entityInput);
-            if (entity == null) throw new Exception("Can not delete an entity, cause entity is not set!");
+            if (entity == null) throw new Exception("Can not delete an entity because the entity is not set!");
             entity.Delete();
         }
     }

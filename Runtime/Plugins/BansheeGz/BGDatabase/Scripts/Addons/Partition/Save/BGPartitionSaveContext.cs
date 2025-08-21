@@ -1,6 +1,6 @@
 /*
 <copyright file="BGPartitionSaveContext.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -22,7 +22,9 @@ namespace Origine.BGDatabase
         public readonly BGMetaPartitionModelProvider provider;
         public readonly BGAddonPartition partitionAddon;
 
-        public BGPartitionSaveContext(string basicPath, BGRepo repo, BGAddonPartition partitionAddon, BGPartitionsModel partitions, BGMetaPartitionModelProvider provider)
+        public readonly bool verticalDisabled;
+
+        public BGPartitionSaveContext(string basicPath, BGRepo repo, BGAddonPartition partitionAddon, BGPartitionsModel partitions, BGMetaPartitionModelProvider provider, bool verticalDisabled)
         {
             if (string.IsNullOrEmpty(basicPath)) throw new Exception("basicPath can not be null");
             this.basicPath = basicPath;
@@ -30,6 +32,7 @@ namespace Origine.BGDatabase
             this.partitionAddon = partitionAddon;
             this.partitions = partitions;
             this.provider = provider;
+            this.verticalDisabled = verticalDisabled;
         }
     }
 }

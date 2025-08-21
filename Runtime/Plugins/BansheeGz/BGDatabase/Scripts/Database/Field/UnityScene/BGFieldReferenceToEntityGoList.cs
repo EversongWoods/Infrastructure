@@ -1,6 +1,6 @@
 /*
 <copyright file="BGFieldReferenceToEntityGoList.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// </summary>
     [FieldDescriptor(Name = "entityListReference", Folder = "Unity Scene", ManagerType = "Origine.BGDatabase.Editor.BGFieldManagerReferenceToEntityGoList", 
         DeprecatedNote="Use objectListReference field instead!")]
-    public partial class BGFieldReferenceToEntityGoList : BGFieldReferenceListA<BGEntityGo>
+    public partial class BGFieldReferenceToEntityGoList : BGFieldReferenceListA<BGEntityGo>, BGFieldReferenceToEntityGoListContract
     {
         public const ushort CodeType = 77;
         

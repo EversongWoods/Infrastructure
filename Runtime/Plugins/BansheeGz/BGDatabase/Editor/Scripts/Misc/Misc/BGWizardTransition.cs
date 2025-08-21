@@ -1,6 +1,6 @@
 /*
 <copyright file="BGWizardTransition.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -19,6 +19,7 @@ namespace Origine.BGDatabase.Editor
         private readonly bool back;
         private readonly double started;
         private readonly EditorWindow window;
+        public Action OnFinished;
 
         public BGWizardTransition(Action left, Action right, bool back, Func<float> widthProvider, EditorWindow window)
         {
@@ -28,9 +29,10 @@ namespace Origine.BGDatabase.Editor
             this.widthProvider = widthProvider;
             this.window = window;
             started = EditorApplication.timeSinceStartup;
+            this.window.Repaint();
         }
 
-        private double Elapsed
+        public double Elapsed
         {
             get
             {

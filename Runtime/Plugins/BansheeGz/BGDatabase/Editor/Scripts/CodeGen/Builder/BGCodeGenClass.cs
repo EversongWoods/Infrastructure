@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCodeGenClass.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,7 +17,8 @@ namespace Origine.BGDatabase.Editor
             Public,
             Package,
             Protected,
-            Private
+            Private,
+            Internal,
         }
 
         public string Package;
@@ -25,20 +26,29 @@ namespace Origine.BGDatabase.Editor
         public bool IsPartial;
         public bool IsStruct;
         public bool IsStatic;
+        public bool IsAbstract;
         public string Extends;
         public string Comment;
-
+        public AccessLevel AccessModifier = AccessLevel.Public;
+        public bool IsSealed;
+        
         protected Action<BGCodeGenBuilder.BuilderI> PreBuild;
         protected Action<BGCodeGenBuilder.BuilderI> PostBuild;
 
         public string ClassName;
-        private readonly List<Property> fields = new List<Property>();
+        private readonly List<Constant> constants = new List<Constant>();
+        private readonly List<Field> fields = new List<Field>();
+        private readonly List<Property> properties = new List<Property>();
         private readonly List<BGCodeGenClass> nestedTypes = new List<BGCodeGenClass>();
         private readonly List<Method> methods = new List<Method>();
         private readonly List<Constructor> constructors = new List<Constructor>();
         private readonly List<Attribute> attributes = new List<Attribute>();
         private readonly List<string> additionalImports = new List<string>();
-
+        private List<GenericParameter> genericParameters;
+        private List<Decorator> decorators;
+        
+        private readonly List<int> pragmaWarnings = new List<int>();
+        
         public bool UpToDate
         {
             get
@@ -50,9 +60,14 @@ namespace Origine.BGDatabase.Editor
                 var baseType = type.BaseType?.Name;
                 if (!string.Equals(baseType, Extends)) return false;
 
-                if (nestedTypes.Count > 0)
-                    foreach (var nestedClass in nestedTypes)
-                        if (!nestedClass.UpToDate)
+                if (fields.Count > 0)
+                    foreach (var field in fields)
+                        if (!field.Available(type))
+                            return false;
+
+                if (properties.Count > 0)
+                    foreach (var property in properties)
+                        if (!property.Available(type))
                             return false;
 
                 if (constructors.Count > 0)
@@ -65,9 +80,9 @@ namespace Origine.BGDatabase.Editor
                         if (!method.Available(type))
                             return false;
 
-                if (fields.Count > 0)
-                    foreach (var field in fields)
-                        if (!field.Available(type))
+                if (nestedTypes.Count > 0)
+                    foreach (var nestedClass in nestedTypes)
+                        if (!nestedClass.UpToDate)
                             return false;
 
                 return true;
@@ -100,10 +115,7 @@ namespace Origine.BGDatabase.Editor
         //                                              Class container
         //================================================================================================
 
-        public string ToCSharpContent()
-        {
-            return Build(null).Content;
-        }
+        public string ToCSharpContent() => Build(null).Content;
 
         public BGCodeGenBuilder.BuilderI Build(BGCodeGenBuilder.BuilderI builder)
         {
@@ -132,6 +144,7 @@ namespace Origine.BGDatabase.Editor
                 builder.AppendLine("//=============================================================");
                 builder.AppendLine();
             }
+            foreach (var warning in pragmaWarnings) builder.AppendLine("#pragma warning disable $", warning);
 
             //class 
             if (string.IsNullOrEmpty(Package)) BuildInternal(builder);
@@ -140,6 +153,9 @@ namespace Origine.BGDatabase.Editor
                 builder.AppendLine("namespace $", Package);
                 using (builder.Braces) BuildInternal(builder);
             }
+            
+            foreach (var warning in pragmaWarnings) builder.AppendLine("#pragma warning restore $", warning);
+            
 
             PostBuild?.Invoke(builder);
 
@@ -148,25 +164,60 @@ namespace Origine.BGDatabase.Editor
 
         protected virtual void BuildInternal(BGCodeGenBuilder.BuilderI builder)
         {
+            ProcessDecorators(decorators, builder, true);
             BuildComment(builder, Comment);
             if (!BGUtil.IsEmpty(attributes))
                 foreach (var attribute in attributes)
                     attribute.Build(builder);
-            builder.AppendLine("public $$$ $$", IsPartial ? "partial " : "", IsStatic ? "static " : "", IsStruct ? "struct" : "class", ClassName, Extends == null ? "" : " : " + Extends);
+
+            //class declaration
+            builder.Append("$ $$$$$ $", 
+                AccessLevelToString(AccessModifier), 
+                IsAbstract ? "abstract " : "", 
+                IsSealed ? "sealed " : "", 
+                IsPartial ? "partial " : "", 
+                IsStatic ? "static " : "", 
+                IsStruct ? "struct" : "class", 
+                ClassName
+            );
+            builder.Append(GenericParameter.ToDeclaration(genericParameters));
+            if (!string.IsNullOrEmpty(Extends)) builder.Append(" : " + Extends);
+            builder.Append(GenericParameter.ToWhereClause(genericParameters));
+            builder.AppendLine();
+
+
+            //class internals
             using (builder.Braces)
             {
-                foreach (var nestedType in nestedTypes) nestedType.Build(builder);
-                foreach (var field1 in fields) field1.Build(builder);
+                foreach (var constant in constants) constant.Build(builder);
+                foreach (var field in fields) field.Build(builder);
+                foreach (var property in properties) property.Build(builder);
                 foreach (var constructor1 in constructors) constructor1.Build(ClassName, builder);
                 foreach (var method1 in methods) method1.Build(builder);
+                foreach (var nestedType in nestedTypes) nestedType.Build(builder);
+            }
+            ProcessDecorators(decorators, builder, false);
+        }
+
+        private static void ProcessDecorators(List<Decorator> decorators, BGCodeGenBuilder.BuilderI builder, bool preBuild)
+        {
+            if (decorators == null) return;
+            foreach (var decorator in decorators)
+            {
+                if (preBuild) decorator.OnPreBuild?.Invoke(builder);
+                else decorator.OnPostBuild?.Invoke(builder);
             }
         }
 
         public void Add(Method method) => methods.Add(method);
 
-        public void Add(Property field) => fields.Add(field);
+        public void Add(Constant constant) => constants.Add(constant);
 
-        public void Add(Property field, int index) => fields.Insert(index, field);
+        public void Add(Field field) => fields.Add(field);
+        
+        public void Add(Property property) => properties.Add(property);
+
+        public void Add(Property field, int index) => properties.Insert(index, field);
 
         public void Add(Constructor constructor) => constructors.Add(constructor);
 
@@ -182,17 +233,37 @@ namespace Origine.BGDatabase.Editor
             else Extends += ", " + implementedInterface.InterfaceName;
         }
 
+        public void Add(GenericParameter genericParameter)
+        {
+            genericParameters = genericParameters ?? new List<GenericParameter>();
+            genericParameters.Add(genericParameter);
+        }
+        public void Add(Decorator decorator)
+        {
+            decorators = decorators ?? new List<Decorator>();
+            decorators.Add(decorator);
+        }
+        public void AddPragmaWarning(int warningCode) => pragmaWarnings.Add(warningCode);
+        
         public void ClearImport()
         {
             Imports = null;
             additionalImports.Clear();
         }
 
-        public Property GetProperty(string name)
+        public Field GetField(string name)
         {
             foreach (var field in fields)
-                if (string.Equals(field.ProperyName, name))
+                if (string.Equals(field.Name, name))
                     return field;
+
+            return null;
+        }
+        public Property GetProperty(string name)
+        {
+            foreach (var property in properties)
+                if (string.Equals(property.ProperyName, name))
+                    return property;
 
             return null;
         }
@@ -209,8 +280,10 @@ namespace Origine.BGDatabase.Editor
                     return "protected";
                 case AccessLevel.Private:
                     return "private";
+                case AccessLevel.Internal:
+                    return "internal";
                 default:
-                    throw new ArgumentOutOfRangeException("level");
+                    throw new ArgumentOutOfRangeException(nameof(level));
             }
         }
 
@@ -224,13 +297,13 @@ namespace Origine.BGDatabase.Editor
 
         public static string Generic(string genericClass, string genericParameter) => genericClass + "<" + genericParameter + ">";
 
-        private static bool AreParametersMatch(MethodArg[] args, ParameterInfo[] parameters)
+        private static bool AreParametersMatch(List<MethodArg> args, ParameterInfo[] parameters)
         {
-            var noArgs = args == null || args.Length == 0;
+            var noArgs = args == null || args.Count == 0;
             var noParams = parameters.Length == 0;
             if (noParams && noArgs) return true;
             if (noParams || noArgs) return false;
-            if (args.Length != parameters.Length) return false;
+            if (args.Count != parameters.Length) return false;
             var match = true;
             for (var j = 0; j < parameters.Length; j++)
             {
@@ -299,7 +372,6 @@ namespace Origine.BGDatabase.Editor
             public readonly string Type;
             public readonly string Name;
 
-            public bool IsOut;
             public string DefaultValue;
 
             public MethodArg(string name, string type)
@@ -308,14 +380,7 @@ namespace Origine.BGDatabase.Editor
                 Type = type;
             }
 
-            private string AsString()
-            {
-                return (IsOut ? "out " : "")
-                    + Type
-                    + ' '
-                    + Name
-                    + (DefaultValue == null ? "" : "=" + DefaultValue);
-            }
+            private string AsString() => Type + ' ' + Name + (DefaultValue == null ? "" : "=" + DefaultValue);
 
             public static string ParamsAsString(params MethodArg[] args)
             {
@@ -331,6 +396,8 @@ namespace Origine.BGDatabase.Editor
 
                 return result;
             }
+
+            public static string ParamsAsString(List<MethodArg> args) => ParamsAsString(args?.ToArray());
         }
 
         public class Constructor
@@ -340,24 +407,27 @@ namespace Origine.BGDatabase.Editor
             public bool AssignFields;
             public AccessLevel AccessLevel;
 
-            private readonly MethodArg[] args;
+            private readonly List<MethodArg> args;
 
             public Constructor(params MethodArg[] args)
             {
-                this.args = args;
+                this.args = args == null || args.Length==0? null: new List<MethodArg>(args);
             }
 
             public void Build(string className, BGCodeGenBuilder.BuilderI builder)
             {
-                builder.AppendLine("$ $($)$", AccessLevelToString(AccessLevel), className, MethodArg.ParamsAsString(args), Extends == null ? "" : " : " + Extends);
-                using (builder.Braces)
-                {
-                    if (AssignFields)
-                        foreach (var arg in args)
-                            builder.AppendLine("this.$=$;", arg.Name, arg.Name);
+                var noBody = !AssignFields && Body == null;
+                builder.AppendLine("$ $($)$" + (noBody ? " {}" : ""), AccessLevelToString(AccessLevel), className, MethodArg.ParamsAsString(args),
+                    Extends == null ? "" : " : " + Extends);
+                if (!noBody)
+                    using (builder.Braces)
+                    {
+                        if (AssignFields)
+                            foreach (var arg in args)
+                                builder.AppendLine("this.$=$;", arg.Name, arg.Name);
 
-                    Body?.Invoke(builder);
-                }
+                        Body?.Invoke(builder);
+                    }
             }
 
             public bool Available(Type type)
@@ -374,10 +444,19 @@ namespace Origine.BGDatabase.Editor
             }
         }
 
+        public class Decorator
+        {
+            public Action<BGCodeGenBuilder.BuilderI> OnPreBuild;
+            public Action<BGCodeGenBuilder.BuilderI> OnPostBuild;
+        }
         public class Attribute
         {
             public string Name;
             public string Value;
+            //constructor parameters
+            public Dictionary<string, string> ParameterName2Value;
+            //fields/properties
+            public Dictionary<string, string> Name2Value;
 
             public Attribute(string name, string value = null)
             {
@@ -387,122 +466,289 @@ namespace Origine.BGDatabase.Editor
 
             public void Build(BGCodeGenBuilder.BuilderI builder)
             {
-                if (Value != null) builder.AppendLine("[$($)]", Name, Value);
-                else builder.AppendLine("[$]", Name);
+                if ((Name2Value == null || Name2Value.Count == 0) && (ParameterName2Value == null || ParameterName2Value.Count == 0))
+                {
+                    if (Value != null) builder.AppendLine("[$($)]", Name, Value);
+                    else builder.AppendLine("[$]", Name);
+                }
+                else
+                {
+                    var last = (Name2Value?.Count ?? 0) + (ParameterName2Value?.Count ?? 0) - 1; 
+                    builder.AppendLine("[$(", Name);
+                    var index = 0;
+                    if (ParameterName2Value != null)
+                    {
+                        foreach (var pair in ParameterName2Value)
+                        {
+                            //name: "Table1GetByIndex"
+                            var value = $"{pair.Key} : {pair.Value}";
+                            if (index != last) value += ',';
+                            builder.AppendLine(value);
+                            index++;
+                        }
+                    }
+                    if (Name2Value != null)
+                    {
+                        foreach (var pair in Name2Value)
+                        {
+                            //name: "Table1GetByIndex"
+                            var value = $"{pair.Key} = {pair.Value}";
+                            if (index != last) value += ',';
+                            builder.AppendLine(value);
+                            index++;
+                        }
+                    }
+                    builder.AppendLine(")]");
+                }
             }
         }
 
         public class Method
         {
             private static readonly BGCodeGenBuilder ContentBuilder = new BGCodeGenBuilder();
-            private readonly string name;
-            private readonly string returnType;
-            private readonly MethodArg[] args;
-            private readonly Action<BGCodeGenBuilder.BuilderI> body;
-
+            private List<Decorator> decorators;
+            private List<Attribute> attributes;
             public bool IsOverride;
-            public bool isAsync;
             public bool isStatic;
             public AccessLevel AccessLevel = AccessLevel.Public;
             public bool DoNotUseExpressionBody;
+            public bool UseExpressionBody;
             private List<GenericParameter> genericParameters;
+            private List<MethodArg> args;
+            public bool IsSealed;
+            public string Name { get; set; }
+            public string ReturnType { get; set; }
+            public Action<BGCodeGenBuilder.BuilderI> Body { get; set; }
+
+            public Method()
+            {
+            }
 
             public Method(string name, string returnType, Action<BGCodeGenBuilder.BuilderI> body, params MethodArg[] args)
             {
-                this.name = name;
-                this.returnType = returnType;
-                this.args = args;
-                this.body = body;
+                Name = name;
+                ReturnType = returnType;
+                this.args = args == null || args.Length == 0 ? null : new List<MethodArg>(args);
+                Body = body;
             }
 
             public void Build(BGCodeGenBuilder.BuilderI builder)
             {
-                ContentBuilder.Clear();
-                body(ContentBuilder);
+                ProcessDecorators(decorators, builder, true);
+                
+                if (!BGUtil.IsEmpty(attributes))
+                    foreach (var attribute in attributes)
+                        attribute.Build(builder);
 
-                if (ContentBuilder.LinesCount == 1
-                    && !DoNotUseExpressionBody
-                    && (returnType == "void" || (!ContentBuilder.Has("=") && !ContentBuilder.Has("if ")))) AddDeclaration(builder, " => " + GetOneLineGetContent(ContentBuilder));
+                ContentBuilder.Clear();
+                Body(ContentBuilder);
+
+                if (UseExpressionBody ||
+                    (ContentBuilder.LinesCount == 1
+                     && !DoNotUseExpressionBody
+                     && (ReturnType == "void" || (!ContentBuilder.Has("=") && !ContentBuilder.Has("if ")))))
+                    AddDeclaration(builder, " => " + GetOneLineGetContent(ContentBuilder));
                 else
                 {
                     AddDeclaration(builder);
                     using (builder.Braces)
                     {
-                        body(builder);
+                        Body(builder);
                     }
                 }
+                
+                ProcessDecorators(decorators, builder, false);
             }
 
             private void AddDeclaration(BGCodeGenBuilder.BuilderI builder, string toAppend = "")
             {
-                if (genericParameters == null || genericParameters.Count == 0)
-                {
-                    builder.AppendLine("$ $$$$ $($)$",
-                        AccessLevelToString(AccessLevel),
-                        IsOverride ? "override " : "",
-                        isStatic ? "static " : "",
-                        isAsync ? "async " : "",
-                        returnType ?? "void", name,
-                        MethodArg.ParamsAsString(args), toAppend);
-                }
-                else
-                {
-                    var declaration = BGUtil.Format("$ $$$$ $",
-                        AccessLevelToString(AccessLevel),
-                        IsOverride ? "override " : "",
-                        isStatic ? "static " : "",
-                        isAsync ? "async" : "",
-                        returnType ?? "void", name);
-
-                    declaration += "<";
-                    for (var i = 0; i < genericParameters.Count; i++)
-                    {
-                        var parameter = genericParameters[i];
-                        if (i != 0) declaration += ", ";
-                        declaration += parameter.name;
-                    }
-
-                    declaration += ">";
-                    declaration += BGUtil.Format("($)$", MethodArg.ParamsAsString(args), toAppend);
-                    builder.AppendLine(declaration);
-                }
+                builder.AppendLine("$ $$$$ $$($)$$", 
+                    AccessLevelToString(AccessLevel), 
+                    IsSealed ? "sealed " : "", 
+                    IsOverride ? "override " : "", 
+                    isStatic ? "static " : "",
+                    ReturnType ?? "void", Name, GenericParameter.ToDeclaration(genericParameters), MethodArg.ParamsAsString(args),
+                    GenericParameter.ToWhereClause(genericParameters), toAppend);
             }
 
             public bool Available(Type type)
             {
-                var noArgs = args == null || args.Length == 0;
+                var noArgs = args == null || args.Count == 0;
                 var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | (isStatic ? BindingFlags.Static : BindingFlags.Instance));
                 for (var i = 0; i < methods.Length; i++)
                 {
                     var method = methods[i];
                     var parameters = method.GetParameters();
-                    if (AreParametersMatch(args, parameters) && IsTypeMatchWithVoid(returnType, method.ReturnType)) return true;
+                    if (AreParametersMatch(args, parameters) && IsTypeMatchWithVoid(ReturnType, method.ReturnType)) return true;
                 }
 
                 return false;
             }
 
+            public void Add(Attribute attribute)
+            {
+                attributes = attributes ?? new List<Attribute>();
+                attributes.Add(attribute);
+            }
+            
             public void Add(GenericParameter genericParameter)
             {
                 genericParameters = genericParameters ?? new List<GenericParameter>();
                 genericParameters.Add(genericParameter);
+            }
+
+            public void Add(MethodArg arg)
+            {
+                args = args ?? new List<MethodArg>();
+                args.Add(arg);
+            }
+            public void Add(Decorator decorator)
+            {
+                decorators = decorators ?? new List<Decorator>();
+                decorators.Add(decorator);
             }
         }
 
         public class GenericParameter
         {
             public readonly string name;
+            public readonly string[] constraints;
 
-            public GenericParameter(string name)
+            public GenericParameter(string name, params string[] constraints)
             {
                 this.name = name;
+                this.constraints = constraints;
+            }
+
+            public static string ToDeclaration(List<GenericParameter> parameters)
+            {
+                if (parameters == null || parameters.Count == 0) return "";
+                var declaration = "<";
+                for (var i = 0; i < parameters.Count; i++)
+                {
+                    var parameter = parameters[i];
+                    if (i != 0) declaration += ", ";
+                    declaration += parameter.name;
+                }
+
+                declaration += ">";
+                return declaration;
+            }
+
+            public static string ToWhereClause(List<GenericParameter> parameters)
+            {
+                if (parameters == null || parameters.Count == 0) return "";
+                var whereClause = "";
+                for (var i = 0; i < parameters.Count; i++)
+                {
+                    var parameter = parameters[i];
+                    var constraints = parameter.constraints;
+                    if (constraints == null || constraints.Length == 0) continue;
+                    whereClause += " where " + parameter.name + " : ";
+                    for (var j = 0; j < constraints.Length; j++)
+                    {
+                        var constraint = constraints[j];
+                        if (j != 0) whereClause += ", ";
+                        whereClause += constraint;
+                    }
+                }
+
+                return whereClause;
             }
         }
 
+        public class Constant //: PropertyBuilderI
+        {
+            public bool IsPublic;
+            public bool IsNew;
+            public readonly string Name;
+            public string Type;
+            public string Value;
+
+            public Constant(string name, string type, string value)
+            {
+                this.Name = name;
+                this.Type = type;
+                this.Value = value;
+            }
+
+            public void Build(BGCodeGenBuilder.BuilderI builder)
+            {
+                builder.AppendLine("$$ const $ $ = $;",
+                    IsPublic ? "public" : "private",
+                    IsNew ? " new" : "",
+                    Type,
+                    Name,
+                    Value
+                );
+            }
+        }
+
+        public class Field
+        {
+            private readonly List<Attribute> attributes = new List<Attribute>();
+            private List<Decorator> decorators;
+
+            public string Name;
+            public string Type;
+            public string Value;
+            public bool IsStatic;
+            public bool IsPublic;
+            public bool IsReadOnly;
+            public bool IsNew;
+
+            public Field()
+            {
+            }
+
+            public Field(string name, string type)
+            {
+                Name = name;
+                Type = type;
+            }
+
+            public void Build(BGCodeGenBuilder.BuilderI builder)
+            {
+                ProcessDecorators(decorators, builder, true);
+                
+                if (!BGUtil.IsEmpty(attributes))
+                    foreach (var attribute in attributes)
+                        attribute.Build(builder);
+
+                builder.AppendLine("$$$$ $ $$;",
+                    IsPublic ? "public" : "private",
+                    IsNew ? " new" : "",
+                    IsStatic ? " static" : "",
+                    IsReadOnly ? " readonly" : "",
+                    Type,
+                    Name,
+                    string.IsNullOrEmpty(Value)? "" : " = " + Value
+                );
+                
+                ProcessDecorators(decorators, builder, false);
+            }
+
+            public bool Available(Type type)
+            {
+                var bindingFlags = BindingFlags.Public | BindingFlags.NonPublic | (IsStatic ? BindingFlags.Static : BindingFlags.Instance);
+
+                var field = type.GetField(Name, bindingFlags);
+                if (field == null) return false;
+                return IsTypeMatch(Type, field.FieldType);
+            }
+
+            public void Add(Attribute attribute) => attributes.Add(attribute);
+            public void Add(Decorator decorator)
+            {
+                decorators = decorators ?? new List<Decorator>();
+                decorators.Add(decorator);
+            }
+        }
         public class Property //: PropertyBuilderI
         {
             private static readonly BGCodeGenBuilder GetterBuilder = new BGCodeGenBuilder();
             private static readonly BGCodeGenBuilder SetterBuilder = new BGCodeGenBuilder();
+            private List<Decorator> decorators;
 
             public bool IsStatic;
             public bool IsPublic;
@@ -511,10 +757,10 @@ namespace Origine.BGDatabase.Editor
             public bool IsOverride;
             public bool IsNew;
             public string Type;
-
             public string Comment;
-            //property
+            // public bool IsSealed;
 
+            //property
             public Action<BGCodeGenBuilder.BuilderI> Getter;
             public Action<BGCodeGenBuilder.BuilderI> Setter;
             public string ProperyName;
@@ -527,8 +773,20 @@ namespace Origine.BGDatabase.Editor
 
             public Action<BGCodeGenBuilder.BuilderI> PreBuild;
 
+            public Property()
+            {
+            }
+
+            public Property(string properyName, string type)
+            {
+                ProperyName = properyName;
+                Type = type;
+            }
+
             public void Build(BGCodeGenBuilder.BuilderI builder)
             {
+                ProcessDecorators(decorators, builder, true);
+                
                 PreBuild?.Invoke(builder);
 
                 if (!string.IsNullOrEmpty(VariableName))
@@ -572,11 +830,7 @@ namespace Origine.BGDatabase.Editor
                                 else
                                 {
                                     builder.AppendLine("get");
-                                    using (builder.Braces)
-                                    {
-                                        builder.AppendLine();
-                                        Getter(builder);
-                                    }
+                                    using (builder.Braces) Getter(builder);
                                 }
                             }
 
@@ -595,11 +849,20 @@ namespace Origine.BGDatabase.Editor
                         }
                     }
                 }
+                ProcessDecorators(decorators, builder, false);
             }
 
             private void AddDeclaration(BGCodeGenBuilder.BuilderI builder, string toAppend = "")
             {
-                builder.AppendLine("public$$$$ $ $$", IsNew ? " new" : "", IsStatic ? " static" : "", IsVirtual ? " virtual" : "", IsOverride ? " override" : "", Type, ProperyName, toAppend);
+                builder.AppendLine("public$$$$ $ $$", 
+                    IsNew ? " new" : "", 
+                    IsStatic ? " static" : "", 
+                    IsVirtual ? " virtual" : "",
+                    IsOverride ? " override" : "", 
+                    Type, 
+                    ProperyName, 
+                    toAppend
+                );
             }
 
             public bool Available(Type type)
@@ -633,6 +896,12 @@ namespace Origine.BGDatabase.Editor
                 }
 
                 return true;
+            }
+
+            public void Add(Decorator decorator)
+            {
+                decorators = decorators ?? new List<Decorator>();
+                decorators.Add(decorator);
             }
         }
 

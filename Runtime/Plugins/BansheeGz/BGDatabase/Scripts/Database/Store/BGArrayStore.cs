@@ -1,6 +1,6 @@
 /*
 <copyright file="BGArrayStore.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -13,7 +13,7 @@ namespace Origine.BGDatabase
     /// </summary>
     public class BGArrayStore<T>
     {
-        protected T[] Items = Array.Empty<T>();
+        protected internal T[] Items = Array.Empty<T>();
 
         /// <summary>
         /// objects count
@@ -54,7 +54,7 @@ namespace Origine.BGDatabase
         /// </summary>
         public T Get(int index)
         {
-            if (index >= Count) throw new Exception("Index is out of bounds, greater or equal to maxIndex, " + index + ">=" + Count);
+            if (index >= Count) throw new IndexOutOfRangeException("Index is out of bounds, greater or equal to maxIndex, " + index + ">=" + Count);
             return Items[index];
         }
 
@@ -74,7 +74,7 @@ namespace Origine.BGDatabase
         /// <summary>
         /// Clear internal storage
         /// </summary>
-        public void Clear()
+        public virtual void Clear()
         {
             Items = Array.Empty<T>();
             Count = 0;

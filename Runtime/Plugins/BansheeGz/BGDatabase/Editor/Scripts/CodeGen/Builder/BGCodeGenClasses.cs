@@ -1,6 +1,6 @@
 /*
 <copyright file="BGCodeGenClasses.cs" company="Origine">
-    Copyright (c) 2018-2022 All Rights Reserved
+    Copyright (c) 2018-2025 All Rights Reserved
 </copyright>
 */
 
@@ -17,8 +17,8 @@ namespace Origine.BGDatabase.Editor
 
         protected Action<BGCodeGenBuilder.BuilderI> PreBuild;
         protected Action<BGCodeGenBuilder.BuilderI> PostBuild;
-        private readonly HashSet<string> Imports = new HashSet<string>();
-        private readonly string Package;
+        internal readonly HashSet<string> Imports = new HashSet<string>();
+        internal readonly string Package;
 
         public string IfDirective
         {
@@ -31,6 +31,11 @@ namespace Origine.BGDatabase.Editor
                 }
             }
         }
+
+        public int CountClasses => classBuilders.Count;
+        public int CountInterfaces => interfaceBuilders.Count;
+
+        public List<int> PragmaWarnings => pragmaWarnings;
 
         public BGCodeGenClasses(string package, string[] imports)
         {
@@ -87,20 +92,11 @@ namespace Origine.BGDatabase.Editor
             foreach (var classBuilder in interfaceBuilders) classBuilder.Build(builder);
         }
 
-        public void AddClass(BGCodeGenClass classBuilder)
-        {
-            classBuilders.Add(classBuilder);
-        }
+        public void AddClass(BGCodeGenClass classBuilder) => classBuilders.Add(classBuilder);
 
-        public void AddInterface(BGCodeGenInterface interfaceBuilder)
-        {
-            interfaceBuilders.Add(interfaceBuilder);
-        }
+        public void AddInterface(BGCodeGenInterface interfaceBuilder) => interfaceBuilders.Add(interfaceBuilder);
 
-        public void AddPragmaWarning(int warningCode)
-        {
-            pragmaWarnings.Add(warningCode);
-        }
+        public void AddPragmaWarning(int warningCode) => pragmaWarnings.Add(warningCode);
 
 
         public void ForEachClass(Action<BGCodeGenClass> action)
@@ -116,10 +112,15 @@ namespace Origine.BGDatabase.Editor
 
             return null;
         }
+        public BGCodeGenClass GetClass(int index) => classBuilders[index];
+        public void RemoveClassAt(int index) => classBuilders.RemoveAt(index);
 
-        public void AddImport(string statement)
-        {
-            Imports.Add(statement);
-        }
+        public void AddImport(string statement) => Imports.Add(statement);
+
+        public void ReverseClasses() => classBuilders.Reverse();
+
+        public BGCodeGenInterface GetInterface(int index) => interfaceBuilders[index];
+
+        public void RemoveInterfaceAt(int index)=> interfaceBuilders.RemoveAt(index);
     }
 }
